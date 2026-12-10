@@ -2474,6 +2474,9 @@ function placeCamera(t, dt) {
     let sx = 0, sz = 0, n = 0; for (const u of B.units) if (!u.dead) { sx += toX(u.x); sz += toZ(u.y); n++; }
     if (n) { tz = THREE.MathUtils.clamp(sz / n, -12, 14); tx = THREE.MathUtils.clamp(sx / n * 0.5, -4, 4); }
     L = camL * 0.8; el = THREE.MathUtils.degToRad(42); tz -= 4;
+    // narrow phones: the closer battle cam cut off heroes standing beside the board. Back off just enough that every living unit stays inside the width.
+    const th = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) * camera.aspect * 0.9, ce = Math.cos(el);
+    for (const u of B.units) if (!u.dead) L = Math.max(L, (Math.abs(toX(u.x) - tx) + (u.isHero ? 4 : 1.5)) / th + ce * (toZ(u.y) - tz)); // + body and name-plate room
   } else if (state === 'prep' && armyView) { armyFitStep(); L = armyFit.L; el = THREE.MathUtils.degToRad(74); tz = armyFit.tz; }
   if (camCur.L == null) Object.assign(camCur, { L, el, tz, tx });
   const k = Math.min(1, (dt || 0.016) * 2.4);
