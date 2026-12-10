@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="color-scheme" content="dark">
-<meta name="ib-build" content="2026-12-10 21:09">
+<meta name="ib-build" content="2026-12-10 21:21">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Iron Banners</title>
 <style>
@@ -518,7 +518,26 @@ body.mu-live #ui,body.mu-live #ui *,body.mu-live #fx{visibility:hidden!important
 #mu-root .mu-campaign{background:linear-gradient(rgba(8,10,18,.35),rgba(8,10,18,.05) 40%,rgba(8,10,18,.55)),url(assets/env/lobby_bg.webp) center/cover no-repeat}
 #mu-root .mu-scenery{display:none}
 #mu-root .mu-wallet .mu-icon{width:18px;height:18px}
-#loading{position:fixed;inset:0;display:grid;place-items:center;color:#8a6a2e;font:900 22px Georgia,serif;background:#05060b}
+/* loading screen: the castle at sunset, the game's crest and a gold bar that follows the real download */
+#loading{position:fixed;inset:0;z-index:20000;overflow:hidden;background:#140c08 url(assets/env/lobby_bg.webp) center 30%/cover no-repeat;transition:opacity .6s}
+#loading.out{opacity:0;pointer-events:none}
+#loading:before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 38%,transparent 25%,rgba(10,6,4,.55) 75%),linear-gradient(rgba(10,6,4,.15),rgba(10,6,4,.1) 45%,rgba(10,6,4,.92) 78%,#0a0604)}
+.ld-in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;padding:calc(10vh + env(safe-area-inset-top)) 24px calc(7vh + env(safe-area-inset-bottom));box-sizing:border-box}
+.ld-crest{width:clamp(70px,20vw,104px);aspect-ratio:50/58;background:linear-gradient(#ffe8a0,#b8862e 55%,#6a4614);clip-path:polygon(0 0,100% 0,100% 68%,50% 100%,0 68%);display:grid;place-items:center;filter:drop-shadow(0 6px 10px #000c);animation:ldBob 3s ease-in-out infinite}
+.ld-crest i{width:86%;height:88%;margin-bottom:6%;clip-path:polygon(0 0,100% 0,100% 68%,50% 100%,0 68%);background:linear-gradient(#3a5fb8,#16244a);display:grid;place-items:center;font:900 clamp(26px,7vw,40px) Georgia,serif;font-style:normal;color:#ffe8a8;text-shadow:0 2px 0 #0a1020}
+.ld-title{margin:16px 0 0;font:900 clamp(40px,12vw,68px)/.95 Georgia,'Times New Roman',serif;text-align:center;letter-spacing:2px;color:#ffe9b0;background:linear-gradient(#fff6d8,#ffd36a 45%,#c0802a);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 3px 0 #4a2a08) drop-shadow(0 8px 14px #000)}
+.ld-sub{margin-top:10px;font:800 clamp(11px,3vw,14px) system-ui,sans-serif;letter-spacing:4px;color:#ffe6b0;text-shadow:0 2px 6px #000}
+.ld-foot{margin-top:auto;width:min(86%,420px);text-align:center}
+.ld-tip{min-height:2.6em;font:italic 600 clamp(12px,3.4vw,15px)/1.3 Georgia,serif;color:#f3e2bc;text-shadow:0 2px 4px #000;transition:opacity .4s}
+.ld-bar{position:relative;height:18px;margin-top:12px;border-radius:10px;border:2px solid #b8893a;background:#1a1008;box-shadow:0 0 0 2px #2a1a08,0 6px 16px #000c,inset 0 2px 6px #000}
+.ld-bar b{position:absolute;left:2px;top:2px;bottom:2px;width:0;border-radius:7px;background:linear-gradient(#ffe8a0,#e9a93a 55%,#a8661a);box-shadow:0 0 12px #ffb84a99;transition:width .25s linear}
+.ld-bar b:after{content:'';position:absolute;right:-6px;top:50%;width:14px;height:14px;margin-top:-7px;border-radius:50%;background:radial-gradient(#fff,#ffd36a 40%,transparent 70%);animation:ldGlow .8s ease-in-out infinite alternate}
+.ld-pct{margin-top:8px;font:900 15px Georgia,serif;color:#ffd86a;text-shadow:0 2px 3px #000}
+.ld-em{position:absolute;bottom:-10px;width:4px;height:4px;border-radius:50%;background:#ffcf6b;box-shadow:0 0 6px 2px #ff9a3c;opacity:0;animation:ldRise linear infinite}
+@keyframes ldBob{50%{transform:translateY(-6px)}}
+@keyframes ldGlow{to{transform:scale(1.35);opacity:.7}}
+@keyframes ldRise{0%{transform:translate(0,0);opacity:0}15%{opacity:.9}100%{transform:translate(var(--dx),-70vh);opacity:0}}
+@media (orientation:landscape) and (max-height:500px){.ld-in{padding-top:calc(4vh + env(safe-area-inset-top))}.ld-crest{width:56px}.ld-title{font-size:38px;margin-top:8px}}
 /* phones (<=400 px): ARMY + BATTLE + RECRUIT needed ~440 px and RECRUIT ran off the right edge; last in the sheet so it wins over the 460 px rules */
 @media (max-width:460px){ /* up to 460: 412-wide phones cut RECRUIT off at the right edge */
 .bottom.prep{padding-left:62px!important}.bottom.prep #battleBtn{width:30vw!important;font-size:20px}
@@ -631,7 +650,7 @@ body:has(.modal[style*="flex"], #reveal[style*="flex"]) #bhud{visibility:hidden}
 @media (orientation:landscape) and (max-height:500px){:root{--topH:calc(50px + var(--sat))}.bottom.prep{height:96px}.bottom.prep #battleBtn{height:50px!important}}
 </style>
 <script src="vendor/three.bundle.js"></script>
-<script src="meta-ui.js?v=26" onerror="void 0"></script>
+<script src="meta-ui.js?v=27" onerror="void 0"></script>
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -720,7 +739,28 @@ body:has(.modal[style*="flex"], #reveal[style*="flex"]) #bhud{visibility:hidden}
   <div class="modal" id="heroModal"><div class="panel hpanel"><div class="ribbon">HEROES</div><div class="hp-x"><button id="heroX" aria-label="Close">✕</button></div><div id="heroList"></div><button class="gold" id="heroClose">CLOSE</button></div></div>
   <div id="title"><h1>IRON<br>BANNERS</h1><div class="sub">MERGE · COMMAND · CONQUER</div><div class="tlv" id="titleLv"><small>LEVEL</small><b>1</b></div><div class="tap">TAP TO START</div></div>
 </div></div>
-<div id="loading">Loading…</div>
+<div id="loading"><div class="ld-in">
+  <div class="ld-crest"><i>⚔</i></div>
+  <h1 class="ld-title">IRON<br>BANNERS</h1>
+  <div class="ld-sub">MERGE · COMMAND · CONQUER</div>
+  <div class="ld-foot"><div class="ld-tip" id="ldTip"></div><div class="ld-bar"><b id="ldBar"></b></div><div class="ld-pct" id="ldPct">0%</div></div>
+</div></div>
+<script>
+// loading screen: the bar creeps while the game files download, then follows each soldier model as it arrives (LOAD.set from the game)
+(function () {
+  const L = document.getElementById('loading'), bar = document.getElementById('ldBar'), pct = document.getElementById('ldPct'), tip = document.getElementById('ldTip');
+  for (let i = 0; i < 14; i++) { const e = document.createElement('i'); e.className = 'ld-em'; e.style.left = (5 + Math.random() * 90) + '%'; e.style.setProperty('--dx', ((Math.random() - .5) * 80) + 'px'); e.style.animationDuration = (4 + Math.random() * 4) + 's'; e.style.animationDelay = (-Math.random() * 6) + 's'; L.appendChild(e); }
+  const TIPS = ['Merge two equal squads to raise their stars.', 'Melee squads hold the front rows, archers the back.', 'Heroes make your whole army stronger.', 'Every fifth level a Warlord waits.', 'Your camp fills with gold while you are away.'];
+  let ti = Math.floor(Math.random() * TIPS.length); tip.textContent = TIPS[ti];
+  const tipT = setInterval(() => { tip.style.opacity = 0; setTimeout(() => { ti = (ti + 1) % TIPS.length; tip.textContent = TIPS[ti]; tip.style.opacity = 1; }, 400); }, 3200);
+  let shown = 0, target = 0; const t0 = performance.now();
+  const draw = () => { const creep = Math.min(0.2, (performance.now() - t0) / 20000); shown += (Math.max(target, creep) - shown) * 0.12; if (target >= 1 && shown > 0.995) shown = 1;
+    bar.style.width = 'calc(' + (shown * 100).toFixed(1) + '% - 4px)'; pct.textContent = Math.round(shown * 100) + '%'; if (shown < 1 || !L.dataset.done) requestAnimationFrame(draw); };
+  requestAnimationFrame(draw);
+  window.LOAD = { set: p => { target = Math.max(target, Math.min(1, p)); },
+    done: () => { target = 1; L.dataset.done = 1; const wait = () => { if (shown < 1) return setTimeout(wait, 50); setTimeout(() => { L.classList.add('out'); clearInterval(tipT); setTimeout(() => L.remove(), 650); }, 250); }; wait(); } };
+})();
+</script>
 
 <script type="module">
 const THREE = window.THREE; // loaded offline from vendor/three.bundle.js
@@ -1720,11 +1760,19 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, stencil: tru
 // phones and tablets: lighter rendering. Measured in a battle: 21 point lights lit every ground and unit pixel, and every unit
 // was drawn a second time into the shadow map each frame (about 1.7M triangles). LITE keeps 4 lights near the board, lets units
 // use their blob shadows only, and draws the shadow of the static scenery once per map instead of every frame.
-const LITE = /[?&]lite=0/.test(location.search) ? false : /[?&]lite=1/.test(location.search) || matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|Mobi/i.test(navigator.userAgent);
+// Graphics quality: low (the old phone mode), high (phone lights, but a sharp picture and soft shadows), ultra (every light and live shadows).
+// 'auto' picks high for strong phones: every phone used to get the low mode, so a fast phone still looked blurry and flat.
+const PHONE = matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|Mobi/i.test(navigator.userAgent);
+const GPU = (() => { try { const gl = renderer.getContext(), x = gl.getExtension('WEBGL_debug_renderer_info'); return String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); } catch (e) { return ''; } })();
+const STRONG = /Adreno[^0-9]*(6[4-9]\d|7\d\d|8\d\d)|Immortalis|Mali-G(7[1-9]|[89]\d|6[1-9]\d|7\d\d)|Xclipse|Apple GPU/i.test(GPU) || (navigator.hardwareConcurrency || 4) >= 8 && (navigator.deviceMemory || 4) >= 6;
+const GFX_SET = (() => { try { return localStorage.getItem('ib_gfx') || 'auto'; } catch (e) { return 'auto'; } })();
+const GFX = ['low', 'high', 'ultra'].includes(GFX_SET) ? GFX_SET : PHONE ? (STRONG ? 'high' : 'low') : 'ultra';
+window.IB_GFX = { set: GFX_SET, now: GFX, pick: v => { try { localStorage.setItem('ib_gfx', v); } catch (e) {} location.reload(); } }; // the settings screen switches it (applies on reload)
+const LITE = /[?&]lite=0/.test(location.search) ? false : /[?&]lite=1/.test(location.search) || GFX !== 'ultra';
 // render resolution adapts to the device: starts sharp, steps down 0.25 when the frame rate drops under ~42 fps, back up when it holds 57+.
 // A fixed 1.3 looked soft on phones with 3x screens; the level that worked is remembered for the next launch.
-const PR_MAX = Math.min(window.devicePixelRatio, 2), PR_MIN = Math.min(window.devicePixelRatio, 1);
-let prNow = Math.max(PR_MIN, Math.min(PR_MAX, +localStorage.getItem('ib_pr') || (LITE ? 1.75 : 1.5)));
+const PR_MAX = Math.min(window.devicePixelRatio, GFX === 'low' ? 2 : 2.5), PR_MIN = Math.min(window.devicePixelRatio, GFX === 'low' ? 1 : 1.5), PR_KEY = 'ib_pr_' + GFX; // each quality remembers its own level
+let prNow = Math.max(PR_MIN, Math.min(PR_MAX, +localStorage.getItem(PR_KEY) || (GFX === 'low' ? 1.75 : 2.25)));
 renderer.setPixelRatio(prNow);
 let prAcc = 0, prN = 0, prHold = 0, prLast = 0;
 function adaptRes() {
@@ -1734,15 +1782,15 @@ function adaptRes() {
   const fps = prN / prAcc; prAcc = prN = 0; if (prHold > 0) { prHold--; if (fps >= 42) return; }
   let n = prNow; if (fps < 42) n = Math.max(PR_MIN, prNow - 0.25); else if (fps > 57) n = Math.min(PR_MAX, prNow + 0.25);
   if (n === prNow) return; if (n < prNow) prHold = 12; // after a step down, wait ~30 s before trying higher again
-  prNow = n; renderer.setPixelRatio(n); renderer.setSize(W, H, false); try { localStorage.setItem('ib_pr', n); } catch (e) {}
+  prNow = n; renderer.setPixelRatio(n); renderer.setSize(W, H, false); try { localStorage.setItem(PR_KEY, n); } catch (e) {}
 }
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = LITE ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap; if (LITE) renderer.shadowMap.autoUpdate = false;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = GFX === 'low' ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap; if (LITE) renderer.shadowMap.autoUpdate = false;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(42, 1, 2, 400);   // near 2 (not 0.5): 4x more depth precision, phones flickered on the flat ground layers
 const hemi = new THREE.HemisphereLight(0x8fa4d8, 0x1a1410, 1.6); scene.add(hemi);
 const key = new THREE.DirectionalLight(0xbfd0ff, 2.6); key.position.set(-14, 30, 12); key.castShadow = true;
-const SHADOW_RES = Math.min(window.innerWidth, window.innerHeight) < 600 ? 2048 : 4096; // phones get a lighter shadow map
+const SHADOW_RES = GFX === 'low' ? 2048 : 4096; // low quality gets a lighter shadow map
 key.shadow.mapSize.set(SHADOW_RES, SHADOW_RES); Object.assign(key.shadow.camera, { left: -48, right: 48, top: 52, bottom: -52, near: 1, far: 170 }); key.shadow.bias = -0.0005; key.shadow.normalBias = 0.04; key.shadow.radius = 3;
 key.target.position.set(0, 0, -8); scene.add(key, key.target);
 const rim = new THREE.DirectionalLight(0xff9a60, 0.6); rim.position.set(12, 8, -20); scene.add(rim);
@@ -2386,7 +2434,8 @@ function needAnim(t) { if (!ANIM_TYPES.includes(t) || animReq.has(t)) return nul
 const firstTypes = () => { const ts = new Set(['pike', 'guard']); // pike and guard also fight beside the board
   for (const g of S.grid.concat(S.bench, E)) if (g) ts.add(g.t);
   for (const k of equipped()) ts.add('h_' + k); return [...ts]; };
-const animReady = Promise.all(firstTypes().map(needAnim));
+const animReady = (() => { const ps = firstTypes().map(needAnim).filter(Boolean); let n = 0; const tick = () => { n++; if (window.LOAD) LOAD.set(0.2 + 0.8 * n / Math.max(1, ps.length)); };
+  if (window.LOAD) LOAD.set(0.2); return Promise.all(ps.map(p => p.then(tick, tick))); })(); // the loading bar follows each model as it arrives
 animReady.then(() => { const rest = ANIM_TYPES.filter(t => !animReq.has(t)); const next = () => { const t = rest.shift(); if (!t) return; const p = needAnim(t); (p || Promise.resolve()).then(() => setTimeout(next, 300)); }; setTimeout(next, 1500); });
 function animFrame(A, s) {
   if (s.fall) { const L = A.death; return L[Math.min(L.length - 1, Math.floor(s.fall * L.length))]; }
@@ -3240,7 +3289,7 @@ if (window.Meta && window.Meta.init) try {
     onReset: () => { S = newSave(); freshArmy(); freshHeroes(); save(); continueAfter(); } });
 } catch (err) { console.warn('meta-ui init failed', err); }
 if (window.Meta && window.Meta.showLobby) { const sl = window.Meta.showLobby; window.Meta.showLobby = () => { sl(); runTips(); }; } // camp opened by the game: show the next feature tip, if one is due
-Promise.race([animReady, new Promise(r => setTimeout(r, 8000))]).then(() => $('loading').remove());
+Promise.race([animReady, new Promise(r => setTimeout(r, 8000))]).then(() => window.LOAD ? LOAD.done() : $('loading').remove());
 renderer.setAnimationLoop(frame);
 if (DEV) window.dbg = { get S() { return S; }, get E() { return E; }, set E(v) { E = v; }, buildFrame, get state() { return state; }, get B() { return B; }, startBattle, updateBattle, recruit, withdrawAll, openChest, tapChest, genEnemy, migrate, castSkill, continueAfter, frame, get fx() { return { fxObjs: fxObjs.length, pData: pData.length, flashI }; }, setState: s => { state = s; refreshUI(); } };
 // review hook: index.html#view=prep|army|recruit|battle opens that screen directly (used for headless screenshots).
