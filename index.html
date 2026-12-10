@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="color-scheme" content="dark">
-<meta name="ib-build" content="2026-12-10 21:21">
+<meta name="ib-build" content="2026-12-10 21:30">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Iron Banners</title>
 <style>
@@ -1911,6 +1911,10 @@ function buildEnv(mi) {
   const gMat = new THREE.MeshStandardMaterial({ map: gTex, roughness: 1 });
   if (desert && DESERT_TEX.desert_ground_n) { const nt = DESERT_TEX.desert_ground_n; nt.repeat.set(26, 26); gMat.normalMap = nt; gMat.normalScale.set(1.4, 1.4); gMat.roughness = 0.95; gMat.color.setRGB(0.81, 0.83, 0.94); } // tuned so the tiled sand matches the painted map's edges
   if (ruins) { const nt = RUINS_TEX.ruins_ground_n; if (nt) { nt.repeat.set(30, 30); gMat.normalMap = nt; gMat.normalScale.set(1.2, 1.2); } gMat.roughness = 0.88; gTex.userData = { keep: 1 }; }
+  if (!day && !desert) gMat.onBeforeCompile = sh => { // night maps: the open ground fades into darkness past the ruins (out there no prop casts a shadow and no lamp burns, so it read as a bright, flat sheet)
+    sh.vertexShader = 'varying vec2 vGw;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vGw = (modelMatrix * vec4(transformed, 1.0)).xz;');
+    sh.fragmentShader = 'varying vec2 vGw;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb *= mix(1.0, 0.3, smoothstep(30.0, 58.0, length(vec2(vGw.x * 1.1, (vGw.y + 2.0) * 0.85))));');
+  };
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(260, 260), gMat);
   ground.rotation.x = -Math.PI / 2; ground.position.y = day || ruins || desert ? -0.06 : -0.62; ground.receiveShadow = true; if (ruins || desert) ground.userData.keepMap = 1; env.add(ground);
   if (ruins) buildRuins(env, R);
@@ -2094,8 +2098,8 @@ function buildRuins(grp, R) { // moonlit graveyard ruins around the open stone f
     for (let i = 0; i < 160; i++) { const x = rnd() * 1024, y = rnd() * 1024, r = 20 + rnd() * 110, gr = g.createRadialGradient(x, y, 0, x, y, r), a = 0.12 + rnd() * 0.3;
       const c = rnd() < 0.3 ? '28,40,30' : '6,8,14'; gr.addColorStop(0, 'rgba(' + c + ',' + a + ')'); gr.addColorStop(1, 'rgba(' + c + ',0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); }
     const v = g.createRadialGradient(512, 512, 140, 512, 512, 560); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(4,6,12,.55)'); g.fillStyle = v; g.fillRect(0, 0, 1024, 1024); });
-  const sm = new THREE.Mesh(new THREE.PlaneGeometry(150, 150), new THREE.MeshBasicMaterial({ map: stain, transparent: true, depthWrite: false }));
-  sm.rotation.x = -Math.PI / 2; sm.position.y = 0.01; sm.material.polygonOffset = true; sm.material.polygonOffsetFactor = -2; sm.material.polygonOffsetUnits = -2; sm.renderOrder = 0; grp.add(sm);
+  const sm = new THREE.Mesh(new THREE.PlaneGeometry(260, 260), new THREE.MeshBasicMaterial({ map: stain, transparent: true, depthWrite: false }));
+  sm.rotation.x = -Math.PI / 2; sm.position.y = 0.01; sm.material.polygonOffset = true; sm.material.polygonOffsetFactor = -2; sm.material.polygonOffsetUnits = -2; sm.renderOrder = 0; grp.add(sm); // as wide as the ground: at 150 its dark edge ended in a bright band of bare stone
   // low drifting mist
   for (let i = 0; i < 14; i++) { const x = (R() - .5) * 70, z = -50 + R() * 90; if (clear(x, z)) continue;
     const ms = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0x9fb4d8, transparent: true, opacity: 0.12, depthWrite: false })); ms.position.set(x, 1.2, z); ms.scale.set(18, 5, 1); grp.add(ms); }
@@ -2389,7 +2393,9 @@ unitShadowMat.onBeforeCompile = sh => { sh.uniforms.uL = shadowL;
 const unitShadows = [];
 function updateShadowLight() { shadowL.value.copy(key.position).sub(key.target.position).normalize(); if (shadowL.value.y < 0.55) { shadowL.value.y = 0.55; shadowL.value.normalize(); } }
 function loadAnim(t) {
-  return fetch('assets/models/' + t + '.json', { cache: 'no-cache' }).then(r => r.json()).then(j => {
+  // built in small slices between frames: one model built in a single go froze the start screen for 150-300 ms (much more on a phone)
+  let sl = performance.now(); const slice = async () => { if (performance.now() - sl < 6) return; await new Promise(r => window.requestIdleCallback ? requestIdleCallback(r, { timeout: 100 }) : setTimeout(r, 0)); sl = performance.now(); };
+  return fetch('assets/models/' + t + '.json', { cache: 'no-cache' }).then(r => r.json()).then(async j => { await slice();
     const raw64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
     // indexed files (tools/index_models.py) store each vertex once; expand back to one vertex per triangle corner
     const ix = j.idx ? (r => new Uint16Array(r.buffer, r.byteOffset, r.byteLength / 2))(raw64(j.idx)) : null;
@@ -2402,6 +2408,7 @@ function loadAnim(t) {
         if (team[v]) { const sh = col[v * 3] / 255; a[v * 3] = tc.r * sh; a[v * 3 + 1] = tc.g * sh; a[v * 3 + 2] = tc.b * sh; }
         else { a[v * 3] = lin(col[v * 3]); a[v * 3 + 1] = lin(col[v * 3 + 1]); a[v * 3 + 2] = lin(col[v * 3 + 2]); } }
       return new THREE.BufferAttribute(a, 3); });
+    await slice();
     let mats = [0, 1].map(() => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0.05, flatShading: true })), uva = null;
     if (j.uv && (j.tex || PAINT_UNITS)) { // textured (TRELLIS) or painted-projection models: one atlas per team, smooth shading
       const raw = b64(j.uv, 2, Uint16Array), u16 = new Uint16Array(raw.buffer, raw.byteOffset, raw.byteLength / 2), uv = new Float32Array(u16.length);
@@ -2412,7 +2419,7 @@ function loadAnim(t) {
     }
     if (t === 'archer' && uva) mats.forEach(archerHair);
     const A = { n: {} };
-    for (const k in j.anims) A[k] = j.anims[k].map(s => {
+    for (const k in j.anims) { A[k] = []; for (const s of j.anims[k]) { await slice(); A[k].push((() => {
       const raw = b64(s, 3, Int16Array), i16 = new Int16Array(raw.buffer, raw.byteOffset, raw.byteLength / 2), pos = new Float32Array(i16.length);
       for (let i = 0; i < i16.length; i++) pos[i] = i16[i] * q;
       const pa = new THREE.BufferAttribute(pos, 3), na = uva ? smoothNormals(pos) : null;
@@ -2424,7 +2431,7 @@ function loadAnim(t) {
         const sh = new THREE.InstancedMesh(g, unitShadowMat, CAP[t] || 100); sh.instanceMatrix = im.instanceMatrix; sh.count = 0; sh.frustumCulled = false; sh.renderOrder = 0.5; scene.add(sh); unitShadows.push([sh, im]); // fixed order 0.5: always under the grid squares (the same order made them swap and flicker)
         return im;
       });
-    });
+    })()); } }
     ANIM[t] = A;
   }).catch(() => {}).finally(() => ANIM_WAIT.delete(t));
 }
