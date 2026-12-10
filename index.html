@@ -594,7 +594,7 @@ body:has(.modal[style*="flex"], #reveal[style*="flex"]) #bhud{visibility:hidden}
 @keyframes mapCardA{0%{opacity:0}14%{opacity:1}70%{opacity:1}100%{opacity:0}}
 #mapCard.on b{animation:mapCardB 2.1s ease-out both}@keyframes mapCardB{0%{transform:scale(.8);opacity:0}20%{transform:scale(1);opacity:1}}
 /* auto battle stop question */
-#arModal{z-index:40}.ar-panel{padding-bottom:18px}.ar-q{font:800 17px/1.4 Georgia,serif;color:#f3ead6!important;margin:8px 0 16px!important}
+#arModal{z-index:40}#askModal{z-index:9999;position:fixed}.ar-panel{padding-bottom:18px}.ar-q{font:800 17px/1.4 Georgia,serif;color:#f3ead6!important;margin:8px 0 16px!important}
 /* camp card */
 .cp-panel{text-align:left}.cp-card{padding:12px;border-radius:12px;background:rgba(0,0,0,.3);border:1.5px solid #4a3e30;margin-bottom:10px}
 .cp-h{display:flex;justify-content:space-between;align-items:baseline}.cp-h b{font:800 15px Georgia,serif;color:#f3ead6}.cp-h span{font:900 22px Georgia,serif;color:#ffd76a;font-variant-numeric:tabular-nums}
@@ -624,7 +624,7 @@ body:has(.modal[style*="flex"], #reveal[style*="flex"]) #bhud{visibility:hidden}
 @media (orientation:landscape) and (max-height:500px){:root{--topH:calc(50px + var(--sat))}.bottom.prep{height:96px}.bottom.prep #battleBtn{height:50px!important}}
 </style>
 <script src="vendor/three.bundle.js"></script>
-<script src="meta-ui.js?v=22" onerror="void 0"></script>
+<script src="meta-ui.js?v=24" onerror="void 0"></script>
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -697,6 +697,8 @@ body:has(.modal[style*="flex"], #reveal[style*="flex"]) #bhud{visibility:hidden}
     <div class="sp-act"><button class="gold" id="supplyGemBtn"></button><button class="gold green" id="supplyGoldBtn"></button></div><button class="gold red" id="supplyClose">CLOSE</button></div></div>
   <div id="raidBar"><span class="rb-ic"></span><div><b id="raidBarT">WAR HORN</b><small id="raidBarS">Wave 1 of 10</small></div><button id="raidLeave">LEAVE</button></div>
   <div id="mapCard"><b></b><span></span><small></small></div>
+  <div class="modal" id="askModal"><div class="panel ar-panel"><div class="ribbon" id="askT">ARE YOU SURE?</div><p class="ar-q" id="askQ"></p>
+    <div class="sp-act"><button class="gold green" id="askNo">NO</button><button class="gold red" id="askYes">YES</button></div></div></div>
   <div class="modal" id="arModal"><div class="panel ar-panel"><div class="ribbon">AUTO BATTLE</div><p class="ar-q">Are you sure you want to stop auto battle?</p>
     <div class="sp-act"><button class="gold red" id="arYes">YES</button><button class="gold green" id="arNo">NO</button></div></div></div>
   <div class="modal" id="campModal"><div class="panel hpanel cp-panel"><div class="ribbon">CAMP</div>
@@ -1297,10 +1299,10 @@ function tapChest(i) {
   if (state !== 'prep') return; const c = S.chests[i]; if (!c) return;
   const left = chestLeft(c);
   if (left === null) {
-    if (S.chests.some(o => o && o.unlockAt && chestLeft(o) > 0)) { const g = skipGems(CHESTS[c.type].secs); if (confirm('Another chest is unlocking. Open this one now for ' + g + ' gems?')) { if (S.gems < g) { toast('Not enough gems'); return; } S.gems -= g; openChest(i); } return; }
+    if (S.chests.some(o => o && o.unlockAt && chestLeft(o) > 0)) { const g = skipGems(CHESTS[c.type].secs); askYes('Another chest is unlocking. Open this one now for ' + g + ' gems?', () => { if (S.gems < g) { toast('Not enough gems'); return; } S.gems -= g; openChest(i); }, 'OPEN'); return; }
     c.unlockAt = Date.now() + CHESTS[c.type].secs * 1000; save(); toast(CHESTS[c.type].name + ' is unlocking'); renderChests(); return;
   }
-  if (left > 0) { const g = skipGems(left); if (confirm('Open now for ' + g + ' gems?')) { if (S.gems < g) { toast('Not enough gems'); return; } S.gems -= g; openChest(i); } return; }
+  if (left > 0) { const g = skipGems(left); askYes('Open now for ' + g + ' gems?', () => { if (S.gems < g) { toast('Not enough gems'); return; } S.gems -= g; openChest(i); }, 'OPEN'); return; }
   openChest(i);
 }
 function openChest(i) { const c = S.chests[i]; if (!c) return; S.chests[i] = null; giveChest(c); }
@@ -1692,7 +1694,21 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, stencil: tru
 // was drawn a second time into the shadow map each frame (about 1.7M triangles). LITE keeps 4 lights near the board, lets units
 // use their blob shadows only, and draws the shadow of the static scenery once per map instead of every frame.
 const LITE = /[?&]lite=0/.test(location.search) ? false : /[?&]lite=1/.test(location.search) || matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|Mobi/i.test(navigator.userAgent);
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, LITE ? 1.3 : 1.5));
+// render resolution adapts to the device: starts sharp, steps down 0.25 when the frame rate drops under ~42 fps, back up when it holds 57+.
+// A fixed 1.3 looked soft on phones with 3x screens; the level that worked is remembered for the next launch.
+const PR_MAX = Math.min(window.devicePixelRatio, 2), PR_MIN = Math.min(window.devicePixelRatio, 1);
+let prNow = Math.max(PR_MIN, Math.min(PR_MAX, +localStorage.getItem('ib_pr') || (LITE ? 1.75 : 1.5)));
+renderer.setPixelRatio(prNow);
+let prAcc = 0, prN = 0, prHold = 0, prLast = 0;
+function adaptRes() {
+  const now = performance.now(), d = (now - prLast) / 1000; prLast = now;
+  if (document.hidden || d <= 0 || d > 0.25) return; // tab switch or a load hitch: not a frame-rate sample
+  prAcc += d; prN++; if (prAcc < 2.5) return;
+  const fps = prN / prAcc; prAcc = prN = 0; if (prHold > 0) { prHold--; if (fps >= 42) return; }
+  let n = prNow; if (fps < 42) n = Math.max(PR_MIN, prNow - 0.25); else if (fps > 57) n = Math.min(PR_MAX, prNow + 0.25);
+  if (n === prNow) return; if (n < prNow) prHold = 12; // after a step down, wait ~30 s before trying higher again
+  prNow = n; renderer.setPixelRatio(n); renderer.setSize(W, H, false); try { localStorage.setItem('ib_pr', n); } catch (e) {}
+}
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = LITE ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap; if (LITE) renderer.shadowMap.autoUpdate = false;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
 const scene = new THREE.Scene();
@@ -2317,7 +2333,7 @@ function loadAnim(t) {
         if (uva) { g.setAttribute('uv', uva); g.setAttribute('normal', na); } else { g.setAttribute('color', cols[k2]); g.computeVertexNormals(); }
         const im = new THREE.InstancedMesh(g, mats[k2], CAP[t] || 100); im.count = 0; im.frustumCulled = false; im.castShadow = false;
         im.setColorAt(0, _c.set(0xffffff)); scene.add(im);
-        const sh = new THREE.InstancedMesh(g, unitShadowMat, CAP[t] || 100); sh.instanceMatrix = im.instanceMatrix; sh.count = 0; sh.frustumCulled = false; sh.renderOrder = 1; scene.add(sh); unitShadows.push([sh, im]);
+        const sh = new THREE.InstancedMesh(g, unitShadowMat, CAP[t] || 100); sh.instanceMatrix = im.instanceMatrix; sh.count = 0; sh.frustumCulled = false; sh.renderOrder = 0.5; scene.add(sh); // fixed order: always under the grid squares (same order made them swap and flicker) unitShadows.push([sh, im]);
         return im;
       });
     });
@@ -3048,7 +3064,14 @@ $('arNo').addEventListener('click', () => { $('arModal').style.display = 'none';
 const SPEED_LV = 200;
 $('speedBtn').addEventListener('click', () => { if (S.level < SPEED_LV && speedMul === 1 && !/view=/.test(location.hash)) { toast('x2 speed unlocks at level ' + SPEED_LV + ' (Banner March)'); return; } speedMul = speedMul === 1 ? 2 : speedMul === 2 ? 3 : 1; $('speedBtn').textContent = 'x' + speedMul; });
 $('resBtn').addEventListener('click', continueAfter);
-$('resetBtn').addEventListener('click', () => { if (confirm('Start a new game? Progress will be reset.')) { S = newSave(); freshArmy(); freshHeroes(); save(); continueAfter(); } });
+$('resetBtn').addEventListener('click', () => askYes('Start a new game? Progress will be reset.', () => { S = newSave(); freshArmy(); freshHeroes(); save(); continueAfter(); }, 'RESET'));
+// in-game yes/no: window.confirm shows nothing inside the Android app (WebView), so every question goes through this
+let askFn = null;
+function askYes(q, onYes, yes, title) { const am = $('askModal'); if (am.parentNode !== document.body) document.body.appendChild(am); // above the camp screen too
+  $('askQ').textContent = q; $('askT').textContent = title || 'ARE YOU SURE?'; $('askYes').textContent = yes || 'YES'; askFn = onYes; $('askModal').style.display = 'flex'; };
+window.askYes = askYes;
+$('askNo').addEventListener('click', () => { $('askModal').style.display = 'none'; askFn = null; });
+$('askYes').addEventListener('click', () => { $('askModal').style.display = 'none'; const f = askFn; askFn = null; if (f) f(); });
 $('shield').style.cursor = 'pointer'; $('shield').title = 'Main menu';
 $('backBtn').addEventListener('click', () => { if (state !== 'prep') return; if (armyView) { closeArmy(); return; } if (hornMode) { leaveHorn(true); return; } $('tierModal').style.display = 'none'; if (window.Meta && window.Meta.showLobby) window.Meta.showLobby(); });
 $('shield').addEventListener('click', () => { if (state === 'prep' && window.Meta && window.Meta.showLobby) window.Meta.showLobby(); });
@@ -3131,6 +3154,7 @@ function buildFrame(t) {
 }
 let last = performance.now(), uiT = 0;
 function frame() {
+  adaptRes();
   const nowMs = performance.now(), dt = Math.min(0.05, Math.max(0, (nowMs - last) / 1000)); last = nowMs; const t = nowMs / 1000;
   const held = state === 'battle' && $('setModal').style.display === 'flex'; // settings open mid-fight: the battle waits (it used to run on, and could end, behind the window)
   if (state === 'battle' && !held) { for (let i = 0; i < speedMul; i++) updateBattle(dt); }

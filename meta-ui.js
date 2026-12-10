@@ -109,7 +109,7 @@
 #mu-root button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 #mu-root :focus-visible{outline:2px solid #fff3bb;outline-offset:-3px}
 #mu-root button:disabled{cursor:default;filter:saturate(.35);opacity:.6}
-.mu-shell,.mu-overlay{width:min(100%,560px);height:100%;margin:auto}
+.mu-shell,.mu-overlay{width:min(100%,900px);height:100%;margin:auto}
 #mu-root.mu-live{background:transparent}#mu-root.mu-live .mu-overlay:not([hidden]){background:#080b13f0}#mu-root.mu-live .mu-shell{background:transparent;border-color:transparent}
 .mu-camp{position:relative;height:100%;display:flex;flex-direction:column;justify-content:space-between;padding:0 12px 12px;background:linear-gradient(#080b13cc,transparent 22%,transparent 52%,#080b13ee 88%)}
 .mu-hangs{display:flex;justify-content:space-around;gap:6px;padding:0 4px}
@@ -633,9 +633,9 @@
         if (id === 'vibration' && m.settings.vibration) navigator.vibrate?.(20);
         commit(); break;
       case 'reset':
-        if (window.confirm('Reset your army, currency and campaign progress?')) {
-          call('onReset'); showLobby(); call('refreshUI');
-        }
+        { const doReset = () => { call('onReset'); showLobby(); call('refreshUI'); }; // window.confirm is silent in the Android app
+          if (window.askYes) window.askYes('Reset your army, currency and campaign progress? This cannot be undone.', doReset, 'RESET', 'RESET PROGRESS');
+          else if (window.confirm('Reset your army, currency and campaign progress?')) doReset(); }
         break;
       case 'deal': case 'exchange': buy(action === 'deal', Number(id)); break;
       case 'gempack': message('Payments are not connected yet. Gem packs open when the game is on a store.'); break;
