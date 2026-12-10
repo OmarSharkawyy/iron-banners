@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="color-scheme" content="dark">
-<meta name="ib-build" content="2026-12-10 19:41">
+<meta name="ib-build" content="2026-12-10 19:47">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Iron Banners</title>
 <style>
@@ -2930,7 +2930,7 @@ const TIPS = [
   { id: 'heroopen', lv: 2, sel: '.mu-hero[data-mu="heroes"]', t: 'Open the Heroes page', x: 'Tap a hero to see all of them.', act: 1 },
   { id: 'herobuy', lv: 2, sel: '#heroList [data-buy="storm"]', t: 'Unlock your first hero', x: 'Stormcaller costs gold. Tap RECRUIT HERO: he joins the fight right away.', act: 1, when: () => heroForSale('storm') && S.coins >= HEROES.storm.price },
   { id: 'herocards', lv: 2, sel: '#heroList .hcard:not(.locked) .hcards', t: 'Level up with hero cards', x: 'Fill this bar with hero cards, then tap LEVEL UP (it costs a little gold). Cards come from boss wins every 5 levels, chests, Banner March, the Battle Pass, missions and the War Horn. Missing cards can also be bought here with gems.', when: () => HKEYS.some(heroUnlocked) },
-  { id: 'campgo', lv: 3, sel: '[data-mu="fight"]', pos: 'top', t: 'Camp treasury', x: 'A new reward waits on the battle screen. Tap BATTLE to go there.', act: 1, when: () => !S.tips.campbtn }, // CAMP lives on the battle screen, not here: lead the player to it
+  { id: 'campgo', lv: 3, sel: '[data-mu="fight"]', t: 'Camp treasury', x: 'Your camp treasury is on the battle screen. Tap BATTLE below to open it.', act: 1, when: () => !S.tips.campbtn }, // CAMP lives on the battle screen, not here: lead the player to it
   { id: 'campbtn', lv: 3, sel: '#campBtn', t: 'Camp treasury', x: 'Every full hour you play adds ' + fmt(ONLINE_GOLD) + ' gold and ' + ONLINE_GEMS + ' gems here, and the treasury fills with gold while you are away (up to ' + IDLE_CAP_H + ' hours). Tap CAMP.', act: 1 },
   { id: 'campinfo', lv: 3, sel: '#campModal .cp-card', pos: 'top', t: 'The hour timer', x: 'This bar fills while the game is open. At 60:00 the reward drops into your camp. Tap COLLECT to take everything that is waiting.', when: () => !!S.tips.campbtn },
   { id: 'supply', lv: 4, sel: '[data-mu="supply"]', t: 'Free supply chest', x: 'A free chest every ' + SUPPLY_H + ' hours. Tap it to open it.', act: 1, when: () => supplyLeft() === 0 },
