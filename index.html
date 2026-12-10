@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="color-scheme" content="dark">
-<meta name="ib-build" content="2026-12-10 19:47">
+<meta name="ib-build" content="2026-12-10 19:48">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Iron Banners</title>
 <style>
@@ -2920,7 +2920,7 @@ function renderCoach() {
 // ---------- tips after the first battle: each feature is shown once, when the player reaches its level ----------
 // act: the player must tap the highlighted thing (the tip moves on by itself); otherwise a Next button
 const TIPS = [
-  { id: 'camp', lv: 2, sel: '[data-mu="fight"]', pos: 'top', t: 'Your camp', x: 'You come back here between battles. The card shows your army against the next enemy. Tap BATTLE to fight the next level.' },
+  { id: 'camp', lv: 2, sel: '.mu-next', t: 'Your camp', x: 'You come back here between battles. The card shows your army against the next enemy. Tap BATTLE to fight the next level.' },
   { id: 'pass', lv: 2, sel: '[data-mu="open-pass"]', t: 'Battle Pass reward', x: 'Every battle fills the Battle Pass, and a tier is ready. Tap Pass.', act: 1, when: () => !!document.querySelector('[data-mu="open-pass"] .mu-dot') },
   { id: 'passclaim', lv: 2, sel: '.mu-dialog [data-mu^="tier-"]:not([disabled])', t: 'Claim it', x: 'Tap the glowing reward to take it. Each tier pays gold, gems or hero cards.', act: 1, when: () => !!S.tips.pass },
   { id: 'missions', lv: 2, sel: '[data-mu="open-missions"]', t: 'Daily missions', x: 'A mission is done. Tap Missions.', act: 1, when: () => !!document.querySelector('[data-mu="open-missions"] .mu-dot') },
