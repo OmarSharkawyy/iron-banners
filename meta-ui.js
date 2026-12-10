@@ -98,6 +98,7 @@
   const css = `
 #mu-root{--mu-gold:var(--gold,#e9b44c);--mu-edge:var(--gold-d,#8a6a2e);--mu-ink:var(--ink,#fff8e6);--mu-muted:#c1bdce;--mu-line:#695539;position:fixed;inset:0;z-index:50;background:#080b13;color:var(--mu-ink);font:14px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;isolation:isolate;color-scheme:dark}
 #mu-root,#mu-root *{box-sizing:border-box}
+.mu-claimall{display:flex;width:100%;min-height:46px;margin:0 0 10px;font-size:16px;font-weight:800;letter-spacing:.04em}
 #mu-root[hidden],#mu-root [hidden]{display:none!important}
 #mu-root :is(h1,h2,h3,p){margin:0}
 #mu-root :is(h1,h2,h3){font-family:Georgia,serif;font-weight:700;line-height:1.12}
@@ -459,7 +460,7 @@
     return `<div class="mu-card"><small>Monthly season · Ends in ${clock('season')}</small><h3>Oath of the Standard</h3>
       <p>Tier ${tier} / 30 · ${tier === 30 ? 'Season complete' : p.xp % 100 + ' / 100 XP to tier ' + (tier + 1)}</p>${bar(tier === 30 ? 100 : p.xp % 100, 100, 'Tier progress')}
       <p>Every battle gives 20 XP and every win 10 more. Daily missions give XP too.</p>${p.unlocked ? '' : `<p class="mu-prem">Premium holds <b>${premSum(3)} hero cards</b>, <b>${premSum(4)} Epic squads ★4</b> and <b>${premSum(1)} gems</b>, plus gold on every tier.</p>`}${btn('unlock', p.unlocked ? 'Premium unlocked' : 'Unlock premium · 500 gems', 'mu-gold', p.unlocked || integer(S().gems) < 500)}</div>
-      <div class="mu-ptrack"><div class="mu-phead"><span>Free</span><span></span><span>Premium</span></div>${Array.from({length: 30}, (_, i) => { const t = i + 1;
+      ${claimAllBtn('pass')}<div class="mu-ptrack"><div class="mu-phead"><span>Free</span><span></span><span>Premium</span></div>${Array.from({length: 30}, (_, i) => { const t = i + 1;
         return `<div class="mu-prow${p.xp >= t * 100 ? ' mu-reached' : ''}${t === tier + 1 ? ' mu-pnext' : ''}" data-tier="${t}">${cell(t, 'free')}<b class="mu-pnum">${t}</b>${cell(t, 'premium')}</div>`; }).join('')}</div>`;
   }
   function taskRow(title, progress, goal, r, action, taken) {
@@ -469,12 +470,12 @@
   }
   function missionPage() {
     const d = M().daily;
-    return `<section class="mu-card"><small>Resets in ${clock('day')}</small><h3>Activity chest</h3><p>Each claimed mission earns 20 activity.</p>
+    return `${claimAllBtn('missions')}<section class="mu-card"><small>Resets in ${clock('day')}</small><h3>Activity chest</h3><p>Each claimed mission earns 20 activity.</p>
       ${taskRow('Daily activity',activity(),100,scaled([100,10]),'activity',d.chest)}</section><section class="mu-card">
       ${missions.map(([id,title,goal,r]) => taskRow(title,d.counts[id],goal,scaled(r),'mission-' + id,d.missions[id])).join('')}</section>`;
   }
   function questPage() {
-    return `<div class="mu-switches">${Object.keys(quests).map(k => btn('book-' + k,k + dot(quests[k].some(questReady)),book === k ? 'mu-selected' : '',false,`aria-pressed="${book === k}"`)).join('')}</div>
+    return `${claimAllBtn('quests')}<div class="mu-switches">${Object.keys(quests).map(k => btn('book-' + k,k + dot(quests[k].some(questReady)),book === k ? 'mu-selected' : '',false,`aria-pressed="${book === k}"`)).join('')}</div>
       <div class="mu-card">${quests[book].map((q,i) => taskRow(q[1],questValue(q[0]),q[2],scaled(q[3]),'quest-' + i,M().quests[questKey(q)])).join('')}</div>`;
   }
   function wheelPage() {
@@ -576,6 +577,24 @@
     reward(r);
     commit('Collected ' + loot(r));
   }
+  // CLAIM ALL: everything ready on the page in one tap, one message with the total
+  function readyList(page) {
+    const m = M(), p = m.pass, d = m.daily, out = [];
+    if (page === 'pass') for (let t = 1; t <= 30; t++) for (const lane of ['free', 'premium']) { if (tierReady(t, lane)) out.push([p[lane], t, passReward(t, lane)]); }
+    if (page === 'missions') for (const q of missions) { if (missionReady(q)) out.push([d.missions, q[0], scaled(q[3])]); }
+    if (page === 'quests') for (const k in quests) for (const q of quests[k]) { if (questReady(q)) out.push([m.quests, questKey(q), scaled(q[3])]); }
+    return out;
+  }
+  function claimAll(page) {
+    const sum = [0, 0, 0, 0, 0]; let n = 0;
+    for (let guard = 0; guard < 5; guard++) { // missions give XP: a pass tier or the activity chest can open on the way
+      const list = readyList(page); if (page === 'missions' && chestReady()) list.push([M().daily, 'chest', scaled([100, 10])]);
+      if (!list.length) break;
+      for (const [store, key, r] of list) { if (store[key]) continue; store[key] = true; reward(r); r.forEach((v, i) => sum[i] += v || 0); n++; }
+    }
+    if (n) commit('Collected ' + n + ' rewards: ' + loot(sum));
+  }
+  const claimAllBtn = page => { const n = readyList(page).length + (page === 'missions' && chestReady() ? 1 : 0); return n > 1 ? btn('claimall-' + page, 'Claim all (' + n + ')' + dot(true), 'mu-gold mu-claimall') : ''; };
   function buy(daily, index) {
     const item = (daily ? offers() : exchanges)[index], d = M().daily;
     if (!item || (daily && d.deals[index])) return;
@@ -658,6 +677,7 @@
         break;
       }
       case 'activity': if (chestReady()) claim(d,'chest',scaled([100,10])); break;
+      case 'claimall': claimAll(id); break;
       case 'quest': {
         const q = quests[book][Number(id)];
         if (q && questReady(q)) claim(m.quests,questKey(q),scaled(q[3]));

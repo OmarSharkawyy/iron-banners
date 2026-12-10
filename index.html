@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="color-scheme" content="dark">
-<meta name="ib-build" content="2026-12-10 19:36">
+<meta name="ib-build" content="2026-12-10 19:41">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Iron Banners</title>
 <style>
@@ -597,6 +597,9 @@ body:has(.modal[style*="flex"], #reveal[style*="flex"]) #bhud{visibility:hidden}
 /* heroes: a close button that stays at the top while the list scrolls */
 .hp-x{position:sticky;top:0;height:0;z-index:6;display:flex;justify-content:flex-end;pointer-events:none}
 #heroX{pointer-events:auto;width:40px;height:40px;margin:-46px -4px 0 0;border-radius:50%;border:2px solid #e9c46a;background:radial-gradient(circle at 50% 35%,#6b2a22,#3a1410);color:#ffe9b0;font:900 18px system-ui,sans-serif;box-shadow:0 3px 10px #000a;cursor:pointer}
+/* War Horn milestones on phones: the counter goes on its own line so the six rewards get the full width */
+@media (max-width:480px){.hm{flex-direction:column;align-items:stretch;gap:2px;padding:8px 8px 30px}.hm-top{flex-direction:row;justify-content:center;align-items:baseline;gap:6px}
+.hm-bar{margin:20px 20px 0}.hm-n{width:32px;height:32px}.hm-n small{top:34px}}
 /* auto battle stop question */
 #arModal{z-index:40}#askModal{z-index:9999;position:fixed}.ar-panel{padding-bottom:18px}.ar-q{font:800 17px/1.4 Georgia,serif;color:#f3ead6!important;margin:8px 0 16px!important}
 /* camp card */
@@ -628,7 +631,7 @@ body:has(.modal[style*="flex"], #reveal[style*="flex"]) #bhud{visibility:hidden}
 @media (orientation:landscape) and (max-height:500px){:root{--topH:calc(50px + var(--sat))}.bottom.prep{height:96px}.bottom.prep #battleBtn{height:50px!important}}
 </style>
 <script src="vendor/three.bundle.js"></script>
-<script src="meta-ui.js?v=25" onerror="void 0"></script>
+<script src="meta-ui.js?v=26" onerror="void 0"></script>
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -2337,7 +2340,7 @@ function loadAnim(t) {
         if (uva) { g.setAttribute('uv', uva); g.setAttribute('normal', na); } else { g.setAttribute('color', cols[k2]); g.computeVertexNormals(); }
         const im = new THREE.InstancedMesh(g, mats[k2], CAP[t] || 100); im.count = 0; im.frustumCulled = false; im.castShadow = false;
         im.setColorAt(0, _c.set(0xffffff)); scene.add(im);
-        const sh = new THREE.InstancedMesh(g, unitShadowMat, CAP[t] || 100); sh.instanceMatrix = im.instanceMatrix; sh.count = 0; sh.frustumCulled = false; sh.renderOrder = 0.5; scene.add(sh); // fixed order: always under the grid squares (same order made them swap and flicker) unitShadows.push([sh, im]);
+        const sh = new THREE.InstancedMesh(g, unitShadowMat, CAP[t] || 100); sh.instanceMatrix = im.instanceMatrix; sh.count = 0; sh.frustumCulled = false; sh.renderOrder = 0.5; scene.add(sh); unitShadows.push([sh, im]); // fixed order 0.5: always under the grid squares (the same order made them swap and flicker)
         return im;
       });
     });
