@@ -293,9 +293,9 @@
     s.gems = integer(integer(s.gems) + gems);
     s.meta.pass.xp = integer(s.meta.pass.xp + xp);
   }
-  // fixed rewards (missions, activity chest, quests, wheel) are written in gold at level 1; they grow with the recruit price so they still matter later on
+  // fixed rewards (missions, activity chest, quests, wheel) are written in gold at level 1 (see gscale below)
   // full growth made missions pay more than the whole campaign (3.67B vs 1.99B gold in a 30-day f2p sim); 8% of it keeps them a ~10% side income
-  const RSCALE = 0.08, gscale = () => Math.max(1, RSCALE * (call('gemGold') || 15000) / 15000);
+  const RSCALE = 0.08, gscale = () => Math.max(1 / (call('goldU') || 1), RSCALE); // recruit prices are fixed and recruits grow stronger (goldU): a level-1 reward shrinks as 1/goldU, never under 8%
   const scaled = r => r[0] ? [Math.round(r[0] * gscale())].concat(r.slice(1)) : r;
   function loot([gold, gems, xp, cards, epics]) {
     return [epics && epics + ' Epic squad' + (epics > 1 ? 's' : '') + ' ★4', cards && cards + ' hero card' + (cards > 1 ? 's' : ''), gems && gems + ' gem' + (gems > 1 ? 's' : ''), gold && kg(gold) + ' gold', xp && xp + ' pass XP'].filter(Boolean).join(' · ');

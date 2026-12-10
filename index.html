@@ -335,6 +335,7 @@ body.tut-on :is(#top button:not(#setBtn),#shield,#campBtn,#supplyBtn,#autoRunBtn
 .rstars span{animation:pop .35s cubic-bezier(.2,1.6,.4,1) both}
 .rstars span:nth-child(2){animation-delay:.12s}.rstars span:nth-child(3){animation-delay:.24s}.rstars span:nth-child(4){animation-delay:.36s}
 .rstars.s4{filter:drop-shadow(0 0 8px #ffe08a)}
+.rstars .rnum{position:relative;font-size:58px}.rstars .rnum em{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding-top:8px;font:900 21px system-ui,sans-serif;font-style:normal;color:#3a2600;text-shadow:none} /* one star with the real squad level, like the badges on the field */
 .rbtns{display:flex;gap:10px;margin-top:4px}
 .rtiers{display:flex;gap:6px;justify-content:center;margin-top:6px}
 .rtier{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:62px;padding:5px 6px;border-radius:10px;border:2px solid #5a4630;background:#1d1a24cc;color:#ffd76a;font:800 12px system-ui,sans-serif;cursor:pointer}
@@ -409,6 +410,9 @@ body.tut-on :is(#top button:not(#setBtn),#shield,#campBtn,#supplyBtn,#autoRunBtn
 .tier{position:relative;border:2px solid #6b5426;border-radius:12px;background:linear-gradient(#2a2436,#17131f);padding:10px 6px 8px;text-align:center;cursor:pointer;color:#fff;font:900 15px system-ui,sans-serif}
 .tier .st{font-size:24px;color:#ffd84a;letter-spacing:1px;text-shadow:0 2px 0 #000}.tier .ep{display:block;margin:4px 0 6px;font:700 12px system-ui,sans-serif;color:#c9a8ff}.tier .ep.no{color:#8b8698}
 .tier .pr{display:inline-flex;align-items:center;gap:5px;background:#000a;border-radius:10px;padding:3px 10px;color:#ffe08a}.tier .pr .coin{width:16px;height:16px}
+.tier .sbadge{position:relative;display:inline-block;font-size:44px;line-height:1;color:#ffd84a;text-shadow:0 2px 0 #000}.tier .sbadge em{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding-top:5px;font:900 16px system-ui,sans-serif;font-style:normal;color:#3a2600;text-shadow:none}
+#tierList .tier:nth-child(5){grid-column:1/-1}
+.tnote{grid-column:1/-1;margin:2px 4px 0;text-align:center;font:600 12px system-ui,sans-serif;color:#cfc6b0}.tnote b{color:#ffd76a}
 .tier.dis{opacity:.45;filter:grayscale(.6)}.tier:not(.dis):active{transform:scale(.96)}
 .rbtns .gold{height:50px;padding:0 16px;font-size:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
 .rbtns .gold small{display:flex;align-items:center;gap:4px;font:900 14px system-ui,sans-serif}
@@ -531,7 +535,7 @@ body:has(.modal[style*="flex"], #reveal[style*="flex"]) #bhud{visibility:hidden}
 :root{color-scheme:dark}
 </style>
 <script src="vendor/three.bundle.js"></script>
-<script src="meta-ui.js?v=20" onerror="void 0"></script>
+<script src="meta-ui.js?v=21" onerror="void 0"></script>
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -656,11 +660,11 @@ const mapIdx = L => Math.floor((L - 1) / 10) % MAPS.length;
 const HEROES = {
   storm:  { name: 'Stormcaller',    title: 'Archmage of the Peaks', unlock: 1,  price: 30 * GOLD, hp: 260, dmg: 22, range: 250, speed: 32, cd: 1.2, proj: 'bolt', color: 0x8fe0ff,
             skill: { name: 'Chain Lightning', cd: 9,  desc: 'Lightning strikes up to 5 enemy squads (x1.8 damage).' } },
-  dawn:   { name: 'Sister of Dawn', title: 'Healer of the Order',   unlock: 15, price: 100 * GOLD, hp: 300, dmg: 12, range: 230, speed: 32, cd: 1.1, proj: 'bolt', color: 0xffe08a,
+  dawn:   { name: 'Sister of Dawn', title: 'Healer of the Order',   unlock: 15, price: 80 * GOLD, hp: 300, dmg: 12, range: 230, speed: 32, cd: 1.1, proj: 'bolt', color: 0xffe08a,
             skill: { name: 'Radiant Mend',    cd: 12, desc: 'Heals every allied squad for 35% of its health.' } },
-  warden: { name: 'Iron Warden',    title: 'Shield of the Realm',   unlock: 40, price: 250 * GOLD, hp: 700, dmg: 28, range: 16,  speed: 40, cd: 1.0,
+  warden: { name: 'Iron Warden',    title: 'Shield of the Realm',   unlock: 40, price: 90 * GOLD, hp: 700, dmg: 28, range: 16,  speed: 40, cd: 1.0,
             skill: { name: 'Call to Arms',    cd: 15, desc: 'Summons two pikemen squads at the front line.' } },
-  ember:  { name: 'Ember Witch',    title: 'Mistress of Flame',     unlock: 90, price: 500 * GOLD, hp: 280, dmg: 26, range: 240, speed: 30, cd: 1.4, proj: 'bolt', color: 0xff7a2a,
+  ember:  { name: 'Ember Witch',    title: 'Mistress of Flame',     unlock: 90, price: 100 * GOLD, hp: 280, dmg: 26, range: 240, speed: 30, cd: 1.4, proj: 'bolt', color: 0xff7a2a,
             skill: { name: 'Meteor',          cd: 14, desc: 'A meteor strikes the densest enemy group (x5 damage, wide area).' } }
 };
 const HKEYS = Object.keys(HEROES), HERO_MAX = 15, HERO_SLOT2_LV = 300;
@@ -897,12 +901,13 @@ function heroXY(k) { // a hero stands on its own square beside the grid, or on a
 
 // ---- save (version 2: 7x7 grid, gems, chests, recruit) ----
 const SAVE_V = 3, CHEST_SLOTS = 4;
-const newSave = () => ({ v: SAVE_V, level: 1, coins: 60 * GOLD, gems: 5, recruits: 0, grid: Array(NCELL).fill(null), chests: Array(CHEST_SLOTS).fill(null), heroes: null, auto: true, upg: {}, bench: [], tut: 0, heat: 0 });
+const newSave = () => ({ v: SAVE_V, level: 1, coins: 60 * GOLD, gu: 1, gems: 5, recruits: 0, grid: Array(NCELL).fill(null), chests: Array(CHEST_SLOTS).fill(null), heroes: null, auto: true, upg: {}, bench: [], tut: 0, heat: 0 });
 let S = newSave(), armyView = false, armySel = null;
 function freshArmy() { S.grid = Array(NCELL).fill(null); S.grid[2] = { t: 'pike', l: 1 }; S.grid[4] = { t: 'pike', l: 1 }; S.grid[6 * COLS + 3] = { t: 'archer', l: 1 }; }
 function freshHeroes() { S.heroes = {}; for (const k of Object.keys(HEROES)) S.heroes[k] = { l: 1, eq: false, own: false }; }
 function migrate(d) {
   const s = Object.assign(newSave(), d || {});
+  if (d && !d.gu) s.gu = 0;   // saved before fixed recruit prices: its gold is converted once after load (see goldU)
   const okUnit = g => g && typeof g === 'object' && TYPES[g.t] && g.t !== 'boss' && g.l >= 1 && g.l <= MAXLV;
   if (!Array.isArray(s.grid)) s.grid = [];
   if (s.grid.length !== NCELL) { // old 5x4 save -> same rows, shifted one column in
@@ -926,27 +931,35 @@ function save() { try { localStorage.setItem('ironbanners', JSON.stringify(S)); 
 load(); if (S.chests && S.chests.some(Boolean)) { S.bossQ = (S.bossQ || []).concat(S.chests.filter(Boolean).map(c => ({ type: c.type, lvl: c.lvl }))); S.chests = S.chests.map(() => null); }
 if (!S.grid.some(Boolean)) freshArmy(); if (!S.heroes) freshHeroes(); for (const k of HKEYS) { if (!S.heroes[k]) S.heroes[k] = { l: 1, eq: false, own: false }; if (S.heroes[k].own == null) S.heroes[k].own = S.level >= HEROES[k].unlock; } if (S.auto == null) S.auto = true;
 
-// fixed recruit tiers: the price never changes; each tier gives exactly that many stars and a better epic chance
+// recruit tiers: FIXED prices at every level. Tier k gives a squad k levels above the base recruit level (recruitLvl),
+// shown to the player as its real stars; the base level rises with the campaign (recruitLvlAt), the price never does.
+// All gold in the game is counted in these fixed units (rewardBase, sellValue), so the economy keeps its balance.
 const TIERS = [
   { stars: 1, cost: 15000,  odds: [['common', 0.75], ['rare', 0.25]] },
   { stars: 2, cost: 30000,  odds: [['common', 0.60], ['rare', 0.30], ['epic', 0.10]] },
   { stars: 3, cost: 60000,  odds: [['common', 0.50], ['rare', 0.33], ['epic', 0.17]] },
-  { stars: 4, cost: 120000, odds: [['common', 0.40], ['rare', 0.35], ['epic', 0.25]] }];
+  { stars: 4, cost: 120000, odds: [['common', 0.40], ['rare', 0.35], ['epic', 0.25]] },
+  { stars: 5, cost: 240000, odds: [['common', 0.40], ['rare', 0.35], ['epic', 0.25]] }];
+const tierLvl = k => Math.min(MAXLV - 1, recruitLvl() + TIERS[k].stars - 1);   // the squad level tier k gives right now
+const starTag = l => `<span class="sbadge">★<em>${l}</em></span>`;
 let lastTier = 0;
-const tierCost = k => TIERS[k].cost * Math.pow(2, recruitLvl() - 1); // recruits get stronger with the campaign, and so does their price
+const tierCost = k => TIERS[k].cost;                       // the same at every level; the squad you get grows with the campaign
 const recruitCost = (k = lastTier) => tierCost(k);
 // each recruit rolls 1-4 stars; every extra star is one merge level above the base recruit level
 const STAR_ODDS = [[1, 0.70], [2, 0.22], [3, 0.065], [4, 0.015]], STAR_ODDS_GEM = [[2, 0.70], [3, 0.24], [4, 0.06]];
 function rollStars(odds) { const r = Math.random(); let a = 0; for (const [n, p] of odds) { a += p; if (r < a) return n; } return odds[odds.length - 1][0]; }
 const recruitLvlAt = L => { const t = tier(L); return Math.max(1, Math.min(MAXLV - 2, Math.round(t - TUNE.rs * Math.max(0, t - TUNE.rt)) - TUNE.rd)); };
 const recruitLvl = () => recruitLvlAt(S.level);
+const goldU = L => Math.pow(2, recruitLvlAt(L) - 1);        // how much stronger a recruit is at level L than at level 1
 const GEM_RECRUIT = 15;
-const sellValue = g => Math.round(TYPES[g.t].base * Math.pow(2, g.l - 1) * 0.6 * GOLD / 8) * 8;
+const sellValue = g => Math.max(100, Math.round(TYPES[g.t].base * Math.pow(2, g.l - recruitLvl()) * 0.6 * GOLD / 100) * 100); // relative to today's recruits, like the fixed prices
 const unitPts = g => g.t === 'boss' ? g.pow : (TYPES[g.t].pts || 1) * Math.pow(2, g.l - 1);
 const UPG_MAX = 20;
 const myPts = g => unitPts(g);
 const heroPts = () => equipped().reduce((a, k) => a + 2.5 * heroMult(S.heroes[k].l) * armyHeroFactor(), 0);
 const tier = L => 1 + TUNE.ra * Math.log(1 + (L - 1) / TUNE.rk);
+// saves from before fixed prices counted gold in the old, growing unit: convert once
+if (!S.gu) { if (S.level > 1) S.coins = Math.round(S.coins / goldU(S.level) / 100) * 100; S.gu = 1; save(); }
 const enemySquads = L => Math.min(40, 4 + 0.9 * L);
 const enemySmooth = L => TUNE.ef * 1.5 * enemySquads(L) * Math.pow(2, tier(L) - 1);   // no waves, no boss bonus
 const WAVE = [0.84, 0.9, 0.95, 1, 1, 0.9, 0.96, 1.03, 1.1, 1]; // levels 1..10 of every block of ten (5 and 10 are bosses)
@@ -960,7 +973,7 @@ const PT_GOLD = 10 * GOLD; // gold per army point, at every level (a 1.5-point l
 const enemyGrow = L => enemySmooth(L + 1) * difficulty(L + 1) - enemySmooth(L) * difficulty(L);
 // a win pays about 70% of the enemy's growth (less later on); chests, the camp treasury and the modes cover the rest.
 // Checked with a 300-level simulation: the army stays level with the enemy, waits stay under ~3 hours a level by 300.
-const rewardBase = L => Math.round(Math.max(2 * GOLD, TUNE.rc / Math.pow(1 + L / TUNE.rz, TUNE.rp) * TIERS[0].cost * Math.pow(2, recruitLvlAt(L) - 1)) / 100) * 100; // in 1-star recruits at that level's price, so gold, gems (gemGold) and chest squads keep one scale
+const rewardBase = L => Math.round(Math.max(2 * GOLD, TUNE.rc / Math.pow(1 + L / TUNE.rz, TUNE.rp) * TIERS[0].cost) / 100) * 100; // in 1-star recruits at that level's price, so gold, gems (gemGold) and chest squads keep one scale
 const fmt = n => { if (!isFinite(n)) return '0'; let v = Math.abs(n), u = 0; if (v < 999.5) return Math.round(n) + ''; while (v >= 999.95 && u < 4) { v /= 1000; u++; } return (n < 0 ? '-' : '') + (v < 10 ? v.toFixed(1).replace(/\.0$/, '') : Math.round(v)) + ['', 'k', 'M', 'B', 'T'][u]; }; // 1.5k, 15k, 3.7M, 12B: rounds before picking the unit, so 999,950 shows 1M, not 1000k
 function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
@@ -1161,7 +1174,9 @@ function buyTroop(k) {
 }
 function openTiers() {
   $('tierList').innerHTML = TIERS.map((T, k) => { const ep = (T.odds.find(o => o[0] === 'epic') || [0, 0])[1];
-    return `<div class="tier${S.coins < tierCost(k) ? ' dis' : ''}" data-tier="${k}"><div class="st">${'★'.repeat(T.stars)}</div><b>${T.stars}-STAR SQUAD</b><span class="ep${ep ? '' : ' no'}">${ep ? Math.round(ep * 100) + '% epic chance' : 'no epic'}</span><span class="pr"><span class="coin"></span>${fmt(tierCost(k))}</span></div>`; }).join('');
+    return `<div class="tier${S.coins < tierCost(k) ? ' dis' : ''}" data-tier="${k}"><div class="st">${starTag(tierLvl(k))}</div><b>★${tierLvl(k)} SQUAD</b><span class="ep${ep ? '' : ' no'}">${ep ? Math.round(ep * 100) + '% epic chance' : 'no epic'}</span><span class="pr"><span class="coin"></span>${fmt(tierCost(k))}</span></div>`; }).join('')
+    + (() => { const r = recruitLvl(); let L = S.level; while (L < S.level + 20000 && recruitLvlAt(L) === r) L++;
+      return `<p class="tnote">Recruits now arrive at <b>★${r}</b>.${recruitLvlAt(L) > r ? ` From <b>level ${L}</b> they arrive at <b>★${r + 1}</b> for the same price.` : ''}</p>`; })();
   for (const b of $('tierList').querySelectorAll('[data-tier]')) b.onclick = () => { const k = +b.dataset.tier; if (S.coins < tierCost(k)) { toast('Not enough gold'); return; } $('tierModal').style.display = 'none'; recruit(false, k); };
   $('tierModal').style.display = 'flex';
 }
@@ -1215,9 +1230,9 @@ function reveal(cards, fromRecruit) {
   if ($('reveal').parentNode !== document.body) document.body.appendChild($('reveal')); // above the lobby too (shop buys)
   const u = cards[0], st = u.stars || 1, rc = recruitCost(), canMore = fromRecruit && S.coins >= rc && roomFor();
   $('reveal').innerHTML = `<div class="rwrap"><div class="rhead">YOU GOT</div>
-    <div class="rstars s${st}">${'<span>★</span>'.repeat(st)}</div>
+    <div class="rstars s${st}"><span class="rnum">★<em>${u.l}</em></span></div>
     <div class="rcard big ${u.rar}"><i>${RARITY[u.rar].label}</i><img src="${ICONS[u.t]}" alt=""><b>${TYPES[u.t].name}${u.l > 1 ? ' · Lv ' + u.l : ''}</b><small>${squadDesc(u.t)}${u.toBench ? '<br><b style="color:#9be37a;font-size:11px">Field full — sent to the reserve</b>' : ''}</small></div>
-    ${fromRecruit ? `<div class="rtiers" id="revTiers">${TIERS.map((T, k) => `<button class="rtier${k === lastTier ? ' on' : ''}${S.coins < tierCost(k) ? ' dis' : ''}" data-k="${k}"><span>${'★'.repeat(T.stars)}</span><small><span class="coin"></span>${fmt(tierCost(k))}</small></button>`).join('')}</div>
+    ${fromRecruit ? `<div class="rtiers" id="revTiers">${TIERS.map((T, k) => `<button class="rtier${k === lastTier ? ' on' : ''}${S.coins < tierCost(k) ? ' dis' : ''}" data-k="${k}"><span>★${tierLvl(k)}</span><small><span class="coin"></span>${fmt(tierCost(k))}</small></button>`).join('')}</div>
     <div class="rbtns"><button class="gold green" id="revOk">OK</button><button class="gold${canMore ? '' : ' dis'}" id="revMore">RECRUIT MORE<small><span class="coin"></span>${fmt(rc)}</small></button></div>` : ''}</div>`;
   $('reveal').style.display = 'flex'; revealT = fromRecruit ? 0 : (u.rar === 'common' ? 0.9 : 1.6);
   if (fromRecruit) {
@@ -2564,7 +2579,7 @@ $('heroClose').addEventListener('click', () => { $('heroModal').style.display = 
 
 // ---------- first-time coach (level 1 only): recruit -> place -> merge -> battle ----------
 const COACH = [
-  ['recruitBtn', 'Tap <b>RECRUIT</b> to hire a new squad.', 'Pick the 1-star squad: it is the cheapest. You start with 60k gold.'],
+  ['recruitBtn', 'Tap <b>RECRUIT</b> to hire a new squad.', 'Pick the first squad: it is the cheapest. You start with 60k gold.'],
   [null, '<b>Drag</b> a squad to another square.', 'Follow the arrow. Pikes hold the front line; archers shoot from behind them.'],
   [null, 'Drag a squad onto a <b>matching</b> one to merge them.', 'Follow the arrow. Same troop and same number on the star: the merged squad is twice as strong.'],
   ['battleBtn', 'Tap <b>BATTLE</b>. Your army fights on its own.', 'Win to earn gold, then recruit and merge again.']];
@@ -2671,8 +2686,8 @@ function refreshUI() {
   $('power').textContent = '⚔ ' + fmtPow(pp) + ' vs ' + fmtPow(ep); $('power').style.color = pp >= ep ? '#9be37a' : '#ff9a8f';
   const prep = state === 'prep';
   $('shop').style.display = prep ? 'contents' : 'none'; $('battleBtn').style.display = prep ? 'block' : 'none'; $('bbar').style.display = prep ? 'none' : 'flex';
-  const full = !roomFor(), rc = TIERS[0].cost;
-  $('recCost').textContent = fmt(rc) + '+';
+  const full = !roomFor(), rc = tierCost(0);
+  $('recCost').textContent = '★' + recruitLvl() + ' · ' + fmt(rc);
   $('recruitBtn').className = 'pbtn' + (full || S.coins < rc ? ' dis' : '');
   $('gemBtn').className = 'gold' + (full || S.gems < GEM_RECRUIT ? ' dis' : '');
   $('withdrawBtn').className = 'gold green' + (S.grid.some(Boolean) ? '' : ' dis');
@@ -2827,6 +2842,7 @@ if (window.Meta && window.Meta.init) try {
     modeInfo: () => { const h = hornState(), g = gloryReady(), hr = h.left > 0 && h.wave <= HORN_N; return { any: hr || g > 0, horn: { ready: hr, label: h.wave > HORN_N ? 'Done' : 'Wave ' + h.wave + ' · ' + h.left + '/' + HORN_N }, glory: { ready: g > 0, label: g ? g + ' to claim' : 'Score ' + fmt(Math.round(armyPower())) } }; },
     openMode: k => { if (state === 'title') state = 'prep'; refreshUI(); if (k === 'horn') window.openHorn(true); else if (k === 'glory') window.openGlory(true); else if (k === 'temple') window.openFusion(true); else if (k === 'supply') { backToLobby = true; openSupply(); } },
     goldBase: () => rewardBase(S.level),
+    goldU: () => goldU(S.level),   // how much stronger recruits are than at level 1 (prices stay fixed)
     goldPacks: () => GOLD_PACKS.map(([n, g]) => ({ gold: goldPackGold(n), gems: g })), // gems → gold, more for bigger packs
     nextBattle: () => Object.assign(nextBattlePower(), { boss: S.level % 5 === 0 }),
     supplyInfo: () => { const l = supplyLeft(); return { ready: l === 0, k: 1 - l / (SUPPLY_H * 3600), label: l === 0 ? 'FREE!' : l >= 3600 ? Math.floor(l / 3600) + 'h ' + String(Math.floor(l % 3600 / 60)).padStart(2, '0') + 'm' : fmtTime(l) }; },
