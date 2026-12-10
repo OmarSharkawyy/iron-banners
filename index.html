@@ -179,7 +179,7 @@ body.tut-on :is(#top button:not(#setBtn),#shield,#campBtn,#supplyBtn,#autoRunBtn
 .gstep button.gold{flex:none;width:auto!important;min-width:84px;height:32px!important;padding:0 12px;font-size:13px!important}
 #gloryBtn{position:absolute;right:10px;top:150px;width:64px;height:46px;padding:0;font-size:12px;line-height:1;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:auto;z-index:1}#gloryBtn small{font-size:11px;margin-top:2px}
 #campBtn{position:absolute;right:10px;top:150px;width:64px;height:46px;padding:0;font-size:12px;line-height:1;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:auto;z-index:1}#campBtn small{font-size:11px;margin-top:3px;display:flex;align-items:center;gap:2px}#campBtn .coin{width:11px;height:11px}
-#campBtn.full{animation:gpulse 1s infinite alternate}
+#campBtn.full{animation:gpulse 1s infinite alternate}#campGem{color:#c9a8ff;margin-left:3px;font-size:10px}#campGem:not(:empty):after{content:'\1F48E';font-size:9px}
 @media (min-aspect-ratio:1/1){#campBtn{position:fixed;right:8vw;top:46%}#supplyBtn{position:fixed;right:8vw;top:calc(46% + 54px)}}
 #supplyBtn{display:none!important;position:absolute;right:10px;top:204px;width:64px;height:70px;padding:3px 0 0;display:flex;flex-direction:column;align-items:center;gap:2px;pointer-events:auto;z-index:1}
 #supplyBtn .sbox{width:34px;height:30px;background:url(assets/ui/chest_gold.png) center/contain no-repeat;filter:drop-shadow(0 2px 2px #0008)}
@@ -411,7 +411,9 @@ body.tut-on :is(#top button:not(#setBtn),#shield,#campBtn,#supplyBtn,#autoRunBtn
 .tier .st{font-size:24px;color:#ffd84a;letter-spacing:1px;text-shadow:0 2px 0 #000}.tier .ep{display:block;margin:4px 0 6px;font:700 12px system-ui,sans-serif;color:#c9a8ff}.tier .ep.no{color:#8b8698}
 .tier .pr{display:inline-flex;align-items:center;gap:5px;background:#000a;border-radius:10px;padding:3px 10px;color:#ffe08a}.tier .pr .coin{width:16px;height:16px}
 .tier .sbadge{position:relative;display:inline-block;font-size:44px;line-height:1;color:#ffd84a;text-shadow:0 2px 0 #000}.tier .sbadge em{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding-top:5px;font:900 16px system-ui,sans-serif;font-style:normal;color:#3a2600;text-shadow:none}
-#tierList .tier:nth-child(5){grid-column:1/-1}
+#tierList .tier[data-tier="4"]{grid-column:1/-1}
+#tierList.tut1 .tier:not([data-tier="0"]){opacity:.25;pointer-events:none}#tierList.tut1 .tnote{display:none}#tierList.tut1 .tier[data-tier="0"]{animation:coachP 1s infinite alternate;border-color:#ffd86a}
+.tuthint{grid-column:1/-1;margin:0;text-align:center;font:700 14px system-ui,sans-serif;color:#fff}.tuthint b{color:#ffd76a}
 .tnote{grid-column:1/-1;margin:2px 4px 0;text-align:center;font:600 12px system-ui,sans-serif;color:#cfc6b0}.tnote b{color:#ffd76a}
 .tier.dis{opacity:.45;filter:grayscale(.6)}.tier:not(.dis):active{transform:scale(.96)}
 .rbtns .gold{height:50px;padding:0 16px;font-size:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
@@ -517,7 +519,7 @@ body.mu-live #ui,body.mu-live #ui *,body.mu-live #fx{visibility:hidden!important
 #mu-root .mu-wallet .mu-icon{width:18px;height:18px}
 #loading{position:fixed;inset:0;display:grid;place-items:center;color:#8a6a2e;font:900 22px Georgia,serif;background:#05060b}
 /* phones (<=400 px): ARMY + BATTLE + RECRUIT needed ~440 px and RECRUIT ran off the right edge; last in the sheet so it wins over the 460 px rules */
-@media (max-width:400px){
+@media (max-width:460px){ /* up to 460: 412-wide phones cut RECRUIT off at the right edge */
 .bottom.prep{padding-left:62px!important}.bottom.prep #battleBtn{width:30vw!important;font-size:20px}
 .bottom.prep #recruitBtn .plab{flex-wrap:wrap;justify-content:center;white-space:normal;width:84px;box-sizing:border-box;line-height:1.15;row-gap:0;position:relative;z-index:1}
 }
@@ -556,7 +558,7 @@ body:has(.modal[style*="flex"], #reveal[style*="flex"]) #bhud{visibility:hidden}
   </div>
   <div id="chests" style="display:none"></div>
   <button class="gold" id="supplyBtn" title="Supply Chest: free every 8 hours"><span class="sbox"></span><span class="sbar"><i id="supplyFill"></i></span><small id="supplyLbl">FREE!</small></button>
-  <button class="gold" id="campBtn" title="Camp treasury: gold piles up while you are away (up to 8 hours)">CAMP<small><span class="coin"></span><span id="campAmt">0</span></small></button>
+  <button class="gold" id="campBtn" title="Camp treasury: gold piles up while you are away (up to 8 hours), and every hour you play adds 25k gold and 2 gems">CAMP<small><span class="coin"></span><span id="campAmt">0</span><b id="campGem"></b></small></button>
   <div id="coach"></div>
   <div class="hint" id="hint" style="display:none">Drag matching squads together to merge · drag down to sell</div>
   <div class="bottom" id="bottom" style="display:none">
@@ -712,7 +714,10 @@ const HERO_PACK = { cards: 3, cost: 40 }; // gem shop
 const IDLE_RATE = TUNE.ir, IDLE_CAP_H = 8, DAILY_H = 20;
 const idleHours = () => S.idleT ? Math.min(IDLE_CAP_H, Math.max(0, (Date.now() - S.idleT) / 3600000)) : 0;
 const idleGold = () => Math.floor(rewardBase(S.level) * IDLE_RATE * idleHours() / 100) * 100;
-function claimIdle() { const g = idleGold(); if (g <= 0) return 0; S.coins += g; S.idleT = Date.now(); save(); return g; }
+// on top of the treasury: every full hour the game is open (and on screen) adds 25k gold and 2 gems, kept until collected (max 24 hours)
+const ONLINE_GOLD = 25 * GOLD, ONLINE_GEMS = 2, ONLINE_CAP = 24;
+const onlineH = () => S.onH || 0;
+function claimIdle() { const g = idleGold() + onlineH() * ONLINE_GOLD, gm = onlineH() * ONLINE_GEMS; if (g <= 0 && gm <= 0) return 0; S.coins += g; S.gems += gm; S.onH = 0; S.idleT = Date.now(); save(); return { g, gm }; }
 const SUPPLY_H = 8;
 const supplyLeft = () => { if (!S.supplyAt) S.supplyAt = Date.now() - SUPPLY_H * 3600000; return Math.max(0, SUPPLY_H * 3600 - (Date.now() - S.supplyAt) / 1000); };
 const supplyGems = () => Math.max(5, Math.ceil(supplyLeft() / 3600 * 6));               // 6 gems per hour left
@@ -1177,6 +1182,8 @@ function openTiers() {
     return `<div class="tier${S.coins < tierCost(k) ? ' dis' : ''}" data-tier="${k}"><div class="st">${starTag(tierLvl(k))}</div><b>★${tierLvl(k)} SQUAD</b><span class="ep${ep ? '' : ' no'}">${ep ? Math.round(ep * 100) + '% epic chance' : 'no epic'}</span><span class="pr"><span class="coin"></span>${fmt(tierCost(k))}</span></div>`; }).join('')
     + (() => { const r = recruitLvl(); let L = S.level; while (L < S.level + 20000 && recruitLvlAt(L) === r) L++;
       return `<p class="tnote">Recruits now arrive at <b>★${r}</b>.${recruitLvlAt(L) > r ? ` From <b>level ${L}</b> they arrive at <b>★${r + 1}</b> for the same price.` : ''}</p>`; })();
+  $('tierList').classList.toggle('tut1', tutOn() && S.tut === 0);   // first recruit: only the cheapest card, framed
+  if (tutOn() && S.tut === 0) $('tierList').insertAdjacentHTML('afterbegin', '<p class="tuthint">Tap the <b>★1 SQUAD</b> for 15k</p>');
   for (const b of $('tierList').querySelectorAll('[data-tier]')) b.onclick = () => { const k = +b.dataset.tier; if (S.coins < tierCost(k)) { toast('Not enough gold'); return; } $('tierModal').style.display = 'none'; recruit(false, k); };
   $('tierModal').style.display = 'flex';
 }
@@ -1580,7 +1587,7 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(42, 1, 0.5, 400);
+const camera = new THREE.PerspectiveCamera(42, 1, 2, 400);   // near 2 (not 0.5): 4x more depth precision, phones flickered on the flat ground layers
 const hemi = new THREE.HemisphereLight(0x8fa4d8, 0x1a1410, 1.6); scene.add(hemi);
 const key = new THREE.DirectionalLight(0xbfd0ff, 2.6); key.position.set(-14, 30, 12); key.castShadow = true;
 const SHADOW_RES = Math.min(window.innerWidth, window.innerHeight) < 600 ? 2048 : 4096; // phones get a lighter shadow map
@@ -1690,13 +1697,13 @@ function buildEnv(mi) {
   const gMat = new THREE.MeshStandardMaterial({ map: gTex, roughness: 1 });
   if (ruins) { const nt = RUINS_TEX.ruins_ground_n; if (nt) { nt.repeat.set(30, 30); gMat.normalMap = nt; gMat.normalScale.set(1.2, 1.2); } gMat.roughness = 0.88; gTex.userData = { keep: 1 }; }
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(260, 260), gMat);
-  ground.rotation.x = -Math.PI / 2; ground.position.y = day || ruins ? -0.01 : -0.62; ground.receiveShadow = true; if (ruins) ground.userData.keepMap = 1; env.add(ground);
+  ground.rotation.x = -Math.PI / 2; ground.position.y = day || ruins ? -0.06 : -0.62; ground.receiveShadow = true; if (ruins) ground.userData.keepMap = 1; env.add(ground);
   if (ruins) buildRuins(env, R);
   const field = day && PROPS && groundTex.image && groundTex.image.complete;
   if (field) {
     if (!fieldTex) fieldTex = paintField();
     const fm = new THREE.Mesh(new THREE.PlaneGeometry(148.57, 148.57), new THREE.MeshStandardMaterial({ map: fieldTex, roughness: 1 })); fm.material.map.userData = {}; fm.userData.keep = true;
-    fm.rotation.x = -Math.PI / 2; fm.position.y = -0.005; fm.receiveShadow = true; env.add(fm);
+    fm.rotation.x = -Math.PI / 2; fm.position.y = -0.03; fm.receiveShadow = true; env.add(fm);
     buildBattlefield(env, R);
   }
   // arena slab (field 25 x 52.5: enemy grid, no-man's land, player grid, hero dais)
@@ -1814,7 +1821,7 @@ function buildRuins(grp, R) { // moonlit graveyard ruins around the open stone f
       const c = rnd() < 0.3 ? '28,40,30' : '6,8,14'; gr.addColorStop(0, 'rgba(' + c + ',' + a + ')'); gr.addColorStop(1, 'rgba(' + c + ',0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); }
     const v = g.createRadialGradient(512, 512, 140, 512, 512, 560); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(4,6,12,.55)'); g.fillStyle = v; g.fillRect(0, 0, 1024, 1024); });
   const sm = new THREE.Mesh(new THREE.PlaneGeometry(150, 150), new THREE.MeshBasicMaterial({ map: stain, transparent: true, depthWrite: false }));
-  sm.rotation.x = -Math.PI / 2; sm.position.y = 0.005; sm.renderOrder = 0; grp.add(sm);
+  sm.rotation.x = -Math.PI / 2; sm.position.y = 0.01; sm.material.polygonOffset = true; sm.material.polygonOffsetFactor = -2; sm.material.polygonOffsetUnits = -2; sm.renderOrder = 0; grp.add(sm);
   // low drifting mist
   for (let i = 0; i < 14; i++) { const x = (R() - .5) * 70, z = -50 + R() * 90; if (clear(x, z)) continue;
     const ms = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0x9fb4d8, transparent: true, opacity: 0.12, depthWrite: false })); ms.position.set(x, 1.2, z); ms.scale.set(18, 5, 1); grp.add(ms); }
@@ -2361,37 +2368,42 @@ function updateFx(dt, t) {
 // ---------- camera ----------
 let W = 1, H = 1;
 const camTarget = new THREE.Vector3(0, 0, 0), CAM_EL = THREE.MathUtils.degToRad(60);
+let camEl = CAM_EL;   // prep camera angle: 60 deg, steeper on tall phones (fitCamera)
 let camL = 60;
 // find the closest camera (fixed elevation) that fits the whole field between the top HUD + chest bar and the bottom bar
 const HQZ = (PY + 3.5 * CH - 600) / 20; // hero squares row
 const FIT_PTS = [[-13.4, 0, -26.4], [13.4, 0, -26.4], [-13.4, 0, 22], [13.4, 0, 22], [-12, 3.2, -25], [12, 3.2, -25], [-17, 0, HQZ], [17, 0, HQZ], [-15.5, 4.5, HQZ], [15.5, 4.5, HQZ]];
 function fitCamera() {
   const topPx = 128, botPx = 104, c = new THREE.PerspectiveCamera(camera.fov, W / H, 0.5, 400), v = new THREE.Vector3();
+  const place = (el, L, tz) => { c.position.set(0, Math.sin(el) * L, tz + Math.cos(el) * L); c.lookAt(0, 0, tz); c.updateMatrixWorld(); c.updateProjectionMatrix(); };
+  const box = () => { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const q of FIT_PTS) { v.set(q[0], q[1], q[2]).project(c); const x = (v.x + 1) / 2 * W, y = (1 - v.y) / 2 * H; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } return { x0, x1, y0, y1, ok: x0 >= 4 && x1 <= W - 4 && y0 >= topPx && y1 <= H - botPx }; };
+  // tall phones: the field fits the width first and left a dark gap above the buttons. A steeper camera (up to 72 deg)
+  // shows the field less foreshortened, so it also fills the height. Pick the angle that shows the field biggest.
   let best = null;
-  for (let tz = -8; tz <= 10; tz += 0.5) {
-    let lo = 20, hi = 260;
-    for (let it = 0; it < 22; it++) {
-      const L = (lo + hi) / 2; c.position.set(0, Math.sin(CAM_EL) * L, tz + Math.cos(CAM_EL) * L); c.lookAt(0, 0, tz); c.updateMatrixWorld(); c.updateProjectionMatrix();
-      let ok = true;
-      for (const q of FIT_PTS) { v.set(q[0], q[1], q[2]).project(c); const x = (v.x + 1) / 2 * W, y = (1 - v.y) / 2 * H; if (x < 4 || x > W - 4 || y < topPx || y > H - botPx) { ok = false; break; } }
-      if (ok) hi = L; else lo = L;
+  for (let deg = 60; deg <= 72; deg += 2) {
+    const el = THREE.MathUtils.degToRad(deg);
+    for (let tz = -10; tz <= 12; tz += 0.5) {
+      let lo = 20, hi = 260;
+      for (let it = 0; it < 22; it++) { const L = (lo + hi) / 2; place(el, L, tz); if (box().ok) hi = L; else lo = L; }
+      place(el, hi * 1.01, tz); const b = box(); if (!b.ok) continue;
+      const area = (b.x1 - b.x0) * (b.y1 - b.y0) - (deg - 60) * 40;   // a small bias keeps 60 deg where it already fills the screen
+      if (!best || area > best.area + 1) best = { area, L: hi * 1.01, tz, el, bottom: b.y1 };
     }
-    if (!best || hi < best.L) best = { L: hi, tz };
   }
-  camL = best.L; camTarget.z = best.tz;
+  camL = best.L; camTarget.z = best.tz; camEl = best.el;
 }
 function resize() {
   W = innerWidth; H = innerHeight; renderer.setSize(W, H, false); camera.aspect = W / H; camera.updateProjectionMatrix();
   const fx = $('fx'); fx.width = W * Math.min(devicePixelRatio, 2); fx.height = H * Math.min(devicePixelRatio, 2);
 }
-addEventListener('resize', () => { resize(); fitCamera(); if (scene.fog) scene.fog.density = Math.min(0.014, 0.55 / camL); }); resize(); fitCamera();
+addEventListener('resize', () => { if (innerWidth === W && innerHeight === H) return; resize(); fitCamera(); if (scene.fog) scene.fog.density = Math.min(0.014, 0.55 / camL); }); resize(); fitCamera();
 const camCur = { L: null, el: CAM_EL, tz: 0, tx: 0 };
 function placeCamera(t, dt) {
   if (state === 'title') {
     const az = t * 0.08, el = THREE.MathUtils.degToRad(30), L = Math.max(camL * 0.75, 40);
     camera.position.set(Math.sin(az) * Math.cos(el) * L, Math.sin(el) * L, camTarget.z + Math.cos(az) * Math.cos(el) * L); camera.lookAt(0, 2, camTarget.z); camCur.L = null; return;
   }
-  let L = camL, el = CAM_EL, tz = camTarget.z, tx = 0;
+  let L = camL, el = camEl, tz = camTarget.z, tx = 0;
   if ((state === 'battle' || state === 'result') && B) { // battle cam: lower, closer, follows the clash
     let sx = 0, sz = 0, n = 0; for (const u of B.units) if (!u.dead) { sx += toX(u.x); sz += toZ(u.y); n++; }
     if (n) { tz = THREE.MathUtils.clamp(sz / n, -12, 14); tx = THREE.MathUtils.clamp(sx / n * 0.5, -4, 4); }
@@ -2574,7 +2586,7 @@ $('hornClose').addEventListener('click', () => { if (raidW) return; closeMeta('h
 $('gloryBtn2').addEventListener('click', () => { if (state === 'prep') window.openGlory(false); });
 $('templeBtn').addEventListener('click', () => { if (state === 'prep') window.openFusion(false); });
 $('fusionClose').addEventListener('click', () => closeMeta('fusionModal'));
-$('campBtn').addEventListener('click', () => { if (state !== 'prep') return; const g = claimIdle(); if (g > 0) { toast('Camp treasury: +' + fmt(g) + ' gold'); sfx('buy'); refreshUI(); } else toast('The treasury is empty — it fills over time (up to ' + IDLE_CAP_H + ' hours)'); });
+$('campBtn').addEventListener('click', () => { if (state !== 'prep') return; const r = claimIdle(); if (r) { toast('Camp treasury: +' + fmt(r.g) + ' gold' + (r.gm ? ' and +' + r.gm + ' gems' : '')); sfx('buy'); refreshUI(); } else toast('The treasury is empty — it fills over time (up to ' + IDLE_CAP_H + ' hours)'); });
 $('heroClose').addEventListener('click', () => { $('heroModal').style.display = 'none'; });
 
 // ---------- first-time coach (level 1 only): recruit -> place -> merge -> battle ----------
@@ -2591,15 +2603,17 @@ function tutHint() { // the two cells the coach's arrow joins: place step = back
   return null;
 }
 function drawTutHand() { // dashed arrow from one square to the other, with a glowing 'finger' sliding along it
-  if (!tutOn() || (S.tut !== 1 && S.tut !== 2) || drag || armyView) return; const h = tutHint(); if (!h) return;
+  if (!tutOn() || (S.tut !== 1 && S.tut !== 2) || drag || armyView || $('reveal').style.display === 'flex' || [...document.querySelectorAll('.modal')].some(m => m.style.display === 'flex')) return; const h = tutHint(); if (!h) return;
   const ca = cellCenter(h.i, false), cb = cellCenter(h.j, false), a = toScreen(toX(ca.x), 0.4, toZ(ca.y)), b = toScreen(toX(cb.x), 0.4, toZ(cb.y)); if (!a.ok || !b.ok) return;
-  const k = (performance.now() / 1400) % 1, e = k < 0.75 ? k / 0.75 : 1, ee = e * e * (3 - 2 * e), x = a.x + (b.x - a.x) * ee, y = a.y + (b.y - a.y) * ee;
-  g2.save(); g2.setLineDash([7, 6]); g2.lineWidth = 3; g2.strokeStyle = 'rgba(255,216,106,.85)'; g2.beginPath(); g2.moveTo(a.x, a.y); g2.lineTo(b.x, b.y); g2.stroke(); g2.setLineDash([]);
-  const an = Math.atan2(b.y - a.y, b.x - a.x); g2.fillStyle = 'rgba(255,216,106,.9)'; g2.beginPath(); g2.moveTo(b.x, b.y); g2.lineTo(b.x - 14 * Math.cos(an - 0.45), b.y - 14 * Math.sin(an - 0.45)); g2.lineTo(b.x - 14 * Math.cos(an + 0.45), b.y - 14 * Math.sin(an + 0.45)); g2.closePath(); g2.fill();
+  const d = Math.hypot(b.x - a.x, b.y - a.y), cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2 - Math.max(46, d * 0.35);   // arc over the squads, high enough to clear the stars
+  const bez = t => [(1 - t) * (1 - t) * a.x + 2 * (1 - t) * t * cx + t * t * b.x, (1 - t) * (1 - t) * a.y + 2 * (1 - t) * t * cy + t * t * b.y];
+  const k = (performance.now() / 1400) % 1, e = k < 0.75 ? k / 0.75 : 1, ee = e * e * (3 - 2 * e), [x, y] = bez(ee);
+  g2.save(); g2.setLineDash([7, 6]); g2.lineWidth = 3; g2.strokeStyle = 'rgba(255,216,106,.9)'; g2.beginPath(); g2.moveTo(a.x, a.y); g2.quadraticCurveTo(cx, cy, b.x, b.y); g2.stroke(); g2.setLineDash([]);
+  const an = Math.atan2(b.y - cy, b.x - cx); g2.fillStyle = 'rgba(255,216,106,.9)'; g2.beginPath(); g2.moveTo(b.x, b.y); g2.lineTo(b.x - 14 * Math.cos(an - 0.45), b.y - 14 * Math.sin(an - 0.45)); g2.lineTo(b.x - 14 * Math.cos(an + 0.45), b.y - 14 * Math.sin(an + 0.45)); g2.closePath(); g2.fill();
   g2.strokeStyle = '#ffd86a'; g2.lineWidth = 2.5; g2.beginPath(); g2.arc(b.x, b.y, 22 + 4 * Math.sin(performance.now() / 180), 0, 7); g2.stroke();
   g2.globalAlpha = k < 0.85 ? 1 : (1 - k) / 0.15; g2.fillStyle = 'rgba(255,255,255,.95)'; g2.shadowColor = '#ffd86a'; g2.shadowBlur = 16; g2.beginPath(); g2.arc(x, y, 11, 0, 7); g2.fill(); g2.restore();
 }
-function tutNext(n) { if (S.tut === n) S.tut = n + 1; }
+function tutNext(n) { if (S.tut === n) { S.tut = n + 1; if (n === 2) toast('Merged! The new squad has one more star: twice as strong.'); } }
 const tutOn = () => S.level === 1 && !!COACH[S.tut] && !raidW; // first-time coach is running
 const tutDone = () => S.tut >= COACH.length || S.level > 1; // old saves finished the 3-step coach at tut 3
 function renderCoach() {
@@ -2616,9 +2630,12 @@ function renderCoach() {
 // ---------- tips after the first battle: each feature is shown once, when the player reaches its level ----------
 // act: the player must tap the highlighted thing (the tip moves on by itself); otherwise a Next button
 const TIPS = [
-  { id: 'camp', lv: 2, sel: '[data-mu="fight"]', t: 'Your camp', x: 'You come back here between battles. Tap BATTLE to fight the next level.' },
-  { id: 'pass', lv: 2, sel: '[data-mu="open-pass"]', t: 'Battle Pass', x: 'Every battle fills it. Each tier pays gold, gems or hero cards: open it and claim them.' },
-  { id: 'missions', lv: 2, sel: '[data-mu="open-missions"]', t: 'Daily missions', x: 'Small goals that reset every day. They pay gems and Battle Pass XP.' },
+  { id: 'camp', lv: 2, sel: '[data-mu="fight"]', pos: 'top', t: 'Your camp', x: 'You come back here between battles. The card shows your army against the next enemy. Tap BATTLE to fight the next level.' },
+  { id: 'pass', lv: 2, sel: '[data-mu="open-pass"]', t: 'Battle Pass reward', x: 'Every battle fills the Battle Pass, and a tier is ready. Tap Pass.', act: 1, when: () => !!document.querySelector('[data-mu="open-pass"] .mu-dot') },
+  { id: 'passclaim', lv: 2, sel: '.mu-dialog [data-mu^="tier-"]:not([disabled])', t: 'Claim it', x: 'Tap the glowing reward to take it. Each tier pays gold, gems or hero cards.', act: 1, when: () => !!S.tips.pass },
+  { id: 'missions', lv: 2, sel: '[data-mu="open-missions"]', t: 'Daily missions', x: 'A mission is done. Tap Missions.', act: 1, when: () => !!document.querySelector('[data-mu="open-missions"] .mu-dot') },
+  { id: 'missionclaim', lv: 2, sel: '.mu-dialog [data-mu^="mission-"]:not([disabled])', t: 'Claim it', x: 'Tap CLAIM. Missions reset every day and pay gems and Battle Pass XP.', act: 1, when: () => !!S.tips.missions },
+  { id: 'dialogclose', lv: 2, sel: '.mu-dialog [data-mu="close"]', t: 'Back to camp', x: 'Close this page to go back to your camp.', act: 1, when: () => (S.tips.passclaim || S.tips.missionclaim) && !!document.querySelector('.mu-dialog') },
   { id: 'herotab', lv: 2, sel: '[data-mu="tab-heroes"]', t: 'Heroes', x: 'Heroes fight next to your army and cast skills. Tap HEROES.', act: 1 },
   { id: 'heroopen', lv: 2, sel: '.mu-hero[data-mu="heroes"]', t: 'Open the Heroes page', x: 'Tap a hero to see all of them.', act: 1 },
   { id: 'herobuy', lv: 2, sel: '#heroList [data-buy="storm"]', t: 'Unlock your first hero', x: 'Stormcaller costs gold. Tap RECRUIT HERO: he joins the fight right away.', act: 1, when: () => heroForSale('storm') && S.coins >= HEROES.storm.price },
@@ -2640,12 +2657,12 @@ const TIPS = [
   { id: 'shop', lv: 8, sel: '[data-mu="tab-shop"]', t: 'Shop', x: 'Daily deals, Legend Chests and gold for gems.' },
   { id: 'army', lv: 8, sel: '[data-mu="tab-army"]', t: 'Army', x: 'Every squad you own, and the War Camp to upgrade troop types.' }];
 let tipCur = null, tipT = null;
-const tipVis = el => { if (!el) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight; };
+const tipVis = el => { if (!el) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && (!!el.closest('.mu-dialog') || r.bottom > 0 && r.top < innerHeight); }; // inside a lobby page it is scrolled into view when shown
 const tipBlocked = () => $('reveal').style.display === 'flex';
 const tipOnTop = el => { const ms = [...document.querySelectorAll('.modal')].filter(m => m.style.display === 'flex'); if (ms.length) return ms.some(m => m.contains(el)); const dl = [...document.querySelectorAll('.mu-dialog')].find(tipVis); return dl ? dl.contains(el) : true; }; // inside the popup that is open, if any
 const tipsPending = justReached => !/view=sim/.test(location.hash) && TIPS.some(t => !(S.tips || {})[t.id] && (justReached ? S.level === t.lv : S.level >= t.lv) && (!t.when || t.when())); // justReached: only a feature that opens on this very level
 function tipHide() { tipCur = null; const L = $('tipLayer'); if (L) L.style.display = 'none'; }
-document.addEventListener('click', e => { if (e.target.closest('#hornClose,#fusionClose,#supplyClose,#gloryClose,#heroClose')) runTips(500, true); }); // a popup closed: the next tip may live in the camp
+document.addEventListener('click', e => { if (e.target.closest('#hornClose,#fusionClose,#supplyClose,#gloryClose,#heroClose,[data-mu="close"],[data-mu^="tier-"],[data-mu^="mission-"]')) runTips(500, true); }); // a popup closed: the next tip may live in the camp
 function runTips(delay, toLobby) { // toLobby: after a 'tap it' tip, go back to the camp if the next tip lives there
   clearTimeout(tipT); tipT = setTimeout(() => {
     if (/view=sim/.test(location.hash) || state !== 'prep' || !tutDone() || tipBlocked()) return tipHide();
@@ -2659,10 +2676,12 @@ function tipShow(t) {
     L.querySelector('.tip-skip').onclick = () => { for (const x of TIPS) if (S.level >= x.lv) S.tips[x.id] = 1; save(); tipHide(); };
     document.addEventListener('click', e => { if (tipCur && tipCur.act && e.target.closest && e.target.closest(tipCur.sel)) { S.tips[tipCur.id] = 1; save(); tipHide(); runTips(450, true); } }, true);
     addEventListener('resize', () => { if (tipCur) tipShow(tipCur); }); }
-  tipCur = t; const el = [...document.querySelectorAll(t.sel)].find(el => tipVis(el) && tipOnTop(el)) || document.querySelector(t.sel), r = el.getBoundingClientRect(), pad = 6, hole = L.querySelector('.tip-hole'), box = L.querySelector('.tip-box');
+  tipCur = t; const el = [...document.querySelectorAll(t.sel)].find(el => tipVis(el) && tipOnTop(el)) || document.querySelector(t.sel); if (el.closest('.mu-dialog')) el.scrollIntoView({ block: 'center' }); const r = el.getBoundingClientRect(), pad = 6, hole = L.querySelector('.tip-hole'), box = L.querySelector('.tip-box');
   Object.assign(hole.style, { left: r.left - pad + 'px', top: r.top - pad + 'px', width: r.width + pad * 2 + 'px', height: r.height + pad * 2 + 'px' });
   box.querySelector('b').textContent = t.t; box.querySelector('p').textContent = t.x; L.querySelector('.tip-next').style.display = t.act ? 'none' : '';
-  const below = r.top + r.height / 2 < innerHeight / 2; box.style.top = below ? Math.min(innerHeight - 170, r.bottom + 14) + 'px' : ''; box.style.bottom = below ? '' : Math.min(innerHeight - 170, innerHeight - r.top + 14) + 'px';
+  const below = t.pos === 'top' ? false : r.top + r.height / 2 < innerHeight / 2;
+  if (t.pos === 'top') { box.style.top = '86px'; box.style.bottom = ''; L.classList.toggle('act', !!t.act); L.style.display = 'block'; return; }
+  box.style.top = below ? Math.min(innerHeight - 170, r.bottom + 14) + 'px' : ''; box.style.bottom = below ? '' : Math.min(innerHeight - 170, innerHeight - r.top + 14) + 'px';
   L.classList.toggle('act', !!t.act); L.style.display = 'block';
 }
 function refreshUI() {
@@ -2679,7 +2698,7 @@ function refreshUI() {
   $('raidLoot').style.display = state === 'battle' && B && B.raid ? 'flex' : 'none';
   $('mapName').textContent = MAPS[mapIdx(L)].name; $('coins').textContent = fmt(S.coins); $('gems').textContent = fmt(S.gems);
   $('chests').style.display = 'none';
-  $('heroBtn').style.visibility = $('supplyBtn').style.visibility = $('campBtn').style.visibility = state === 'prep' && !armyView ? 'visible' : 'hidden'; if (!S.idleT) S.idleT = Date.now(); $('campAmt').textContent = fmt(idleGold()); $('campBtn').classList.toggle('full', idleHours() >= IDLE_CAP_H);
+  $('heroBtn').style.visibility = $('supplyBtn').style.visibility = $('campBtn').style.visibility = state === 'prep' && !armyView ? 'visible' : 'hidden'; if (!S.idleT) S.idleT = Date.now(); $('campAmt').textContent = fmt(idleGold() + onlineH() * ONLINE_GOLD); $('campGem').textContent = onlineH() ? '+' + onlineH() * ONLINE_GEMS : ''; $('campBtn').classList.toggle('full', idleHours() >= IDLE_CAP_H || onlineH() > 0);
   if (state === 'prep' && checkDaily()) { renderChests(); toast('Daily reward: a free Gold Chest!'); }
   $('gloryBtn2').classList.toggle('ready', gloryReady() > 0); { const h = hornState(); $('hornBtn').classList.toggle('ready', h.left > 0 && h.wave <= HORN_N); } renderSupply(); $('titleLv').lastChild.textContent = S.level; $('heroBtn').classList.toggle('buyable', HKEYS.some(k => heroForSale(k) && S.coins >= HEROES[k].price));
   const nb = nextBattlePower(), pp = nb.mine, ep = nb.enemy; // same figure as the lobby ('Your army ⚔ vs Enemy ⚔')
@@ -2829,7 +2848,8 @@ function frame() {
   if (state === 'battle' && !held) { for (let i = 0; i < speedMul; i++) updateBattle(dt); }
   updateFx(held ? 0 : dt * (state === 'battle' ? speedMul : 1), t); updateSkillBar();
   if (revealT > 0) { revealT -= dt; if (revealT <= 0) $('reveal').style.display = 'none'; }
-  bedTick(dt); musicTick(); uiT += dt; if (uiT > 1) { uiT = 0; if (state === 'prep' && S.chests.some(c => c && c.unlockAt)) renderChests(); if (state === 'prep') { $('campAmt').textContent = fmt(idleGold()); renderSupply(); } }
+  bedTick(dt); musicTick(); uiT += dt; if (uiT > 1) { uiT = 0; if (state === 'prep' && S.chests.some(c => c && c.unlockAt)) renderChests(); if (state === 'prep') { $('campAmt').textContent = fmt(idleGold() + onlineH() * ONLINE_GOLD); renderSupply(); }
+    if (!document.hidden && state !== 'title') { S.onS = (S.onS || 0) + 1; if (S.onS >= 3600) { S.onS -= 3600; S.onH = Math.min(ONLINE_CAP, onlineH() + 1); save(); refreshUI(); toast('An hour in camp: +' + fmt(ONLINE_GOLD) + ' gold and +' + ONLINE_GEMS + ' gems are waiting at CAMP'); } } }
   if (B && state !== 'prep') updateBhud();
   if (B && state !== 'prep') { $('cntA').textContent = B.units.filter(u => !u.dead && u.team === 0).length; $('cntB').textContent = B.units.filter(u => !u.dead && u.team === 1).length; }
   buildFrame(t); placeCamera(t, dt);
