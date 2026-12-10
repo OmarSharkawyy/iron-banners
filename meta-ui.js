@@ -491,7 +491,7 @@
       <div class="mu-row"><b class="mu-grow">🔊 Sounds</b>${seg('soundlvl', [[0, 'Off'], [1, 'On']], st.sound === false ? 0 : 1)}</div>
       <div class="mu-row"><b class="mu-grow mu-cap">vibration</b>${btn('setting-vibration', st.vibration ? 'On' : 'Off', 'mu-toggle', false, `role="switch" aria-label="vibration" aria-checked="${st.vibration}"`)}</div>
       <div class="mu-row"><b class="mu-grow mu-cap">screen shake</b>${btn('setting-shake', st.shake !== false ? 'On' : 'Off', 'mu-toggle', false, `role="switch" aria-label="screen shake" aria-checked="${st.shake !== false}"`)}</div>
-      <div class="mu-row"><b class="mu-grow">Campaign save</b>${btn('reset','Reset progress','mu-danger',typeof host.onReset !== 'function')}</div></div>`;
+      <div class="mu-row"><b class="mu-grow">Campaign save</b>${btn('reset','Reset progress','mu-danger',typeof host.onReset !== 'function')}</div><p class="mu-ver" style="text-align:center;margin-top:8px;font-size:11px;opacity:.6">Version ${(document.querySelector('meta[name="ib-build"]') || {}).content || 'dev'}</p></div>`;
   }
   function mail() {
     return `<article class="mu-card"><small>From the Quartermaster</small><h3>To our new commander</h3>

@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="color-scheme" content="dark">
+<meta name="ib-build" content="2026-12-10 19:36">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Iron Banners</title>
 <style>
@@ -593,6 +594,9 @@ body:has(.modal[style*="flex"], #reveal[style*="flex"]) #bhud{visibility:hidden}
 #mapCard.on{animation:mapCardA 2.1s ease-out forwards}
 @keyframes mapCardA{0%{opacity:0}14%{opacity:1}70%{opacity:1}100%{opacity:0}}
 #mapCard.on b{animation:mapCardB 2.1s ease-out both}@keyframes mapCardB{0%{transform:scale(.8);opacity:0}20%{transform:scale(1);opacity:1}}
+/* heroes: a close button that stays at the top while the list scrolls */
+.hp-x{position:sticky;top:0;height:0;z-index:6;display:flex;justify-content:flex-end;pointer-events:none}
+#heroX{pointer-events:auto;width:40px;height:40px;margin:-46px -4px 0 0;border-radius:50%;border:2px solid #e9c46a;background:radial-gradient(circle at 50% 35%,#6b2a22,#3a1410);color:#ffe9b0;font:900 18px system-ui,sans-serif;box-shadow:0 3px 10px #000a;cursor:pointer}
 /* auto battle stop question */
 #arModal{z-index:40}#askModal{z-index:9999;position:fixed}.ar-panel{padding-bottom:18px}.ar-q{font:800 17px/1.4 Georgia,serif;color:#f3ead6!important;margin:8px 0 16px!important}
 /* camp card */
@@ -624,7 +628,7 @@ body:has(.modal[style*="flex"], #reveal[style*="flex"]) #bhud{visibility:hidden}
 @media (orientation:landscape) and (max-height:500px){:root{--topH:calc(50px + var(--sat))}.bottom.prep{height:96px}.bottom.prep #battleBtn{height:50px!important}}
 </style>
 <script src="vendor/three.bundle.js"></script>
-<script src="meta-ui.js?v=24" onerror="void 0"></script>
+<script src="meta-ui.js?v=25" onerror="void 0"></script>
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -710,7 +714,7 @@ body:has(.modal[style*="flex"], #reveal[style*="flex"]) #bhud{visibility:hidden}
     <div class="sp-act"><button class="gold green" id="cpCollect">COLLECT</button><button class="gold red" id="cpClose">CLOSE</button></div></div></div>
   <div class="modal" id="fusionModal"><div class="panel hpanel fu-panel"><div class="ribbon">THE FORGE</div><div id="fusionList"></div><button class="gold" id="fusionClose">CLOSE</button></div></div>
   <div class="modal" id="gloryModal"><div class="panel hpanel"><div class="ribbon">BANNER MARCH</div><div id="gloryList"></div><button class="gold" id="gloryClose">CLOSE</button></div></div>
-  <div class="modal" id="heroModal"><div class="panel hpanel"><div class="ribbon">HEROES</div><div id="heroList"></div><button class="gold" id="heroClose">CLOSE</button></div></div>
+  <div class="modal" id="heroModal"><div class="panel hpanel"><div class="ribbon">HEROES</div><div class="hp-x"><button id="heroX" aria-label="Close">✕</button></div><div id="heroList"></div><button class="gold" id="heroClose">CLOSE</button></div></div>
   <div id="title"><h1>IRON<br>BANNERS</h1><div class="sub">MERGE · COMMAND · CONQUER</div><div class="tlv" id="titleLv"><small>LEVEL</small><b>1</b></div><div class="tap">TAP TO START</div></div>
 </div></div>
 <div id="loading">Loading…</div>
@@ -2870,6 +2874,7 @@ $('campBtn').addEventListener('click', () => { if (state !== 'prep') return; ren
 $('cpClose').addEventListener('click', () => { $('campModal').style.display = 'none'; });
 $('cpCollect').addEventListener('click', () => { const r = claimIdle(); if (r) { toast('Camp: +' + fmt(r.g) + ' gold' + (r.gm ? ' and +' + r.gm + ' gems' : '')); sfx('buy'); refreshUI(); $('campModal').style.display = 'none'; } else toast('Nothing to collect yet: the next hour reward is in ' + cpMS(3600 - (S.onS || 0))); });
 $('heroClose').addEventListener('click', () => { $('heroModal').style.display = 'none'; });
+$('heroX').addEventListener('click', () => $('heroClose').click());
 
 // ---------- first-time coach (level 1 only): recruit -> place -> merge -> battle ----------
 const COACH = [
@@ -2922,6 +2927,7 @@ const TIPS = [
   { id: 'heroopen', lv: 2, sel: '.mu-hero[data-mu="heroes"]', t: 'Open the Heroes page', x: 'Tap a hero to see all of them.', act: 1 },
   { id: 'herobuy', lv: 2, sel: '#heroList [data-buy="storm"]', t: 'Unlock your first hero', x: 'Stormcaller costs gold. Tap RECRUIT HERO: he joins the fight right away.', act: 1, when: () => heroForSale('storm') && S.coins >= HEROES.storm.price },
   { id: 'herocards', lv: 2, sel: '#heroList .hcard:not(.locked) .hcards', t: 'Level up with hero cards', x: 'Fill this bar with hero cards, then tap LEVEL UP (it costs a little gold). Cards come from boss wins every 5 levels, chests, Banner March, the Battle Pass, missions and the War Horn. Missing cards can also be bought here with gems.', when: () => HKEYS.some(heroUnlocked) },
+  { id: 'campgo', lv: 3, sel: '[data-mu="fight"]', pos: 'top', t: 'Camp treasury', x: 'A new reward waits on the battle screen. Tap BATTLE to go there.', act: 1, when: () => !S.tips.campbtn }, // CAMP lives on the battle screen, not here: lead the player to it
   { id: 'campbtn', lv: 3, sel: '#campBtn', t: 'Camp treasury', x: 'Every full hour you play adds ' + fmt(ONLINE_GOLD) + ' gold and ' + ONLINE_GEMS + ' gems here, and the treasury fills with gold while you are away (up to ' + IDLE_CAP_H + ' hours). Tap CAMP.', act: 1 },
   { id: 'campinfo', lv: 3, sel: '#campModal .cp-card', pos: 'top', t: 'The hour timer', x: 'This bar fills while the game is open. At 60:00 the reward drops into your camp. Tap COLLECT to take everything that is waiting.', when: () => !!S.tips.campbtn },
   { id: 'supply', lv: 4, sel: '[data-mu="supply"]', t: 'Free supply chest', x: 'A free chest every ' + SUPPLY_H + ' hours. Tap it to open it.', act: 1, when: () => supplyLeft() === 0 },
@@ -2949,7 +2955,7 @@ const tipOnTop = el => tipHit(el) && tipOnTop0(el);
 const tipOnTop0 = el => { const ms = [...document.querySelectorAll('.modal')].filter(m => m.style.display === 'flex'); if (ms.length) return ms.some(m => m.contains(el)); const dl = [...document.querySelectorAll('.mu-dialog')].find(tipVis); return dl ? dl.contains(el) : true; }; // inside the popup that is open, if any
 const tipsPending = justReached => !/view=sim/.test(location.hash) && TIPS.some(t => !(S.tips || {})[t.id] && (justReached ? S.level === t.lv : S.level >= t.lv) && (!t.when || t.when())); // justReached: only a feature that opens on this very level
 function tipHide() { tipCur = null; const L = $('tipLayer'); if (L) L.style.display = 'none'; }
-document.addEventListener('click', e => { if (e.target.closest('#cpClose,#cpCollect,#hornClose,#fusionClose,#supplyClose,#gloryClose,#heroClose,[data-mu="close"],[data-mu^="tier-"],[data-mu^="mission-"]')) runTips(500, true); }); // a popup closed: the next tip may live in the camp
+document.addEventListener('click', e => { if (e.target.closest('#cpClose,#cpCollect,#heroX,#hornClose,#fusionClose,#supplyClose,#gloryClose,#heroClose,[data-mu="close"],[data-mu^="tier-"],[data-mu^="mission-"]')) runTips(500, true); }); // a popup closed: the next tip may live in the camp
 function runTips(delay, toLobby) { // toLobby: after a 'tap it' tip, go back to the camp if the next tip lives there
   clearTimeout(tipT); tipT = setTimeout(() => {
     if (/view=sim/.test(location.hash) || state !== 'prep' || !tutDone() || tipBlocked()) return tipHide();
