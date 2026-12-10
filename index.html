@@ -2976,6 +2976,23 @@ window.dbg = { get S() { return S; }, get state() { return state; }, get B() { r
   if (vm[1] === 'autorun') { speedMul = 3; setAutoRun(true); }
   if (vm[1] === 'battle') { startBattle(); const tm = location.hash.match(/t=([\d.]+)/); if (tm) for (let i = 0; i < +tm[1] * 20; i++) { updateBattle(0.05); if (i % 4 === 0) buildFrame(i * 0.05); } } }, 900); }
 </script>
-<script>if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {}); // hosted copy only: offline play and per-file updates</script>
+<script>
+// hosted copy only: offline play and per-file updates.
+// The worker answers from its cache first, so a new version used to show only on the open AFTER the one that downloaded it,
+// and an app resumed from the background never looked at all. Now: check on every return to the app, and once the new
+// version has taken over, reload right away on the title screen, or at the next return to the app when no battle is running.
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').then(reg => {
+  const hadOld = !!navigator.serviceWorker.controller, $ = id => document.getElementById(id);
+  const onTitle = () => !$('title') || $('title').style.display !== 'none';
+  const inBattle = () => $('bhud') && $('bhud').style.display === 'flex';
+  let pending = false, done = false;
+  const go = () => { if (!done) { done = true; location.reload(); } };
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!hadOld) return; if (onTitle()) go(); else pending = true; }); // first install: this page already came from the network
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return;
+    if (pending && !inBattle()) go(); else reg.update().catch(() => {});
+  });
+}).catch(() => {});
+</script>
 </body>
 </html>
