@@ -282,6 +282,27 @@
 @media(prefers-reduced-motion:no-preference){.mu-dialog,.mu-heading{animation:mu-appear .18s ease-out}}
 @media(max-height:620px){.mu-campaign{gap:7px;padding-block:12px}.mu-field>div:not(.mu-standard){gap:3px}.mu-mast:after{margin-top:5px}.mu-command{padding-top:4px}}
 @media(max-width:380px){.mu-top{gap:2px;padding-inline:6px}.mu-tool{width:33px}.mu-main{padding:12px}.mu-row{gap:7px}.mu-wallet span{padding-inline:5px}}
+/* ---- UI v2: polish + every phone size ---- */
+.mu-top{min-height:calc(52px + env(safe-area-inset-top));background:linear-gradient(180deg,#0a0910f5,#1a1626e8);border-bottom:0;box-shadow:0 1px 0 var(--mu-gold),0 2px 0 #000a,0 8px 18px #0007}
+.mu-wallet span{height:28px;padding:0 3px 0 5px;border-radius:14px;border:1.5px solid #6e5426;background:#0b0a12d9;box-shadow:inset 0 1px 0 #ffffff12;font-size:13px}
+.mu-wallet em{font-style:normal;white-space:nowrap}
+.mu-plus{width:20px;height:20px;background:linear-gradient(#7fd85a,#3f9a2c);border-color:#bff0a0;box-shadow:0 1px 2px #0008}
+.mu-profile b{font-size:15px;text-shadow:0 1px 2px #000}
+.mu-profile .mu-bar{height:5px;margin:3px 0 0}
+.mu-nav{background:linear-gradient(#1d1928,#0b0a12);border-top:1.5px solid var(--mu-gold);box-shadow:0 -1px 0 #000,0 -8px 18px #0008}
+.mu-tab{transition:color .15s}
+.mu-tab.mu-active{background:radial-gradient(ellipse at 50% 100%,#c1974855,transparent 70%)}
+.mu-tab.mu-active:before{content:"";position:absolute;top:-1px;left:22%;right:22%;height:3px;border-radius:0 0 3px 3px;background:#ffd76a;box-shadow:0 0 10px #ffd76a}
+.mu-tab b{font-size:10.5px}
+.mu-hang{background:linear-gradient(#2b3c7c,#141d42);box-shadow:inset 0 2px 0 #e8c063,inset 0 0 0 1px #e8c06355;filter:drop-shadow(0 4px 5px #000b)}
+.mu-hang b{text-shadow:0 1px 2px #000}
+.mu-next{background:linear-gradient(#17131fe8,#0d0b13f0);border:1.5px solid #8a6d3b;box-shadow:0 10px 30px #000a,inset 0 1px 0 #ffffff10}
+.mu-card,.mu-tier{border-radius:12px}
+.mu-heading h2{color:#fff0c6}
+.mu-dialog{border-radius:14px;max-width:520px;margin:auto}
+@media(max-width:360px){.mu-top{gap:3px;padding-inline:5px}.mu-profile{min-width:0}.mu-profile>div{min-width:0}.mu-profile b{font-size:13px;white-space:nowrap}.mu-profile{flex:none}.mu-profile .mu-stamp{display:none}.mu-wallet{gap:3px}.mu-wallet span{font-size:12px;gap:3px;padding-left:4px}.mu-wallet .mu-icon{width:15px!important;height:15px!important}.mu-plus{width:17px;height:17px;font-size:13px!important}.mu-tool{width:28px}.mu-hang b{font-size:10px}.mu-next{padding:10px 10px 12px}.mu-next h2{font-size:21px!important}.mu-fight{font-size:21px!important;padding:8px 20px}}
+@media(max-height:680px){.mu-hang{padding:4px 3px 13px}.mu-hang .mu-stamp,.mu-hang .mu-stamp .mu-icon{width:34px;height:34px}.mu-next .mu-route{margin:6px auto 8px}.mu-fight{padding-block:6px}.mu-tab{height:50px}}
+@media(orientation:landscape) and (max-height:500px){.mu-camp{flex-direction:row;align-items:flex-end;gap:10px;padding-top:8px}.mu-hangs{flex-direction:column;align-items:flex-start;justify-content:flex-start;align-self:stretch;flex:none}.mu-hang{width:64px;flex:none;padding:3px 3px 10px}.mu-hang .mu-stamp,.mu-hang .mu-stamp .mu-icon{width:26px;height:26px}.mu-hang b{display:none}.mu-camp-low{flex:1}.mu-next{padding:8px 10px}.mu-next .mu-route,.mu-odds{display:none}.mu-next h2{font-size:19px!important}.mu-fight{font-size:19px!important;padding-block:4px}.mu-tab{height:44px}.mu-tab span{height:22px}#mu-root .mu-tab .mu-icon{width:24px;height:24px}#mu-root .mu-tab-battle span{height:30px;margin-top:-6px}#mu-root .mu-tab-battle .mu-icon{width:32px;height:32px}#mu-root .mu-camp .mu-supply{right:4px}#mu-root .mu-supply>i{width:58px;height:50px}}
 `;
 
   const GOLD = 1000; // amounts below are written in thousands of gold
@@ -346,11 +367,12 @@
   const bar = (value, max, label) => `<div class="mu-bar" role="progressbar" aria-label="${label}" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${Math.min(value, max)}"><i style="width:${Math.min(100, 100 * value / max)}%"></i></div>`;
   const head = (label, title) => `<header class="mu-heading"><small>${label}</small><h2>${title}</h2></header>`;
   const clock = type => `<time data-mu-clock="${type}"></time>`;
+  const short = n => n >= 1e7 ? +(n / 1e6).toFixed(1) + 'M' : n >= 1e6 ? +(n / 1e6).toFixed(2) + 'M' : n >= 1e5 ? Math.round(n / 1e3) + 'k' : n.toLocaleString(); // wallet pills fit 320 px phones; the title keeps the full amount
   const stamp = name => `<span class="mu-stamp">${icon(name, true)}</span>`;
   function header() {
     const m = M(), level = Math.floor(m.xp / 100) + 1;
     return `<div class="mu-profile">${stamp('helm')}<div><b>Rank ${level}</b>${bar(m.xp % 100, 100, 'Commander rank')}</div></div>
-      <div class="mu-wallet">${['gems', 'coins'].map((k, i) => `<span title="${integer(S()[k])} ${i ? 'gold' : 'gems'}" aria-label="${integer(S()[k])} ${i ? 'gold' : 'gems'}">${icon(i ? 'coin' : 'gem')}${integer(S()[k]).toLocaleString()}${btn('open-topup', '+', 'mu-plus', false, 'aria-label="Get more ' + (i ? 'gold' : 'gems') + '"')}</span>`).join('')}</div>
+      <div class="mu-wallet">${['gems', 'coins'].map((k, i) => `<span title="${integer(S()[k])} ${i ? 'gold' : 'gems'}" aria-label="${integer(S()[k])} ${i ? 'gold' : 'gems'}">${icon(i ? 'coin' : 'gem')}<em class="mu-amt">${short(integer(S()[k]))}</em>${btn('open-topup', '+', 'mu-plus', false, 'aria-label="Get more ' + (i ? 'gold' : 'gems') + '"')}</span>`).join('')}</div>
       ${btn('open-settings', icon('gear'), 'mu-tool', false, 'aria-label="Settings"')}
       ${btn('open-mail', icon('mail') + dot(ready('mail')), 'mu-tool', false, 'aria-label="Royal mail"')}`;
   }

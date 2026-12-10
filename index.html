@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="color-scheme" content="dark">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Iron Banners</title>
 <style>
 :root{--gold:#e9b44c;--gold-d:#8a6a2e;--ink:#fff8e6}
@@ -114,7 +114,7 @@ body.tut-on :is(#top button:not(#setBtn),#shield,#campBtn,#supplyBtn,#autoRunBtn
 .panel .gold{width:220px;height:64px}
 #title{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:9vh;pointer-events:auto;cursor:pointer;background:linear-gradient(rgba(5,6,12,0) 40%,rgba(5,6,12,.85))}
 #title h1{margin:0;font:900 min(16vw,86px)/0.95 Georgia,serif;color:#ffe08a;text-align:center;text-shadow:0 4px 0 #3a2008,0 0 30px rgba(255,180,80,.45);letter-spacing:2px}
-#title .sub{margin-top:14px;color:#b8a9d8;font-size:14px;letter-spacing:3px}
+#title .sub{margin-top:14px;color:#b8a9d8;font-size:clamp(11px,3.6vw,14px);letter-spacing:clamp(1px,.8vw,3px)}
 #title .tlv{margin-top:26px;display:flex;flex-direction:column;align-items:center;justify-content:center;width:96px;height:104px;background:linear-gradient(#2c4a8c,#16264c);clip-path:polygon(0 0,100% 0,100% 72%,50% 100%,0 72%);filter:drop-shadow(0 4px 6px #000a);color:#fff}
 #title .tlv small{font:800 11px system-ui,sans-serif;letter-spacing:2px;color:#ffe08a;margin-top:-10px}#title .tlv b{font:900 40px/1 Georgia,serif;text-shadow:0 2px 0 #0008}
 #title .tap{margin-top:18px;font-weight:800;font-size:18px;animation:pulse 1.4s infinite}
@@ -535,9 +535,75 @@ body:has(.modal[style*="flex"], #reveal[style*="flex"]) #bhud{visibility:hidden}
 .tip-row{display:flex;justify-content:space-between;align-items:center;margin-top:10px}.tip-row .gold{height:36px;min-width:92px;font-size:15px}
 .tip-skip{background:none;border:0;color:#a9a3c4;font:600 12px system-ui,sans-serif;text-decoration:underline;cursor:pointer;padding:6px 0}
 :root{color-scheme:dark}
+
+/* ==== UI v2: one responsive layer for every phone (320-430 wide, notches, short screens). Last in the sheet so it wins. ==== */
+:root{--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--topH:calc(clamp(54px,15vw,62px) + var(--sat));--pill:#0b0a12d9}
+/* top bar: back | shield | level + map + power | heroes | gear | money */
+#top{height:var(--topH);padding:var(--sat) clamp(6px,2.4vw,12px) 0;gap:clamp(4px,1.6vw,8px);box-sizing:border-box;border-bottom:0;background:linear-gradient(180deg,rgba(9,8,14,.98),rgba(22,18,32,.9));box-shadow:0 1px 0 var(--trim),0 2px 0 rgba(0,0,0,.65),0 8px 18px rgba(0,0,0,.45)}
+#top:after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:1px;background:linear-gradient(90deg,transparent,#ffe7a6 50%,transparent);opacity:.55;pointer-events:none}
+#top .backBtn{width:clamp(34px,10vw,42px);height:clamp(34px,10vw,42px);border:1.5px solid var(--trim);background:radial-gradient(circle at 50% 35%,#3b3150,#14101c);box-shadow:0 2px 6px #0009}
+#top .backBtn:before{left:42%;top:31%;width:30%;height:30%;border-width:0 0 3px 3px;transform:rotate(45deg)}
+#top .shield{width:clamp(32px,9.5vw,40px);height:clamp(38px,11vw,47px)}#top .shield i{width:calc(100% - 5px);height:calc(100% - 5px);font-size:clamp(14px,4.4vw,18px)}
+#top .lvl{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;line-height:1.15}
+#top .lvl b{font-size:clamp(13px,4vw,17px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.3px}
+#top .lvl span{display:block;font-size:11px;color:#b3abc8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#top .power{font:800 11px system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+#top .heroBtn{flex:none;display:flex;align-items:center;gap:5px;height:clamp(34px,10vw,40px);padding:0 10px 0 5px;border-radius:10px;font-size:13px}
+#top .heroBtn img{width:clamp(24px,7vw,30px);height:clamp(24px,7vw,30px);object-fit:contain;filter:drop-shadow(0 1px 1px #0008)}
+#top #setBtn{flex:none;width:30px;padding:0;font-size:20px;color:#d8c08a;text-shadow:0 1px 2px #000}
+#top .right{flex:none;gap:0}
+#top .money{display:flex;gap:4px}
+#top .coins{height:26px;box-sizing:border-box;gap:4px;padding:0 9px 0 3px;border-radius:13px;border:1.5px solid var(--trim-d);background:var(--pill);box-shadow:inset 0 1px 0 #ffffff12;font-size:13px;font-variant-numeric:tabular-nums;justify-content:flex-start}
+#top .coins .coin{width:18px;height:18px}#top .gem{width:16px;height:16px}
+@media (max-width:479px){#top .heroBtn{padding:0;width:clamp(34px,10vw,40px);justify-content:center}#top .heroBtn span{display:none}}
+@media (max-width:479px){#top .money{flex-direction:column;align-items:stretch;gap:3px}#top .coins{height:22px;font-size:12px;padding:0 8px 0 2px}#top .coins .coin{width:16px;height:16px}#top .gem{width:14px;height:14px}}
+@media (max-width:360px){#top .coins{height:21px}#top #mapName{display:none}#top #setBtn{width:24px;font-size:18px}}
+/* everything that hangs under the top bar follows its real height (notch included) */
+#chests{top:calc(var(--topH) + 6px)}#bhud{top:calc(var(--topH) + 8px)}#armyTop{top:calc(var(--topH) + 8px)}
+#coach{top:calc(var(--topH) + 34px)}.hint{top:calc(var(--topH) + 62px)!important}#raidLoot{top:calc(var(--topH) + 54px)}
+#campBtn{border-radius:12px;width:clamp(56px,16vw,66px)}@media (max-aspect-ratio:1/1){#campBtn{top:calc(var(--topH) + 80px)}}
+/* battle bars */
+#bhud{width:min(94%,520px);gap:6px}
+#bhud .bs{height:24px;border:1.5px solid #000c;border-radius:12px;background:#000a;box-shadow:inset 0 1px 0 #ffffff14,0 2px 6px #0008}
+#bhud .bs b{line-height:21px;font-size:12px}
+#bhud .bt{min-width:58px;font-size:15px;border:1.5px solid var(--trim);border-radius:12px;padding:2px 6px}
+/* bottom: prep row never runs off the screen, battle row sits above the home bar */
+.bottom{padding-bottom:var(--sab)!important;height:calc(96px + var(--sab))}
+.bottom.prep{height:calc(112px + var(--sab));padding:0 clamp(6px,2.4vw,12px) calc(12px + var(--sab)) clamp(60px,18vw,68px)!important;gap:clamp(4px,1.8vw,10px)}
+.bottom.prep #armyBtn{flex:none}
+.bottom.prep #armyBtn img,.bottom.prep #armyBtn .pico{width:clamp(48px,15vw,64px);height:clamp(44px,13.5vw,58px)}
+.bottom.prep #battleBtn{flex:1 1 auto;min-width:0;width:auto!important;max-width:220px;height:clamp(52px,15vw,62px)!important;font-size:clamp(18px,6.2vw,28px)!important;letter-spacing:1.5px}
+.bottom.prep .rgrp{flex:none}
+.bottom.prep #recruitBtn .pico{width:clamp(52px,16vw,64px);height:clamp(48px,14vw,58px)}
+.bottom.prep #recruitBtn .pcards img{width:clamp(32px,10vw,40px);height:clamp(44px,13.5vw,54px)}
+.bottom.prep #recruitBtn .plab{width:auto;max-width:clamp(74px,24vw,110px);font-size:11px;padding:3px 7px;line-height:1.15;flex-wrap:wrap;justify-content:center;white-space:normal}
+.autoRun.inbar{left:clamp(6px,2vw,10px);bottom:calc(14px + var(--sab));width:clamp(48px,14vw,54px);border-color:var(--trim-d);background:linear-gradient(#221d2e,#0f0d16);box-shadow:0 3px 8px #000a}
+.autoRun:not(.inbar){bottom:calc(108px + var(--sab))}
+.toast{bottom:calc(124px + var(--sab));max-width:88vw;white-space:normal;text-align:center;box-sizing:border-box}
+#armyPanel{padding-bottom:var(--sab)}
+@media (max-width:360px){.bbar{gap:4px}.cnt{width:42px}.cnt .arm{width:24px;height:30px}.cnt b{font-size:16px}.sk{width:50px;height:50px}.ctl .gold,#speedBtn{width:58px!important}}
+/* hero cards: buttons wrap instead of running out of the card */
+.hcard{gap:clamp(8px,2.6vw,12px);padding:clamp(8px,2.4vw,10px)}.hcard>div{min-width:0;flex:1}
+.hcard .row{flex-wrap:wrap;gap:6px}.hcard .row .gold{flex:1 1 auto;justify-content:center;white-space:nowrap;min-width:0}
+@media (max-width:380px){.hcard img{width:58px;height:74px}.hcard .hn{font-size:15px}}
+/* popups: fit short phones, scroll inside, ribbon stays on screen */
+.panel{box-sizing:border-box;width:min(400px,calc(100vw - 28px));max-height:calc(100dvh - 32px - var(--sat) - var(--sab));box-shadow:0 0 0 1px #000,0 18px 50px #000c,inset 0 1px 0 #ffffff14}
+.hpanel{width:min(460px,calc(100vw - 20px));padding-top:clamp(70px,19vw,84px)}
+.panel .ribbon{left:-10px;right:-10px;height:clamp(46px,13vw,58px);font-size:clamp(22px,7.4vw,36px);top:clamp(14px,4vw,22px);letter-spacing:1px}
+.hpanel .ribbon{left:0;right:0}
+.panel .gold{max-width:100%}
+.rs-card{width:min(468px,calc(100vw - 28px));box-sizing:border-box;margin-top:max(5vh,calc(var(--sat) + 30px));max-height:calc(100dvh - 40px - var(--sat));overflow:auto;padding:54px clamp(14px,4vw,22px) 18px}
+.rs-ribbon{left:-6px;right:-6px;font-size:clamp(28px,9vw,40px);height:clamp(56px,16vw,72px)}
+.rs-act .gold{height:clamp(50px,14vw,60px);font-size:clamp(18px,5.6vw,22px)}.rs-out{width:clamp(104px,30vw,130px);height:clamp(50px,14vw,60px)}
+.rp{padding-top:var(--sat);padding-bottom:var(--sab);box-sizing:border-box}
+.tip-box{width:min(88vw,340px)}
+.st-panel{min-width:0}
+@media (max-height:640px){.panel{padding-bottom:18px}.hpanel{padding-top:64px}.panel .ribbon{top:10px;height:44px}.rs-card{padding-top:46px}}
+/* landscape web window: keep the column narrow and the bars slim */
+@media (orientation:landscape) and (max-height:500px){:root{--topH:calc(50px + var(--sat))}.bottom.prep{height:96px}.bottom.prep #battleBtn{height:50px!important}}
 </style>
 <script src="vendor/three.bundle.js"></script>
-<script src="meta-ui.js?v=21" onerror="void 0"></script>
+<script src="meta-ui.js?v=22" onerror="void 0"></script>
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -551,10 +617,10 @@ body:has(.modal[style*="flex"], #reveal[style*="flex"]) #bhud{visibility:hidden}
   <div class="top" id="top" style="display:none">
     <button class="backBtn" id="backBtn" aria-label="Back to main menu" title="Main menu"></button>
     <div class="shield" id="shield"><i id="lvlNum">1</i></div>
-    <div class="lvl"><b id="lvlTitle">LEVEL 1</b><span id="mapName"></span></div>
-    <button class="gold heroBtn" id="heroBtn">HEROES</button>
+    <div class="lvl"><b id="lvlTitle">LEVEL 1</b><span id="mapName"></span><div class="power" id="power"></div></div>
+    <button class="gold heroBtn" id="heroBtn" aria-label="Heroes"><img src="assets/ui/heroes.png" alt=""><span>HEROES</span></button>
     <button class="reset" id="setBtn" title="Settings" aria-label="Settings">⚙</button><button class="reset" id="resetBtn" title="New game" style="display:none">↺</button>
-    <div class="right"><div class="money"><div class="coins gems"><span class="gem"></span><span id="gems">0</span></div><div class="coins"><span class="coin"></span><span id="coins">0</span></div></div><div class="power" id="power"></div></div>
+    <div class="right"><div class="money"><div class="coins gems"><span class="gem"></span><span id="gems">0</span></div><div class="coins"><span class="coin"></span><span id="coins">0</span></div></div></div>
   </div>
   <div id="chests" style="display:none"></div>
   <button class="gold" id="supplyBtn" title="Supply Chest: free every 8 hours"><span class="sbox"></span><span class="sbar"><i id="supplyFill"></i></span><small id="supplyLbl">FREE!</small></button>
@@ -2470,7 +2536,8 @@ function drawOverlay() {
       if (u.t === 'boss') continue; // the warlord's health is the big bar at the top
       if (u.isHero) { // name plate + a thicker gold bar with a frame
         const w = 70; g2.textAlign = 'center'; g2.textBaseline = 'bottom'; g2.font = '900 12px Georgia,serif'; g2.lineWidth = 3.5; g2.strokeStyle = 'rgba(0,0,0,.85)';
-        const nm = HEROES[u.heroKey].name; g2.strokeText(nm, p.x, p.y - 3); g2.fillStyle = '#ffe08a'; g2.fillText(nm, p.x, p.y - 3);
+        const nm = HEROES[u.heroKey].name, hw = g2.measureText(nm).width / 2 + 4, nx = Math.max(hw, Math.min(W - hw, p.x)); // keep the name on screen when the hero stands at the edge
+        g2.strokeText(nm, nx, p.y - 3); g2.fillStyle = '#ffe08a'; g2.fillText(nm, nx, p.y - 3);
         g2.fillStyle = 'rgba(0,0,0,.8)'; g2.fillRect(p.x - w / 2 - 2, p.y - 1, w + 4, 9); g2.fillStyle = '#ffc23a'; g2.fillRect(p.x - w / 2, p.y + 1, w * Math.max(0, u.hp / u.maxhp), 5);
         g2.strokeStyle = '#ffe08a'; g2.lineWidth = 1; g2.strokeRect(p.x - w / 2 - 1.5, p.y - 0.5, w + 3, 8); continue;
       }
