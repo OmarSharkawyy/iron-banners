@@ -582,6 +582,17 @@ body:has(.modal[style*="flex"], #reveal[style*="flex"]) #bhud{visibility:hidden}
 .toast{bottom:calc(124px + var(--sab));max-width:88vw;white-space:normal;text-align:center;box-sizing:border-box}
 #armyPanel{padding-bottom:var(--sab)}
 @media (max-width:360px){.bbar{gap:4px}.cnt{width:42px}.cnt .arm{width:24px;height:30px}.cnt b{font-size:16px}.sk{width:50px;height:50px}.ctl .gold,#speedBtn{width:58px!important}}
+/* War Horn: a bar that says where you are and how to leave; a title card covers each map switch */
+#raidBar{position:absolute;left:50%;bottom:calc(122px + var(--sab));transform:translateX(-50%);display:none;align-items:center;gap:10px;padding:6px 6px 6px 8px;border-radius:14px;background:linear-gradient(#6b3d14,#3a200a);border:1.5px solid #ffcf7a;box-shadow:0 4px 14px #000a;z-index:12;pointer-events:auto;white-space:nowrap}
+#raidBar .rb-ic{width:34px;height:34px;background:url(assets/ui/horn.png) center/contain no-repeat;flex:none}
+#raidBar b{display:block;font:900 15px Georgia,serif;color:#ffe3a6;letter-spacing:1px}#raidBar small{display:block;font:700 11px system-ui,sans-serif;color:#f3d9b0}
+#raidLeave{height:34px;padding:0 12px;border-radius:10px;border:1.5px solid #ffd9a0;background:linear-gradient(#f0e2c8,#c9a874);color:#3a220a;font:900 12px system-ui,sans-serif;letter-spacing:.5px;cursor:pointer}
+#mapCard{position:fixed;inset:0;z-index:70;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 50%,rgba(10,8,6,.55),rgba(5,4,3,.92));text-align:center;padding:0 20px}
+#mapCard b{font:900 clamp(34px,11vw,56px) Georgia,serif;color:#ffe08a;letter-spacing:3px;text-shadow:0 3px 0 #3a2008,0 0 26px rgba(255,190,90,.5)}
+#mapCard span{font:800 clamp(14px,4.4vw,18px) Georgia,serif;color:#f3ead6}#mapCard small{font:600 13px system-ui,sans-serif;color:#c9bca3}
+#mapCard.on{animation:mapCardA 2.1s ease-out forwards}
+@keyframes mapCardA{0%{opacity:0}14%{opacity:1}70%{opacity:1}100%{opacity:0}}
+#mapCard.on b{animation:mapCardB 2.1s ease-out both}@keyframes mapCardB{0%{transform:scale(.8);opacity:0}20%{transform:scale(1);opacity:1}}
 /* auto battle stop question */
 #arModal{z-index:40}.ar-panel{padding-bottom:18px}.ar-q{font:800 17px/1.4 Georgia,serif;color:#f3ead6!important;margin:8px 0 16px!important}
 /* camp card */
@@ -684,6 +695,8 @@ body:has(.modal[style*="flex"], #reveal[style*="flex"]) #bhud{visibility:hidden}
   <div class="modal" id="supplyModal"><div class="panel hpanel sp-panel"><div class="ribbon">SUPPLY CHEST</div><div class="sp-box"></div>
     <p class="sp-txt">Gold, gems, a Rare or Epic squad and a chance of a hero card.<br><b id="supplyTime"></b></p>
     <div class="sp-act"><button class="gold" id="supplyGemBtn"></button><button class="gold green" id="supplyGoldBtn"></button></div><button class="gold red" id="supplyClose">CLOSE</button></div></div>
+  <div id="raidBar"><span class="rb-ic"></span><div><b id="raidBarT">WAR HORN</b><small id="raidBarS">Wave 1 of 10</small></div><button id="raidLeave">LEAVE</button></div>
+  <div id="mapCard"><b></b><span></span><small></small></div>
   <div class="modal" id="arModal"><div class="panel ar-panel"><div class="ribbon">AUTO BATTLE</div><p class="ar-q">Are you sure you want to stop auto battle?</p>
     <div class="sp-act"><button class="gold red" id="arYes">YES</button><button class="gold green" id="arNo">NO</button></div></div></div>
   <div class="modal" id="campModal"><div class="panel hpanel cp-panel"><div class="ribbon">CAMP</div>
@@ -739,9 +752,12 @@ const MAPS = [
   { name: 'Ashgrave Fields', stone: [62, 70, 98], gap: '#141827', acc: 'moss',  deco: 'deadtree', glow: 0x8fb4ff, fog: 0x10142a, key: 0x9fb8ff, torch: 0x7fa8ff },
   { name: 'Duskhollow Ruins', theme: 'ruins', stone: [70, 76, 92], gap: '#11141c', acc: 'moss', deco: 'deadtree', glow: 0x7fe8ff, fog: 0x1b2232, key: 0xaec4ff, torch: 0x6fe6ff },
   { name: 'Frostmere Pass', stone: [92,110,134], gap: '#1f2836', acc: 'frost', deco: 'icepine',  glow: 0x96e6ff, fog: 0x18222f, key: 0xd8ecff, torch: 0x8fe0ff },
-  { name: 'Emberfall Ridge', stone: [72, 50, 46], gap: '#120a0a', acc: 'lava',  deco: 'rock',     glow: 0xff6e32, fog: 0x1c0b08, key: 0xffb090, torch: 0xff5a20 }
+  { name: 'Emberfall Ridge', stone: [72, 50, 46], gap: '#120a0a', acc: 'lava',  deco: 'rock',     glow: 0xff6e32, fog: 0x1c0b08, key: 0xffb090, torch: 0xff5a20 },
+  // War Horn only (not in the campaign rotation): sun-baked desert with cacti, so the mode never looks like a campaign level
+  { name: 'Sunscar Desert', theme: 'desert', stone: [196, 160, 112], gap: '#7a5a34', acc: 'sand', deco: 'cactus', glow: 0xffd98a, fog: 0xe2c08c, key: 0xfff0d6, torch: 0xffb060 }
 ];
-const mapIdx = L => Math.floor((L - 1) / 10) % MAPS.length;
+const CAMPAIGN_MAPS = 4, DESERT_MI = 4;
+const mapIdx = L => Math.floor((L - 1) / 10) % CAMPAIGN_MAPS;
 
 // ---- heroes (original characters) ----
 const HEROES = {
@@ -837,6 +853,7 @@ function checkDailyOld() { // drops a Gold Chest into a free slot once the 20 ho
 // 10 attacks per horn. Every kill drops gold (kept even on a loss); clearing a wave pays gems; waves 5 and 10 bring a warlord, wave 10 a Boss Chest.
 const HORN_H = 8, HORN_N = 10;
 let raidW = 0; // wave being fought (0 = campaign)
+let hornMode = false; // inside the War Horn (desert) until the player taps LEAVE, also between waves
 const hornLvl = w => Math.max(3, Math.round(S.level * (0.6 + 0.11 * w)));          // wave 1 ≈ 71% of your level … wave 5 ≈ 115% … wave 10 ≈ 170%: the last waves are meant to be very hard
 const hornExtraGems = h => Math.min(160, 20 * Math.pow(2, h.extra || 0));           // one more attack: 20, 40, 80, 160 gems
 const hornPot = w => rewardBase(S.level) * TUNE.hp * (0.8 + 0.25 * w);                         // gold dropped by all the wave's enemies
@@ -883,8 +900,8 @@ function renderHorn() {
   if ($('hornMore')) $('hornMore').onclick = () => { const g = hornExtraGems(h); if (S.gems < g) { toast('Not enough gems'); return; } S.gems -= g; h.left = 1; h.extra = (h.extra || 0) + 1; sfx('buy'); save(); refreshUI(); renderHorn(); };
 }
 function startHornWave() {
-  const h = hornState(); raidW = h.wave; E = genEnemy(hornLvl(raidW), raidW === 5 || raidW === 10, raidW * 31 + (h.at % 997));
-  $('hornModal').style.display = 'none'; backToLobby = false; sfx('start'); refreshUI(); toast('Wave ' + raidW + ': place your squads and press BATTLE');
+  const h = hornState(); raidW = h.wave; hornMode = true; E = genEnemy(hornLvl(raidW), raidW === 5 || raidW === 10, raidW * 31 + (h.at % 997));
+  $('hornModal').style.display = 'none'; backToLobby = false; sfx('start'); refreshUI(); mapCard('WAR HORN', 'Wave ' + raidW + ' of ' + HORN_N + ' · ' + MAPS[DESERT_MI].name, 'Place your squads and press BATTLE');
 }
 function finishHorn() {
   const win = B.result === 'win', h = hornState(), w = B.raid;
@@ -1367,6 +1384,7 @@ function nextBattlePower() {
 }
 function startBattle() {
   if (state !== 'prep') return;
+  if (hornMode && !raidW) { window.openHorn(false); return; } // between waves with no attack left: the horn screen, never a campaign fight in the desert
   if (!S.grid.some(Boolean)) { toast('Place some squads first!'); return; }
   if (S.tut < COACH.length) S.tut = COACH.length; // the coach ends at the first battle, whichever step it was on
   B = { units: [], proj: [], time: 0, over: 0, result: null, lvl: raidW ? hornLvl(raidW) : S.level, raid: raidW, loot: 0, heroes: [], meteors: [], st: {} };
@@ -1653,10 +1671,12 @@ function setAutoRun(on) {
   autoRun = on; clearTimeout(autoT); $('autoRunBtn').setAttribute('aria-pressed', on); if (!on) $('arModal').style.display = 'none';
   if (on) { S.auto = true; if (state === 'prep') startBattle(); else if (state === 'result' && B && B.result === 'win') autoNext(); }
 }
-function autoNext() { clearTimeout(autoT); autoT = setTimeout(() => { if (!autoRun || state !== 'result') return; $('statsModal').style.display = 'none'; continueAfter(); autoT = setTimeout(() => { if (autoRun && state === 'prep') startBattle(); }, 700); }, 1800); }
+function autoNext() { clearTimeout(autoT); autoT = setTimeout(() => { if (!autoRun || state !== 'result') return; $('statsModal').style.display = 'none'; continueAfter(); autoT = setTimeout(() => { if (autoRun && state === 'prep' && (raidW || !hornMode)) startBattle(); }, 700); }, 1800); }
 function continueAfter() { // NEXT goes straight to the next level's prep; the lobby stays reachable from the title/level badge
  if (B) for (const m of B.meteors) scene.remove(m.mesh); $('modal').style.display = 'none'; state = 'prep'; B = null; E = genEnemy(S.level); texts.length = 0; refreshUI();
- if (raidW) { raidW = 0; E = genEnemy(S.level); refreshUI(); window.openHorn(false); }
+ if (raidW) { // stay in the War Horn: next wave straight away, or the horn screen when out of attacks; only LEAVE goes back
+   const h = hornState(); if (h.left > 0 && h.wave <= HORN_N) startHornWave();
+   else { raidW = 0; E = genEnemy(S.level); refreshUI(); window.openHorn(false); if (autoRun) setAutoRun(false); } }
  if (S.bossQ && S.bossQ.length) { const c = S.bossQ.shift(); save(); giveChest(c); } // boss chest that found no free slot opens now
  if (S.level >= HERO_SLOT2_LV && !S.slot2) { S.slot2 = true; save(); slotCard(); }
  if (!autoRun && !raidW && tipsPending(true) && window.Meta && window.Meta.showLobby) window.Meta.showLobby(); } // a new feature to show: open the camp
@@ -1667,7 +1687,7 @@ function slotCard() {
 
 // ================= THREE.JS SCENE =================
 const canvas = $('c');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, stencil: true }); // stencil: unit shadows darken the ground once, even where they overlap
 // phones and tablets: lighter rendering. Measured in a battle: 21 point lights lit every ground and unit pixel, and every unit
 // was drawn a second time into the shadow map each frame (about 1.7M triangles). LITE keeps 4 lights near the board, lets units
 // use their blob shadows only, and draws the shadow of the static scenery once per map instead of every frame.
@@ -1695,6 +1715,7 @@ let env = null, envKey = -1, torchLights = [], flames = [], pulses = [];
 const RUINS_TEX = {}; for (const n of ['ruins_ground', 'ruins_ground_n']) new THREE.TextureLoader().load('assets/env/' + n + '.webp', t => { if (n === 'ruins_ground') t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; RUINS_TEX[n] = t; envKey = -1; }, undefined, () => {});
 const FORCE_THEME = (location.hash.match(/theme=(\w+)/) || [])[1];
 // ---- battlefield props modelled in Blender (assets/models/props.json) ----
+const DESERT_TEX = {}; for (const n of ['desert_ground', 'desert_ground_n', 'desert_map']) new THREE.TextureLoader().load('assets/env/' + n + '.webp', t => { if (n !== 'desert_ground_n') t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.userData = { keep: 1 }; DESERT_TEX[n] = t; envKey = -1; });
 let PROPS = null; fetch('assets/models/props.json', { cache: 'no-cache' }).then(r => r.json()).then(j => { PROPS = j; envKey = -1; }).catch(() => {});
 const propCache = {};
 function propParts(name) { // geometry + material per part, built once and shared
@@ -1767,27 +1788,42 @@ function stoneTexture(m, w, h, seed, dark) {
   });
 }
 const stdMat = (color, o) => new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.85, metalness: 0.05, flatShading: true }, o || {}));
+const cactusMat = new THREE.MeshStandardMaterial({ color: 0x5b8a3c, roughness: 0.8, flatShading: true });
+let sandT = null;
+function sandTex() { // warm sand with wind ripples, drawn once
+  if (sandT) return sandT;
+  sandT = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#d8b47c'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 2600; i++) { const v = Math.random(); g.fillStyle = v < .5 ? 'rgba(150,108,60,.18)' : 'rgba(255,236,190,.22)'; g.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 2, 1); }
+    g.lineWidth = 2; for (let y = 6; y < h; y += 13) { g.strokeStyle = 'rgba(160,118,66,.28)'; g.beginPath(); for (let x = 0; x <= w; x += 8) g.lineTo(x, y + Math.sin(x / 26 + y * .7) * 3.5); g.stroke(); } });
+  sandT.wrapS = sandT.wrapT = THREE.RepeatWrapping; sandT.userData = { keep: 1 }; return sandT;
+}
 function buildEnv(mi) {
   if (env) { scene.remove(env); env.traverse(o => { if (o.userData.keep) return; if (o.geometry) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach(mt => { if (mt.map && !o.userData.keepMap) mt.map.dispose(); mt.dispose(); }); }); }
   torchLights = []; flames = []; pulses = [];
-  setTimeout(() => addSpiritFlames(env), 0);
+  if (MAPS[mi].theme !== 'desert') setTimeout(() => addSpiritFlames(env), 0);
   const m = MAPS[mi], R = mulberry(mi * 77 + 3); env = new THREE.Group(); envKey = mi;
-  const ruins = (FORCE_THEME ? FORCE_THEME === 'ruins' : true) && !!RUINS_TEX.ruins_ground && !!PROPS; // moonlit graveyard ruins
-  const day = !!groundTex && !ruins; // painted ground available -> bright daylight battlefield
+  const desert = m.theme === 'desert';
+  const ruins = !desert && (FORCE_THEME ? FORCE_THEME === 'ruins' : true) && !!RUINS_TEX.ruins_ground && !!PROPS; // moonlit graveyard ruins
+  const day = !desert && !!groundTex && !ruins; // painted ground available -> bright daylight battlefield
   const skyC = day ? 0xb4d0e8 : m.fog;
   scene.background = new THREE.Color(skyC); scene.fog = new THREE.FogExp2(skyC, Math.min(day ? 0.006 : 0.014, 0.55 / camL));
   if (day) { key.color.set(0xffe6bf); key.intensity = 3.4; key.position.set(-30, 38, -30); hemi.color.set(0xcfe2ff); hemi.groundColor.set(0x7a6a40); hemi.intensity = 1.25; rim.color.set(0xffc890); rim.intensity = 0.55; rim.position.set(20, 10, 30); renderer.toneMappingExposure = 1.0; key.shadow.camera.updateProjectionMatrix(); }
+  else if (desert) { scene.background.set(0xe9cf9e); scene.fog.color.set(0xe2c08c); scene.fog.density = Math.min(0.006, 0.3 / camL);
+    key.color.set(0xffe2b8); key.intensity = 2.0; key.position.set(-34, 30, -14); hemi.color.set(0xdfe6f0); hemi.groundColor.set(0x6a4a26); hemi.intensity = 0.7;
+    rim.color.set(0xffb070); rim.intensity = 0.5; rim.position.set(20, 10, 30); renderer.toneMappingExposure = 0.92; key.shadow.camera.updateProjectionMatrix(); }
   else if (ruins) { scene.background.set(0x141a26); scene.fog.color.set(0x1b2232); scene.fog.density = Math.min(0.009, 0.4 / camL);
     key.color.set(0xc8d4f2); key.intensity = 2.7; key.position.set(-22, 34, -20); hemi.color.set(0x8c96b4); hemi.groundColor.set(0x2a2d34); hemi.intensity = 1.25;
     rim.color.set(0x62e0ff); rim.intensity = 0.7; rim.position.set(18, 10, -30); renderer.toneMappingExposure = 1.18; key.shadow.camera.updateProjectionMatrix(); }
   else { key.position.set(-14, 30, 12); rim.color.set(0xff9a60); rim.intensity = 0.6; rim.position.set(12, 8, -20); key.color.set(m.key); key.intensity = 2.6; hemi.color.set(m.key).multiplyScalar(0.8); hemi.groundColor.set(0x1a1410); hemi.intensity = 1.6; renderer.toneMappingExposure = 1.15; }
   // outer ground
-  let gTex; if (ruins) { gTex = RUINS_TEX.ruins_ground; gTex.repeat.set(30, 30); } else if (day) { gTex = groundTex.clone(); gTex.needsUpdate = true; gTex.repeat.set(14, 14); } else { gTex = stoneTexture(m, 512, 512, mi + 11, 0.45); gTex.wrapS = gTex.wrapT = THREE.RepeatWrapping; gTex.repeat.set(10, 10); }
+  let gTex; if (desert) { gTex = DESERT_TEX.desert_ground || sandTex(); gTex.repeat.set(26, 26); } else if (ruins) { gTex = RUINS_TEX.ruins_ground; gTex.repeat.set(30, 30); } else if (day) { gTex = groundTex.clone(); gTex.needsUpdate = true; gTex.repeat.set(14, 14); } else { gTex = stoneTexture(m, 512, 512, mi + 11, 0.45); gTex.wrapS = gTex.wrapT = THREE.RepeatWrapping; gTex.repeat.set(10, 10); }
   const gMat = new THREE.MeshStandardMaterial({ map: gTex, roughness: 1 });
+  if (desert && DESERT_TEX.desert_ground_n) { const nt = DESERT_TEX.desert_ground_n; nt.repeat.set(26, 26); gMat.normalMap = nt; gMat.normalScale.set(1.4, 1.4); gMat.roughness = 0.95; gMat.color.setRGB(0.81, 0.83, 0.94); } // tuned so the tiled sand matches the painted map's edges
   if (ruins) { const nt = RUINS_TEX.ruins_ground_n; if (nt) { nt.repeat.set(30, 30); gMat.normalMap = nt; gMat.normalScale.set(1.2, 1.2); } gMat.roughness = 0.88; gTex.userData = { keep: 1 }; }
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(260, 260), gMat);
-  ground.rotation.x = -Math.PI / 2; ground.position.y = day || ruins ? -0.06 : -0.62; ground.receiveShadow = true; if (ruins) ground.userData.keepMap = 1; env.add(ground);
+  ground.rotation.x = -Math.PI / 2; ground.position.y = day || ruins || desert ? -0.06 : -0.62; ground.receiveShadow = true; if (ruins || desert) ground.userData.keepMap = 1; env.add(ground);
   if (ruins) buildRuins(env, R);
+  if (desert) buildDesert(env, R);
   const field = day && PROPS && groundTex.image && groundTex.image.complete;
   if (field) {
     if (!fieldTex) fieldTex = paintField();
@@ -1799,12 +1835,12 @@ function buildEnv(mi) {
   let top; if (day) { top = groundTex.clone(); top.needsUpdate = true; top.repeat.set(1.2, 2.5); } else top = stoneTexture(m, 480, 1010, mi + 1);
   const side = stdMat(new THREE.Color(m.gap).multiplyScalar(1.6));
   const slab = new THREE.Mesh(new THREE.BoxGeometry(25, 0.6, 52.6), [side, side, new THREE.MeshStandardMaterial({ map: top, roughness: 0.92 }), side, side, side]);
-  slab.position.set(0, -0.3, 0.1); slab.receiveShadow = true; if (!day && !ruins) env.add(slab);
+  slab.position.set(0, -0.3, 0.1); slab.receiveShadow = true; if (!day && !ruins && !desert) env.add(slab);
   // hero squares are drawn with the grid cells (heroCells)
   // walls with merlons
   let wallMat = stdMat(new THREE.Color().setRGB(m.stone[0] / 255 * 0.55, m.stone[1] / 255 * 0.55, m.stone[2] / 255 * 0.55));
   if (day && DECO_TEX.wall) { const wt = DECO_TEX.wall.clone(); wt.needsUpdate = true; wt.wrapS = wt.wrapT = THREE.RepeatWrapping; wt.repeat.set(8, 0.5); wallMat = new THREE.MeshStandardMaterial({ map: wt, roughness: 0.9 }); }
-  if (!day && !ruins) { // night maps keep the walled arena; daylight and the ruins are open battlefields
+  if (!day && !ruins && !desert) { // night maps keep the walled arena; daylight and the ruins are open battlefields
   for (const [x, z, w, d] of [[0, -26.6, 26.2, 0.8], [0, 26.8, 26.2, 0.8], [-12.9, 0.1, 0.8, 54.2], [12.9, 0.1, 0.8, 54.2]]) {
     const wall = new THREE.Mesh(new THREE.BoxGeometry(w, 1.1, d), wallMat); wall.position.set(x, -0.05, z); wall.castShadow = wall.receiveShadow = true; env.add(wall);
   }
@@ -1813,7 +1849,7 @@ function buildEnv(mi) {
   for (let x = -12; x <= 12; x += 1.6) mer.setMatrixAt(mc++, mm.makeTranslation(x, 0.75, -26.6));
   mer.count = mc; mer.castShadow = true; env.add(mer);
   // torches on the side walls
-  for (const z of [-18, -6, 6, 18]) for (const x of [-12.9, 12.9]) {
+  if (!desert) for (const z of [-18, -6, 6, 18]) for (const x of [-12.9, 12.9]) {
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 2.2, 6), stdMat(0x2a221c)); pole.position.set(x, 1.1, z); env.add(pole);
     const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.18, 0.3, 8), stdMat(0x3a3026, { metalness: 0.4 })); bowl.position.set(x, 2.25, z); env.add(bowl);
     const flame = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: m.torch, blending: THREE.AdditiveBlending, depthWrite: false })); flame.position.set(x, 2.6, z); flame.scale.set(1.4, 1.9, 1); env.add(flame); flames.push(flame);
@@ -1823,7 +1859,7 @@ function buildEnv(mi) {
   }
   // side decorations
   const decoMat = stdMat(0x17130f), barkMat = stdMat(0x221a14);
-  for (let i = 0; i < (field || ruins ? 0 : 56); i++) {
+  for (let i = 0; i < (field || ruins || desert ? 0 : 56); i++) {
     const side = i % 2 ? 1 : -1, x = side * ((day ? 18 : 16) + R() * 16), z = -40 + R() * 76, s = 0.8 + R() * 0.8, grp = new THREE.Group();
     const deco = day ? 'greenpine' : m.deco;
     if (deco === 'greenpine' && DECO_TEX.tree) {
@@ -1839,6 +1875,16 @@ function buildEnv(mi) {
     } else if (deco === 'pillar') {
       const h = 2 + R() * 4; const c = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.6, h, 8), stdMat(0x5a4a3a)); c.position.y = h / 2; c.castShadow = true; grp.add(c);
       const cap = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.35, 1.5), stdMat(0x6a5846)); cap.position.y = h; grp.add(cap); grp.rotation.z = (R() - .5) * 0.15;
+    } else if (deco === 'cactus') { // saguaro cacti, sandstone rocks and dry bushes
+      const k = R();
+      if (k < 0.6) { const cm = cactusMat, h = 2.6 + R() * 2.4;
+        const trunk = new THREE.Mesh(new THREE.CapsuleGeometry(0.34, h, 4, 8), cm); trunk.position.y = h / 2 + 0.3; trunk.castShadow = true; grp.add(trunk);
+        for (let a = 0; a < (R() < 0.75 ? 2 : 1); a++) { const sd = a ? -1 : 1, ay = h * (0.35 + R() * 0.25), up = 0.8 + R() * 1.1;
+          const elbow = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 0.55, 4, 8), cm); elbow.rotation.z = Math.PI / 2; elbow.position.set(sd * 0.55, ay, 0); grp.add(elbow);
+          const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, up, 4, 8), cm); arm.position.set(sd * 0.85, ay + up / 2 + 0.05, 0); arm.castShadow = true; grp.add(arm); }
+        grp.rotation.y = R() * 6;
+      } else if (k < 0.85) { const c = new THREE.Mesh(new THREE.DodecahedronGeometry(0.9 + R() * 1.1, 0), stdMat(0xb58a5a)); c.position.y = 0.3; c.scale.y = 0.5 + R() * 0.5; c.rotation.set(R(), R(), R()); c.castShadow = true; grp.add(c); }
+      else { const c = new THREE.Mesh(new THREE.IcosahedronGeometry(0.7 + R() * 0.4, 0), stdMat(0x8a7a48)); c.position.y = 0.4; c.scale.y = 0.6; grp.add(c); }
     } else if (deco === 'icepine') {
       for (let k = 0; k < 3; k++) { const c = new THREE.Mesh(new THREE.ConeGeometry(1.4 - k * 0.35, 1.8, 7), stdMat(0x1d3340)); c.position.y = 1 + k * 1.1; c.castShadow = true; grp.add(c); }
       const snow = new THREE.Mesh(new THREE.ConeGeometry(0.45, 0.7, 7), stdMat(0xe6f2ff)); snow.position.y = 3.6; grp.add(snow);
@@ -1851,14 +1897,62 @@ function buildEnv(mi) {
   // distant mountains + moon
   for (let i = 0; i < 26; i++) {
     const a = i / 26 * Math.PI * 2, r = 110 + R() * 30, h = 20 + R() * 40;
+    if (desert) { const d = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), stdMat(new THREE.Color().setHSL(0.09 + R() * 0.02, 0.45, 0.6 + R() * 0.08))); d.scale.set(26 + R() * 22, h * 0.32, 14 + R() * 12); d.rotation.y = a + R(); d.position.set(Math.cos(a) * r * 0.8, -0.5, Math.sin(a) * r * 0.8); env.add(d); continue; }
     const mtn = new THREE.Mesh(new THREE.ConeGeometry(18 + R() * 16, day ? h * 0.6 : h, day ? 7 : 5), stdMat(day ? new THREE.Color().setHSL(0.3 + R() * 0.08, 0.22, 0.42 + R() * 0.08) : new THREE.Color(m.fog).multiplyScalar(ruins ? 0.5 : 0.7)));
     mtn.position.set(Math.cos(a) * r, h / 2 - 1, Math.sin(a) * r); env.add(mtn);
   }
   const moon = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: m.glow, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); moon.position.set(-60, 70, -160); moon.scale.set(90, 90, 1); env.add(moon);
-  const moonDisc = new THREE.Mesh(new THREE.CircleGeometry(9, 32), new THREE.MeshBasicMaterial({ color: 0xe8ecff, fog: false })); moonDisc.position.set(-60, 70, -161); moonDisc.lookAt(0, 70, 0); env.add(moonDisc);
+  const moonDisc = new THREE.Mesh(new THREE.CircleGeometry(9, 32), new THREE.MeshBasicMaterial({ color: desert ? 0xfff6d8 : 0xe8ecff, fog: false })); moonDisc.position.set(-60, 70, -161); moonDisc.lookAt(0, 70, 0); env.add(moonDisc);
   scene.add(env);
 }
 
+// the painted desert (cliffs, camps, tracks) lies under the field; 3D props only go beyond it
+const DMAP = { w: 74, d: 74 * 1820 / 1024, z: -15 }; // bigger and pushed back: the painted cliffs sit behind the enemy line, not beside it
+function buildDesert(grp, R) { // sun-baked desert: painted map in the middle, sandstone ruins, cacti and a raider camp around it
+  const map = DESERT_TEX.desert_map;
+  if (map) { map.anisotropy = 8; const pm = new THREE.Mesh(new THREE.PlaneGeometry(DMAP.w, DMAP.d), new THREE.MeshStandardMaterial({ map, color: new THREE.Color(0.85, 0.85, 0.85), roughness: 1, transparent: true, depthWrite: false }));
+    pm.rotation.x = -Math.PI / 2; pm.position.set(0, -0.03, DMAP.z); pm.receiveShadow = true; pm.renderOrder = -1; pm.userData.keep = true; grp.add(pm); }
+  const onMap = (x, z) => map && Math.abs(x) < DMAP.w / 2 - 2 && Math.abs(z - DMAP.z) < DMAP.d / 2 - 2;
+  const clear = (x, z) => onMap(x, z) || Math.abs(x) < 17 && z > -32 && z < 32;
+  const off = l => l.filter(([x, z]) => !onMap(x, z));
+  const stoneTint = m => { m.color = new THREE.Color(1.25, 1.0, 0.72); return m; }; // grey prop stone -> sandstone
+  const addSand = (name, list, sh) => { const n0 = grp.children.length; addProps(grp, name, off(list), sh); for (let i = n0; i < grp.children.length; i++) { const o = grp.children[i]; o.material = stoneTint(o.material.clone()); } };
+  addSand('ruinwall', [[-22, -37, 0.2, 1.1], [24, -35, -0.25, 1], [-20.5, -12, Math.PI / 2 + 0.1, 0.9], [21, 6, -Math.PI / 2, 1], [-21, 24, Math.PI / 2, 0.85], [34, -20, 0.6, 1], [-35, 6, 1.1, 1]], true);
+  addSand('pillar0', [[17.5, -30, 0.4, 1.15], [-18, 2, 1, 1.2], [28, 25, 2, 1.1], [-31, -24, 0.3, 1.1], [9, -40, 0, 1.3], [-9, -40, 0, 1.3]], true);
+  addSand('pillar1', [[19, -14, 2.2, 1], [-17.5, 33, 0.6, 1], [-18, -27, 1.4, 1], [31, -6, 0.2, 1.1]], true);
+  addSand('rubble', [[-16.5, -18, 1, 1], [16.8, 0, 2, 0.9], [-16.2, 18, 3, 1], [17, -24, 4, 0.9], [-12, -37, 5, 1.1], [12, -38, 1, 1]], true);
+  // raider camp beyond the enemy line
+  addProps(grp, 'tent', off([[-14, -48, 0.4, 1.2], [0, -52, 0, 1.3], [15, -47, -0.4, 1.2], [-26, -44, 0.9, 1]]), true);
+  addProps(grp, 'banner', off([[-6, -44, 0, 1.1], [6, -44, 0, 1.1]]), true);
+  addProps(grp, 'catapult', off([[-24, -32, 0.5, 1], [26, -28, -0.5, 1]]), true);
+  const rocks = [[], [], []], trees = [[], [], []];
+  for (let i = 0; i < 400 && rocks[0].length + rocks[1].length + rocks[2].length < 26; i++) { const x = (R() - .5) * 100, z = -65 + R() * 115; if (clear(x, z) || Math.abs(x) < 18) continue; rocks[Math.floor(R() * 3)].push([x, z, R() * 6, 0.6 + R() * 0.9]); }
+  for (let i = 0; i < 300 && trees[0].length + trees[1].length + trees[2].length < 9; i++) { const x = (R() - .5) * 100, z = -60 + R() * 110; if (clear(x, z) || Math.abs(x) < 20) continue; trees[Math.floor(R() * 3)].push([x, z, R() * 6, 0.7 + R() * 0.4]); }
+  rocks.forEach((l, i) => addSand('rock' + i, l, true)); trees.forEach((l, i) => addProps(grp, 'deadtree' + i, off(l), true));
+  // saguaro cacti: ribbed trunks with arms, one instanced mesh per part
+  const rib = new THREE.CylinderGeometry(0.3, 0.34, 1, 12, 1); { const p = rib.attributes.position; for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getZ(i), p.getX(i)), k = 1 + 0.09 * Math.cos(a * 12); p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); } rib.computeVertexNormals(); }
+  const cap = new THREE.SphereGeometry(0.31, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2);
+  const cm = new THREE.MeshStandardMaterial({ color: 0x4f7a34, roughness: 0.75 }), parts = [];
+  const put = (g, x, y, z, sx, sy, rz, ry) => parts.push([g, new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ry, rz)), new THREE.Vector3(sx, sy, sx))]);
+  for (let i = 0, n = 0; i < 500 && n < 30; i++) {
+    const x = (R() - .5) * 110, z = -62 + R() * 115; if (clear(x, z) || Math.abs(x) < 18.5) continue; n++;
+    const s = 0.8 + R() * 0.7, h = (2.6 + R() * 2.6) * s, ry = R() * 6, cs = Math.cos(ry), sn = Math.sin(ry);
+    put(rib, x, h / 2, z, s, h, 0, ry); put(cap, x, h, z, s, s, 0, ry);
+    for (let a = 0; a < (R() < 0.7 ? 2 : R() < 0.5 ? 1 : 0); a++) { const sd = a ? -1 : 1, ay = h * (0.35 + R() * 0.25), up = (0.9 + R() * 1.2) * s, w = 0.7 * s;
+      put(rib, x + cs * sd * w * 0.55, ay, z - sn * sd * w * 0.55, s * 0.62, w, Math.PI / 2, ry);
+      put(rib, x + cs * sd * w, ay + up / 2, z - sn * sd * w, s * 0.62, up, 0, ry); put(cap, x + cs * sd * w, ay + up, z - sn * sd * w, s * 0.62, s * 0.62, 0, ry); }
+  }
+  for (const g of [rib, cap]) { const l = parts.filter(p => p[0] === g), im = new THREE.InstancedMesh(g, cm, l.length); l.forEach((p, i) => im.setMatrixAt(i, p[1])); im.castShadow = im.receiveShadow = true; im.userData.keep = true; grp.add(im); }
+  // darker drifts and pale wind-blown patches so the sand does not tile visibly
+  if (!map) { const stain = canvasTex(1024, 1024, (g) => { const rnd = mulberry(909);
+    for (let i = 0; i < 150; i++) { const x = rnd() * 1024, y = rnd() * 1024, r = 30 + rnd() * 120, gr = g.createRadialGradient(x, y, 0, x, y, r), a = 0.1 + rnd() * 0.22;
+      const c = rnd() < 0.45 ? '255,236,196' : '120,80,40'; gr.addColorStop(0, 'rgba(' + c + ',' + a + ')'); gr.addColorStop(1, 'rgba(' + c + ',0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); } });
+  const sm = new THREE.Mesh(new THREE.PlaneGeometry(150, 150), new THREE.MeshBasicMaterial({ map: stain, transparent: true, depthWrite: false }));
+  sm.rotation.x = -Math.PI / 2; sm.position.y = 0.01; sm.material.polygonOffset = true; sm.material.polygonOffsetFactor = -2; sm.material.polygonOffsetUnits = -2; grp.add(sm); }
+  // low dust haze on the flanks
+  for (let i = 0; i < 12; i++) { const x = (R() - .5) * 80, z = -55 + R() * 95; if (clear(x, z)) continue;
+    const ds = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xf3d6a0, transparent: true, opacity: 0.16, depthWrite: false })); ds.position.set(x, 1.4, z); ds.scale.set(20, 5, 1); grp.add(ds); }
+}
 function buildRuins(grp, R) { // moonlit graveyard ruins around the open stone field
   const clear = (x, z) => Math.abs(x) < 15.5 && z > -31 && z < 31;   // keep the battle field free
   // big set pieces beyond the enemy line
@@ -2088,7 +2182,9 @@ function pushSquad(t, l, team, X, Z, yaw, o) {
 const SPR_SIZE = { pike: 2.5, archer: 2.5, bomber: 2.5, guard: 2.7, golem: 5.2, cavalry: 3.6, medic: 2.5, xbow: 2.5, frost: 2.6, boss: 7.8, h_storm: 5, h_dawn: 5, h_warden: 5, h_ember: 5 };
 const SPR = {}, sprLoader = new THREE.TextureLoader();
 const sprGeo = new THREE.PlaneGeometry(1, 1); sprGeo.translate(0, 0.5, 0); sprGeo.rotateX(-THREE.MathUtils.degToRad(60)); // faces the fixed 60deg camera
-const blobs = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: glowTex, color: 0x000000, transparent: true, opacity: 0.45, depthWrite: false }), 2400);
+// contact shadow under every unit and hero on every map, so feet sit on the ground (the cast shadow alone is faint under a high sun / moon)
+const blobTex = canvasTex(64, 64, (g) => { const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(0,0,0,1)'); r.addColorStop(0.45, 'rgba(0,0,0,.8)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); });
+const blobs = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: blobTex, color: 0x000000, transparent: true, opacity: 0.5, depthWrite: false }), 2400);
 blobs.count = 0; blobs.frustumCulled = false; blobs.renderOrder = 2; scene.add(blobs);
 const ANIM_TYPES = ['pike', 'archer', 'bomber', 'guard', 'golem', 'xbow', 'cavalry', 'medic', 'frost', 'h_dawn', 'h_storm', 'h_ember', 'boss']; // these use 3D models; their old painted sprites are not loaded
 const ANIM_WAIT = new Set(ANIM_TYPES); // types whose model is still loading: drawn as nothing rather than a placeholder
@@ -2177,6 +2273,17 @@ function archerHair(mat) {
   };
   mat.customProgramCacheKey = () => 'archerHair'; return mat;
 }
+// full ground shadow for every animated unit and hero: the same instances drawn again, flattened onto the ground along the key light.
+// Starts at the feet and follows every pose; cheaper than a live shadow map on phones, and the stencil keeps overlaps one even shade.
+const shadowL = { value: new THREE.Vector3(0.6, 0.75, 0.3) };
+const unitShadowMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.42, depthWrite: false,
+  stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.ReplaceStencilOp, stencilFail: THREE.KeepStencilOp, stencilZFail: THREE.KeepStencilOp });
+unitShadowMat.onBeforeCompile = sh => { sh.uniforms.uL = shadowL;
+  sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 uL;').replace('#include <project_vertex>',
+    `vec4 wp = modelMatrix * instanceMatrix * vec4(transformed, 1.0); wp.xz -= uL.xz * (max(wp.y, 0.0) / uL.y); wp.y = 0.025;
+  vec4 mvPosition = viewMatrix * wp; gl_Position = projectionMatrix * mvPosition;`); };
+const unitShadows = [];
+function updateShadowLight() { shadowL.value.copy(key.position).sub(key.target.position).normalize(); if (shadowL.value.y < 0.55) { shadowL.value.y = 0.55; shadowL.value.normalize(); } }
 function loadAnim(t) {
   return fetch('assets/models/' + t + '.json', { cache: 'no-cache' }).then(r => r.json()).then(j => {
     const raw64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
@@ -2208,8 +2315,10 @@ function loadAnim(t) {
       return [0, 1].map(k2 => {
         const g = new THREE.BufferGeometry(); g.setAttribute('position', pa);
         if (uva) { g.setAttribute('uv', uva); g.setAttribute('normal', na); } else { g.setAttribute('color', cols[k2]); g.computeVertexNormals(); }
-        const im = new THREE.InstancedMesh(g, mats[k2], CAP[t] || 100); im.count = 0; im.frustumCulled = false; im.castShadow = !LITE;
-        im.setColorAt(0, _c.set(0xffffff)); scene.add(im); return im;
+        const im = new THREE.InstancedMesh(g, mats[k2], CAP[t] || 100); im.count = 0; im.frustumCulled = false; im.castShadow = false;
+        im.setColorAt(0, _c.set(0xffffff)); scene.add(im);
+        const sh = new THREE.InstancedMesh(g, unitShadowMat, CAP[t] || 100); sh.instanceMatrix = im.instanceMatrix; sh.count = 0; sh.frustumCulled = false; sh.renderOrder = 1; scene.add(sh); unitShadows.push([sh, im]);
+        return im;
       });
     });
     ANIM[t] = A;
@@ -2244,7 +2353,7 @@ function flushSoldiers() {
       im.setMatrixAt(k, _m.compose(_v, _q, _s));
       const dk = (s.fall ? 1 - s.fall * 0.35 : 1) * (ANIM_LIFT[s.t] || 1.12), h = 1 + s.hit * 1.2; im.setColorAt(k, _c.setRGB(dk * h, dk * h, dk * h));
       im.count++; used.add(im);
-      if (LITE && !s.fall && bn < 2400) blobs.setMatrixAt(bn++, _m.compose(_v.set(s.X, 0.03, s.Z), _q.identity(), _s.set(size * 0.6, 1, size * 0.45))); // phones: no cast shadow, so a soft blob grounds them
+      if (bn < 2400) { const f = 1 - s.fall * 0.5; blobs.setMatrixAt(bn++, _m.compose(_v.set(s.X, 0.03, s.Z), _q.setFromAxisAngle(_up, s.yaw), _s.set(size * 0.34 * f, 1, size * 0.3 * f))); } // dark contact right under the feet
       continue;
     }
     const sp = SPR[s.t + '_' + s.team];
@@ -2281,6 +2390,7 @@ function flushSoldiers() {
   }
   for (const key in SPR) { const im = SPR[key]; im.count = Math.min(scnt[key] || 0, im.instanceMatrix.count); im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
   blobs.count = bn; blobs.instanceMatrix.needsUpdate = true;
+  for (const [sh, im] of unitShadows) sh.count = im.count; updateShadowLight();
   for (const t in inst) for (const im of inst[t]) { im.count = Math.min(cnt[t], CAP[t]); im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
   for (const im of used) { im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
   soldiers.length = 0;
@@ -2713,7 +2823,19 @@ document.addEventListener('pointerdown', () => { if (!AC) { try { acInit(); } ca
 $('supplyBtn').addEventListener('click', openSupply); $('supplyClose').addEventListener('click', () => closeMeta('supplyModal'));
 $('supplyGemBtn').addEventListener('click', () => buySupply('gems')); $('supplyGoldBtn').addEventListener('click', () => buySupply('gold'));
 $('hornBtn').addEventListener('click', () => { if (state === 'prep') window.openHorn(false); });
-$('hornClose').addEventListener('click', () => { if (raidW) return; closeMeta('hornModal'); });
+$('hornClose').addEventListener('click', () => { if (hornMode) { leaveHorn(); return; } closeMeta('hornModal'); });
+// leaving the War Horn: back to the campaign level, with the same card as on the way in so the switch is clear
+function leaveHorn(toLobby) {
+  if (!hornMode || state !== 'prep') return; raidW = 0; hornMode = false; E = genEnemy(S.level); $('hornModal').style.display = 'none'; backToLobby = false; refreshUI();
+  mapCard('CAMPAIGN', 'Level ' + S.level + ' · ' + MAPS[mapIdx(S.level)].name, 'Back to your campaign');
+  if (toLobby && window.Meta && window.Meta.showLobby) window.Meta.showLobby();
+}
+$('raidLeave').addEventListener('click', () => leaveHorn(false));
+let mapCardT = 0;
+function mapCard(title, sub, note) { // full-screen title card that covers the map switch
+  const c = $('mapCard'); c.querySelector('b').textContent = title; c.querySelector('span').textContent = sub; c.querySelector('small').textContent = note || '';
+  c.classList.remove('on'); void c.offsetWidth; c.classList.add('on'); clearTimeout(mapCardT); mapCardT = setTimeout(() => c.classList.remove('on'), 2100);
+}
 $('gloryBtn2').addEventListener('click', () => { if (state === 'prep') window.openGlory(false); });
 $('templeBtn').addEventListener('click', () => { if (state === 'prep') window.openFusion(false); });
 $('fusionClose').addEventListener('click', () => closeMeta('fusionModal'));
@@ -2805,7 +2927,10 @@ const TIPS = [
 let tipCur = null, tipT = null;
 const tipVis = el => { if (!el) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && (!!el.closest('.mu-dialog') || r.bottom > 0 && r.top < innerHeight); }; // inside a lobby page it is scrolled into view when shown
 const tipBlocked = () => $('reveal').style.display === 'flex';
-const tipOnTop = el => { const ms = [...document.querySelectorAll('.modal')].filter(m => m.style.display === 'flex'); if (ms.length) return ms.some(m => m.contains(el)); const dl = [...document.querySelectorAll('.mu-dialog')].find(tipVis); return dl ? dl.contains(el) : true; }; // inside the popup that is open, if any
+const tipHit = el => { if (el.closest('.mu-dialog')) return true; const r = el.getBoundingClientRect(); // something (the camp, a screen) drawn over the target hides it: wait for it to show
+  const hit = document.elementsFromPoint(r.left + r.width / 2, r.top + r.height / 2).find(e => !e.closest('#tipLayer')); return !!hit && (el === hit || el.contains(hit) || hit.contains(el)); };
+const tipOnTop = el => tipHit(el) && tipOnTop0(el);
+const tipOnTop0 = el => { const ms = [...document.querySelectorAll('.modal')].filter(m => m.style.display === 'flex'); if (ms.length) return ms.some(m => m.contains(el)); const dl = [...document.querySelectorAll('.mu-dialog')].find(tipVis); return dl ? dl.contains(el) : true; }; // inside the popup that is open, if any
 const tipsPending = justReached => !/view=sim/.test(location.hash) && TIPS.some(t => !(S.tips || {})[t.id] && (justReached ? S.level === t.lv : S.level >= t.lv) && (!t.when || t.when())); // justReached: only a feature that opens on this very level
 function tipHide() { tipCur = null; const L = $('tipLayer'); if (L) L.style.display = 'none'; }
 document.addEventListener('click', e => { if (e.target.closest('#cpClose,#cpCollect,#hornClose,#fusionClose,#supplyClose,#gloryClose,#heroClose,[data-mu="close"],[data-mu^="tier-"],[data-mu^="mission-"]')) runTips(500, true); }); // a popup closed: the next tip may live in the camp
@@ -2833,6 +2958,8 @@ function tipShow(t) {
 function refreshUI() {
   const L = (state === 'battle' || state === 'result') && B ? B.lvl : S.level, boss = L % 5 === 0;
   const inGame = state !== 'title';
+  $('raidBar').style.display = hornMode && state === 'prep' && !armyView ? 'flex' : 'none'; if (hornMode) $('raidBarS').textContent = (raidW ? 'Wave ' + raidW + ' of ' + HORN_N : 'No attacks left') + ' · ' + MAPS[DESERT_MI].name;
+  $('hornClose').textContent = hornMode ? 'LEAVE WAR HORN' : 'CLOSE';
   $('top').style.display = $('bottom').style.display = inGame ? 'flex' : 'none';
   $('title').style.display = inGame ? 'none' : 'flex';
   $('hint').style.display = 'none';
@@ -2842,7 +2969,7 @@ function refreshUI() {
   $('lvlTitle').textContent = boss ? 'BOSS BATTLE' : 'LEVEL ' + L; $('lvlTitle').className = boss ? 'boss' : '';
   const rw = raidW || (B && B.raid); if (rw) { $('lvlNum').textContent = rw; $('lvlTitle').textContent = 'WAVE ' + rw + '/' + HORN_N; $('lvlTitle').className = 'boss'; }
   $('raidLoot').style.display = state === 'battle' && B && B.raid ? 'flex' : 'none';
-  $('mapName').textContent = MAPS[mapIdx(L)].name; $('coins').textContent = fmt(S.coins); $('gems').textContent = fmt(S.gems);
+  $('mapName').textContent = MAPS[(hornMode || (B && B.raid)) ? DESERT_MI : mapIdx(L)].name; $('coins').textContent = fmt(S.coins); $('gems').textContent = fmt(S.gems);
   $('chests').style.display = 'none';
   $('heroBtn').style.visibility = $('supplyBtn').style.visibility = $('campBtn').style.visibility = state === 'prep' && !armyView ? 'visible' : 'hidden'; if (!S.idleT) S.idleT = Date.now(); $('campAmt').textContent = fmt(idleGold() + onlineH() * ONLINE_GOLD); $('campGem').textContent = onlineH() ? '+' + onlineH() * ONLINE_GEMS : ''; $('campBtn').classList.toggle('full', idleHours() >= IDLE_CAP_H || onlineH() > 0);
   if (state === 'prep' && checkDaily()) { renderChests(); toast('Daily reward: a free Gold Chest!'); }
@@ -2923,7 +3050,7 @@ $('speedBtn').addEventListener('click', () => { if (S.level < SPEED_LV && speedM
 $('resBtn').addEventListener('click', continueAfter);
 $('resetBtn').addEventListener('click', () => { if (confirm('Start a new game? Progress will be reset.')) { S = newSave(); freshArmy(); freshHeroes(); save(); continueAfter(); } });
 $('shield').style.cursor = 'pointer'; $('shield').title = 'Main menu';
-$('backBtn').addEventListener('click', () => { if (state !== 'prep') return; if (armyView) { closeArmy(); return; } $('tierModal').style.display = 'none'; if (window.Meta && window.Meta.showLobby) window.Meta.showLobby(); });
+$('backBtn').addEventListener('click', () => { if (state !== 'prep') return; if (armyView) { closeArmy(); return; } if (hornMode) { leaveHorn(true); return; } $('tierModal').style.display = 'none'; if (window.Meta && window.Meta.showLobby) window.Meta.showLobby(); });
 $('shield').addEventListener('click', () => { if (state === 'prep' && window.Meta && window.Meta.showLobby) window.Meta.showLobby(); });
 $('title').addEventListener('pointerdown', () => { state = 'prep'; sfx('start'); refreshUI(); if (tutDone() && window.Meta && window.Meta.showLobby) window.Meta.showLobby(); }); // a new player goes straight to the tutorial
 
@@ -2981,7 +3108,7 @@ function liteScene() { // LITE: keep the 4 point lights nearest the board centre
 // ================= MAIN LOOP =================
 function buildFrame(t) {
   const rdt = Math.min(0.05, Math.max(0, t - (buildFrame.lt || t))) * (state === 'battle' ? ($('setModal').style.display === 'flex' ? 0 : speedMul) : 1); buildFrame.lt = t;
-  const L = (state === 'battle' || state === 'result') && B ? B.lvl : S.level, mi = mapIdx(L);
+  const L = (state === 'battle' || state === 'result') && B ? B.lvl : S.level, mi = (hornMode || (B && B.raid)) ? DESERT_MI : mapIdx(L); // War Horn waves fight in the desert
   if (envKey !== mi) { buildEnv(mi); emberMat.color.set(MAPS[mi].glow); hemi.intensity *= 1.25; key.intensity *= 1.2; if (LITE) setTimeout(liteScene, 60); } // after addSpiritFlames (queued by buildEnv)
   const prep = state === 'prep' || state === 'title';
   for (const m of cells.p) m.visible = state === 'prep'; heroCells.forEach((m, i) => { m.visible = state === 'prep' && !armyView; m.material = i < heroCap() ? cellMats.gold : cellMats.red; }); for (const m of cells.e) m.visible = state === 'prep' && !armyView;
