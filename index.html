@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="color-scheme" content="dark">
-<meta name="ib-build" content="2026-12-10 19:55">
+<meta name="ib-build" content="2026-12-10 20:09">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Iron Banners</title>
 <style>
@@ -727,6 +727,8 @@ const THREE = window.THREE; // loaded offline from vendor/three.bundle.js
 const $ = id => document.getElementById(id);
 const MT = (e, n) => { try { window.Meta && window.Meta.track(e, n || 1); } catch (err) { console.warn(err); } }; // meta layer (missions / pass / quests)
 
+// test hooks (#view=..., #army=..., window.dbg) work only on a local copy, never on the published site
+const DEV = location.protocol === 'file:' || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
 // ================= GAME DATA (logic runs in 2D "field" units; 20 units = 1 metre in 3D) =================
 // 7x7 grid per side. Field runs y 80..1110 (x 30..510); enemy rows on top, player rows below, hero dais at the bottom.
 const GOLD = 1000; // gold is counted in thousands on screen (15k recruits)
@@ -795,7 +797,7 @@ for (const k of HKEYS) { const h = HEROES[k]; TYPES['h_' + k] = { name: h.name, 
 //  rs, rt: past army tier rt, recruits fall behind the enemy tier by rs per tier (the late-game squeeze: more merges per level)
 //  rp: power on the (1 + L / rz) gold decay · ir: camp treasury (wins per hour) · hp: War Horn gold · hgm: War Horn gems · cn: hero cards per level (x level) · cg: gems per hero card · lc: Legend Chest price
 const TUNE = { ra: 3.83, rk: 25, rd: 2, ef: 0.8, rc: 1, rz: 200, rp: 1, rs: 0.25, rt: 6, pp: 0.03, pm: 0.35, ir: 1, hp: 1, hgm: 0.25, cn: 4, cg: 6, lc: 25, bm: 1.4, bs: 0.6, bh: 110, bd: 4.5, hb: 3, hg: 0.35, ho: 0, wv: 1, mh: 1.2, hbn: 1, rf: 0.2, cu: 1, ed: 1.1, ez: 450, dp: 2 };  // ed, ez: enemy difficulty ed * (1 + L / ez) on top of the curve (gold does not follow it: the slow squeeze)  // rf: least gold per win (in recruits) · cu: chest squads arrive cu levels below the recruit level
-if (/view=sim/.test(location.hash)) for (const k in TUNE) { const m = location.hash.match(new RegExp('[&#]' + k + '=([0-9.]+)')); if (m) TUNE[k] = +m[1]; }
+if (DEV && /view=sim/.test(location.hash)) for (const k in TUNE) { const m = location.hash.match(new RegExp('[&#]' + k + '=([0-9.]+)')); if (m) TUNE[k] = +m[1]; }
 // hero strength in 'median squads': 3x at 1 star, about 18x at 15 stars, times the army factor below
 const heroMult = l => TUNE.hb * (1 + TUNE.hg * (Math.min(HERO_MAX, l) - 1));
 // a hero fights at the army's median squad level; its own level adds 10% per level on top (sim target: heroes ~10-15% of damage)
@@ -1117,7 +1119,7 @@ let E = genEnemy(S.level);
 let state = 'title', B = null, drag = null, speedMul = 1, shake = 0, pops = {}; // shake: trauma 0..1
 const addShake = a => { shake = Math.min(1, shake + a); };
 const buzz = p => { try { if (S.meta?.settings?.vibration !== false && navigator.vibrate && navigator.userActivation?.hasBeenActive !== false) navigator.vibrate(p); } catch (e) {} }; // phone vibration, off in Settings
-const texts = [];
+const texts = [], TEXT_MAX = 70; // floating numbers drawn per frame: capped, the oldest give way
 const now = () => performance.now() / 1000;
 function cellCenter(idx, enemy) { const c = idx % COLS, r = Math.floor(idx / COLS); return { x: GX + c * CW + CW / 2, y: (enemy ? EY : PY) + r * CH + CH / 2 }; }
 function cellAtWorld(x, y) { const c = Math.floor((x - GX) / CW), r = Math.floor((y - PY) / CH); return (c < 0 || c >= COLS || r < 0 || r >= ROWS) ? -1 : r * COLS + c; }
@@ -1374,7 +1376,7 @@ function mkUnit(t, l, x, y, team, pow) {
   return { t, l, x, y, team, hp, maxhp: hp, dmg, range: T.range, speed: T.speed, cd: T.cd, timer: Math.random() * 0.5,
     target: null, retg: 0, r: t === 'boss' ? 36 : t === 'golem' ? 26 : 24, walk: Math.random() * 6, lunge: 0, hit: 0, dead: false, yaw: team === 0 ? Math.PI : 0,
     s: { dmg: 0, taken: 0, heal: 0, kills: 0, die: null, casts: 0 }, // per-unit battle stats (report screens)
-    spdVar: 0.85 + Math.random() * 0.3, wob: Math.random() * 6.3, v: 0, delay: Math.random() * 0.45 + (MELEE(t) ? 0 : 0.35) };
+    spdVar: 0.85 + Math.random() * 0.3, wob: Math.random() * 6.3, v: 0, delay: Math.random() * 0.25 + (MELEE(t) ? 0 : 0.2) }; // short staggered start: the army surges out together
 }
 function armyUnits() { // the player's squads as they enter a battle (hero bonus applied)
   const hb = 1 + heroBonus(), out = [];
@@ -1533,11 +1535,26 @@ function updateBattle(dt) {
     u.timer -= dt;
     const reach = u.range + tg.r + u.r * 0.5, vmax = u.speed * u.spdVar * RUN * (u.slowT > 0 ? 0.7 : 1);
     u.vx = u.vx || 0; u.vy = u.vy || 0;
+    if (u.slot == null) u.slot = (Math.random() - .5) * 2; // this squad's own side of a crowded foe (-1 left .. 1 right)
     if (d > reach && u.delay > 0) u.delay -= dt;
-    else if (d > reach) { // steer: a gentle curve that straightens as the squad closes in, and easing down over the last stretch
-      const side = Math.sin(u.wob) * 0.22 * Math.min(1, (d - reach) / 220), arrive = Math.min(1, 0.3 + (d - reach) / 45), nx = dx / d, ny = dy / d;
-      const k = Math.min(1, dt * 3); u.vx += ((nx - ny * side) * vmax * arrive - u.vx) * k; u.vy += ((ny + nx * side) * vmax * arrive - u.vy) * k;
-    } else { const k = Math.max(0, 1 - dt * 9); u.vx *= k; u.vy *= k; if (u.timer <= 0) { u.timer = u.cd; attack(u, tg); } }
+    else if (d > reach) { // free steering: head for an own spot round the foe, slip past friends in the way, ease in on arrival
+      const nx = dx / d, ny = dy / d, far = Math.min(1, (d - reach) / 220), arrive = Math.min(1, 0.35 + (d - reach) / 45);
+      // a foe others already go for: wrap round its flank instead of queueing behind them (fades out as we close, so the blow still lands)
+      const crowd = Math.min(2, Math.max(0, (busy.get(tg) || 1) - 1)), flank = u.slot * reach * 0.55 * crowd * Math.min(1, (d - reach) / 90);
+      let wx = dx - ny * flank, wy = dy + nx * flank; const wl = Math.hypot(wx, wy) || 1; wx /= wl; wy /= wl;
+      const side = Math.sin(u.wob + B.time * 0.7) * 0.16 * far; wx -= wy * side; wy += wx * side; // a loose, living curve on the long run
+      // friends just ahead: steer round them (the old code only pushed bodies apart after they collided, so squads jammed in lines)
+      let sx = 0, sy = 0;
+      for (const v of alive) { if (v === u || v.team !== u.team) continue; const ox = v.x - u.x, oy = v.y - u.y; if (Math.abs(ox) > 90 || Math.abs(oy) > 90) continue;
+        const od = Math.hypot(ox, oy) || 1, near = (u.r + v.r) * 1.7; if (od > near || ox * wx + oy * wy < 0) continue; const w = (1 - od / near); sx -= ox / od * w; sy -= oy / od * w; }
+      wx += sx * 0.9; wy += sy * 0.9; const sl = Math.hypot(wx, wy) || 1;
+      const k = Math.min(1, dt * 4); u.vx += (wx / sl * vmax * arrive - u.vx) * k; u.vy += (wy / sl * vmax * arrive - u.vy) * k;
+    } else {
+      const k = Math.max(0, 1 - dt * 9); u.vx *= k; u.vy *= k;
+      // in a melee, shuffle slowly round the foe: the fight keeps moving instead of freezing in place
+      if (MELEE(u.t) || u.isHero && u.range < 60) { const nx = dx / d, ny = dy / d, st = Math.sin(B.time * 0.9 + u.wob) * 0.12 * vmax; u.vx += -ny * st * dt * 9; u.vy += nx * st * dt * 9; }
+      if (u.timer <= 0) { u.timer = u.cd; attack(u, tg); }
+    }
     u.x += u.vx * dt; u.y += u.vy * dt;
     const spd = Math.hypot(u.vx, u.vy); u.walk += dt * 9 * Math.min(1, spd / Math.max(1, vmax));
     // face where it walks while moving, the foe while fighting; turning has a top speed so squads wheel instead of snapping
@@ -1550,7 +1567,9 @@ function updateBattle(dt) {
     u.marching = spd > vmax * 0.4;
   }
   for (let i = 0; i < alive.length; i++) for (let j = i + 1; j < alive.length; j++) {
-    const a = alive[i], b = alive[j]; let dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy); const m = (a.r + b.r) * 0.85;
+    const a = alive[i], b = alive[j]; let dx = b.x - a.x, dy = b.y - a.y; const m = (a.r + b.r) * 0.85;
+    if (dx > m || dx < -m || dy > m || dy < -m) continue; // cheap reject before the square root (this loop runs for every pair, every tick)
+    let d = Math.hypot(dx, dy);
     if (d < m) {
       if (d < 0.01) { dx = Math.random() - .5; dy = Math.random() - .5; d = Math.hypot(dx, dy); }
       const push = (m - d) / 2 * Math.min(1, dt * 12), wa = a.t === 'boss' ? 0.15 : a.isHero ? 0.4 : 1, wb = b.t === 'boss' ? 0.15 : b.isHero ? 0.4 : 1;
@@ -2241,11 +2260,20 @@ function pushSquadDyn(u, dt) {
     if (i >= alive && !s.dead) s.dead = 0.0001;
     if (s.dead) { s.dead += dt; if (s.dead > 1.4) return; any = true; soldiers.push({ t, l: u.l, team: u.team, X: s.x, Z: s.z, yaw: s.yaw, walk: s.ph, lunge: 0, hit: 0, sc, Y: 0, fall: Math.min(1, s.dead * 2.4), side: s.side }); return; }
     any = true;
-    const solo = n === 1, f = form[i], wob = fighting && !solo ? Math.sin(B.time * 3 + i * 1.7) * 0.18 : 0;
-    if (false) { const R = FSP * (0.9 + Math.sqrt(n) * 0.55), a0 = Math.random() * 6.283, r0 = R * Math.sqrt(Math.random()); s.fo = [Math.cos(a0) * r0, Math.sin(a0) * r0 * 0.85 + FSP * 0.4]; }
-    if (!fighting) s.fo = null;
-    const lx = s.fo ? s.fo[0] + wob : (f[0] * spread + s.jx) * FSPX + wob, lz = s.fo ? s.fo[1] : (f[1] * spread + s.jz) * FSP;
-    const tx = X + lx * cy + lz * sy, tz = Z - lx * sy + lz * cy, ox = s.x, oz = s.z, a = Math.min(1, dt * (s.fo ? s.k * 0.45 : s.k));
+    const solo = n === 1, f = form[i], bt = B.time, wob = fighting && !solo ? Math.sin(bt * 3 + i * 1.7) * 0.18 : 0;
+    // every soldier moves on his own: a little sway in the ranks on the march, and in a melee the ranks loosen into a brawl,
+    // each man stepping in to strike and back out on his own beat (looks only: the squad's position and the fight's numbers are unchanged)
+    let ex = 0, ez = 0;
+    if (!solo) {
+      if (fighting && MELEE(t)) {
+        const press = (0.5 + 0.5 * Math.sin(bt * 1.9 + s.ph * 2)) * 0.45 + s.lg * 0.35; // step in, step back; the swing carries him further
+        if (tg && !tg.dead) { const gx = toX(tg.x) - X, gz = toZ(tg.y) - Z, gl = Math.hypot(gx, gz) || 1; ex += gx / gl * press * FSP; ez += gz / gl * press * FSP; }
+        ex += Math.sin(bt * 0.6 + s.ph * 3) * 0.25 * FSP; ez += Math.cos(bt * 0.5 + s.ph * 5) * 0.2 * FSP; // slow drift: men find their own gap
+      } else if (fighting) { ex += Math.sin(bt * 0.8 + s.ph * 3) * 0.1 * FSP; ez += Math.cos(bt * 0.7 + s.ph * 2) * 0.08 * FSP; } // shooters shift their feet
+      else if (u.marching) { ex += Math.sin(bt * 2.2 + s.ph) * 0.1 * FSP; ez += Math.sin(bt * 1.5 + s.ph * 1.7) * 0.12 * FSP; } // no rigid block on the march
+    }
+    const lx = (f[0] * spread * (fighting && MELEE(t) ? 1.12 : 1) + s.jx) * FSPX + wob, lz = (f[1] * spread + s.jz) * FSP;
+    const tx = X + lx * cy + lz * sy + ex, tz = Z - lx * sy + lz * cy + ez, ox = s.x, oz = s.z, a = Math.min(1, dt * s.k);
     s.x += (tx - s.x) * a; s.z += (tz - s.z) * a;
     const mvd = Math.hypot(s.x - ox, s.z - oz); s.spd = (s.spd || 0) + (mvd / Math.max(dt, 1e-4) - (s.spd || 0)) * Math.min(1, dt * 8);
     s.mv = s.spd > (s.mv ? 0.3 : 0.55) ? 1 : 0; // a little hysteresis: no flicker between idle and walk
@@ -2605,7 +2633,7 @@ function updateAuras(t) {
 }
 function updateFx(dt, t) {
   let n = 0;
-  for (let i = pData.length - 1; i >= 0; i--) { const p = pData[i]; p.life -= dt; if (p.life <= 0) { pData.splice(i, 1); continue; } p.vy -= (p.g == null ? 14 : p.g) * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (p.y < 0.05) { p.y = 0.05; p.vy *= -0.3; p.vx *= 0.6; p.vz *= 0.6; } }
+  for (let i = pData.length - 1; i >= 0; i--) { const p = pData[i]; p.life -= dt; if (p.life <= 0) { pData[i] = pData[pData.length - 1]; pData.pop(); continue; } p.vy -= (p.g == null ? 14 : p.g) * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (p.y < 0.05) { p.y = 0.05; p.vy *= -0.3; p.vx *= 0.6; p.vz *= 0.6; } }
   for (const p of pData) { pPos[n * 3] = p.x; pPos[n * 3 + 1] = p.y; pPos[n * 3 + 2] = p.z; const f = Math.min(1, p.life * 2); pCol[n * 3] = p.c.r * f; pCol[n * 3 + 1] = p.c.g * f; pCol[n * 3 + 2] = p.c.b * f; n++; }
   pGeo.setDrawRange(0, n); pGeo.attributes.position.needsUpdate = true; pGeo.attributes.color.needsUpdate = true;
   motes.forEach((m, i) => { m.p += dt * m.s; mPos[i * 3] = m.x + Math.sin(m.p * 1.3) * 1.5; mPos[i * 3 + 1] = m.y + Math.sin(m.p * 2.1) * 0.6; mPos[i * 3 + 2] = m.z + Math.cos(m.p) * 1.5; }); mGeo.attributes.position.needsUpdate = true;
@@ -2613,6 +2641,7 @@ function updateFx(dt, t) {
   if (Math.random() < dt * 14 && pData.length < PMAX - 60) { const [x, z] = SPIRIT[Math.floor(Math.random() * SPIRIT.length)]; pData.push({ x: x + (Math.random() - .5) * 0.5, y: 1, z: z + (Math.random() - .5) * 0.5, vx: (Math.random() - .5) * 0.4, vy: 1.2 + Math.random(), vz: (Math.random() - .5) * 0.4, g: -0.5, life: 1 + Math.random() * 0.8, c: new THREE.Color(Math.random() < 0.7 ? 0x3dff7a : 0xd8ffe0) }); }
   embers.forEach((e, i) => { e.y += dt * e.s; if (e.y > 14) e.y = 0; ePos[i * 3] = e.x + Math.sin(t * 0.7 + i) * 0.6; ePos[i * 3 + 1] = e.y; ePos[i * 3 + 2] = e.z; }); eGeo.attributes.position.needsUpdate = true;
   for (let i = rings.length - 1; i >= 0; i--) { const r = rings[i]; r.life -= dt; r.r += (r.max - r.r) * Math.min(1, dt * 12); r.m.scale.setScalar(r.r); r.m.material.opacity = Math.max(0, r.life * 2.2); if (r.life <= 0) { scene.remove(r.m); r.m.material.dispose(); rings.splice(i, 1); } }
+  if (texts.length > TEXT_MAX) texts.splice(0, texts.length - TEXT_MAX);
   for (let i = texts.length - 1; i >= 0; i--) { texts[i].life -= dt; texts[i].h += dt * 1.4; if (texts[i].life <= 0) texts.splice(i, 1); }
   for (let i = bolts3d.length - 1; i >= 0; i--) { const b = bolts3d[i]; b.life -= dt; const k = Math.max(0, b.life / b.max), fl = k > 0.4 ? 0.55 + Math.random() * 0.45 : 1; for (const o of b.objs) o.material.opacity = (o.userData.op || 1) * k * fl; if (b.life <= 0) { for (const o of b.objs) { scene.remove(o); o.material.dispose(); if (o.geometry && !o.isSprite) o.geometry.dispose(); } bolts3d.splice(i, 1); } }
   for (let i = fxObjs.length - 1; i >= 0; i--) { const o = fxObjs[i]; o.life -= dt; if (o.life <= 0) { scene.remove(o.m); o.m.material.dispose(); fxObjs.splice(i, 1); continue; } o.upd(o, o.life / o.max); }
@@ -2633,8 +2662,17 @@ let camL = 60;
 // find the closest camera (fixed elevation) that fits the whole field between the top HUD + chest bar and the bottom bar
 const HQZ = (PY + 3.5 * CH - 600) / 20; // hero squares row
 const FIT_PTS = [[-13.4, 0, -26.4], [13.4, 0, -26.4], [-13.4, 0, 22], [13.4, 0, 22], [-12, 3.2, -25], [12, 3.2, -25], [-17, 0, HQZ], [17, 0, HQZ], [-15.5, 4.5, HQZ], [15.5, 4.5, HQZ]];
-function fitCamera() {
-  const topPx = 128, botPx = 104, c = new THREE.PerspectiveCamera(camera.fov, W / H, 0.5, 400), v = new THREE.Vector3();
+// the free band between the bars, measured on the real page: notches, safe areas, landscape phones and tablets all differ
+function fitBand() {
+  const tb = $('top').getBoundingClientRect(), bb = $('bottom').getBoundingClientRect(), port = W <= H * 1.05;
+  const top = tb.height > 0 ? tb.bottom + (port ? 74 : 12) : 128;            // portrait: room for the CAMP button and level line under the bar
+  const bot = bb.height > 0 ? Math.max(40, H - bb.top - 8) : 104;
+  return { topPx: Math.min(top, H * 0.3), botPx: Math.min(bot, H * 0.3) };
+}
+let fitKey = '';
+function refit() { const b = fitBand(), k = W + 'x' + H + ':' + Math.round(b.topPx) + ':' + Math.round(b.botPx); if (k === fitKey) return; fitKey = k; fitCamera(b); }
+function fitCamera(band) {
+  const { topPx, botPx } = band || fitBand(), c = new THREE.PerspectiveCamera(camera.fov, W / H, 0.5, 400), v = new THREE.Vector3();
   const place = (el, L, tz) => { c.position.set(0, Math.sin(el) * L, tz + Math.cos(el) * L); c.lookAt(0, 0, tz); c.updateMatrixWorld(); c.updateProjectionMatrix(); };
   const box = () => { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const q of FIT_PTS) { v.set(q[0], q[1], q[2]).project(c); const x = (v.x + 1) / 2 * W, y = (1 - v.y) / 2 * H; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } return { x0, x1, y0, y1, ok: x0 >= 4 && x1 <= W - 4 && y0 >= topPx && y1 <= H - botPx }; };
   // tall phones: the field fits the width first and left a dark gap above the buttons. A steeper camera (up to 72 deg)
@@ -2656,7 +2694,10 @@ function resize() {
   W = innerWidth; H = innerHeight; renderer.setSize(W, H, false); camera.aspect = W / H; camera.updateProjectionMatrix();
   const fx = $('fx'); fx.width = W * Math.min(devicePixelRatio, 2); fx.height = H * Math.min(devicePixelRatio, 2);
 }
-addEventListener('resize', () => { if (innerWidth === W && innerHeight === H) return; resize(); fitCamera(); if (scene.fog) scene.fog.density = Math.min(0.014, 0.55 / camL); }); resize(); fitCamera();
+const onResize = () => { if (innerWidth === W && innerHeight === H) return; resize(); refit(); if (scene.fog) scene.fog.density = Math.min(0.014, 0.55 / camL); };
+addEventListener('resize', onResize); if (window.visualViewport) visualViewport.addEventListener('resize', onResize);
+addEventListener('orientationchange', () => { for (const ms of [120, 400, 900]) setTimeout(onResize, ms); }); // some phones and WebViews report the new size late
+resize(); fitCamera();
 const camCur = { L: null, el: CAM_EL, tz: 0, tx: 0 };
 function placeCamera(t, dt) {
   if (state === 'title') {
@@ -2725,8 +2766,8 @@ function drawOverlay() {
     else S.grid.forEach((g, i) => { if (g && !(drag && drag.i === i)) { const c = cellCenter(i, false); badge(toX(c.x), toZ(c.y), g.l); } });
     drawTutHand();
     g2.textAlign = 'center'; g2.textBaseline = 'middle';
-    equipped().forEach((k, i) => { const hq = drag && drag.hero === k ? drag : heroXY(k), p = toScreen(toX(hq.x), 5.4, toZ(hq.y)); if (!p.ok) return; g2.font = '900 13px Georgia,serif'; g2.lineWidth = 4; g2.strokeStyle = 'rgba(0,0,0,.85)'; const s = 'Lv ' + S.heroes[k].l; g2.strokeText(s, p.x, p.y); g2.fillStyle = '#ffe08a'; g2.fillText(s, p.x, p.y); });
-    if (heroCap() < 2 && !armyView) { const q = HERO_SQ[1], p = toScreen(toX(q.x), 0.3, toZ(q.y)); if (p.ok) { g2.font = '900 11px Georgia,serif'; g2.lineWidth = 3; g2.strokeStyle = 'rgba(0,0,0,.85)'; for (const [s, dy] of [['LOCKED', -7], ['Lv ' + HERO_SLOT2_LV, 7]]) { g2.strokeText(s, p.x, p.y + dy); g2.fillStyle = '#ffb0a0'; g2.fillText(s, p.x, p.y + dy); } } }
+    equipped().forEach((k, i) => { const hq = drag && drag.hero === k ? drag : heroXY(k), p = toScreen(toX(hq.x), 5.4, toZ(hq.y)); if (!p.ok) return; g2.font = '900 13px Georgia,serif'; g2.lineWidth = 4; g2.strokeStyle = 'rgba(0,0,0,.85)'; const s = 'Lv ' + S.heroes[k].l, x = Math.max(22, Math.min(W - 22, p.x)); g2.strokeText(s, x, p.y); g2.fillStyle = '#ffe08a'; g2.fillText(s, x, p.y); });
+    if (heroCap() < 2 && !armyView) { const q = HERO_SQ[1], p = toScreen(toX(q.x), 0.3, toZ(q.y)); if (p.ok) { g2.font = '900 11px Georgia,serif'; g2.lineWidth = 3; g2.strokeStyle = 'rgba(0,0,0,.85)'; const x = Math.max(28, Math.min(W - 28, p.x)); for (const [s, dy] of [['LOCKED', -7], ['Lv ' + HERO_SLOT2_LV, 7]]) { g2.strokeText(s, x, p.y + dy); g2.fillStyle = '#ffb0a0'; g2.fillText(s, x, p.y + dy); } } }
   } else if (B) {
     for (const u of B.units) {
       if (u.dead) continue; const p = toScreen(toX(u.x), u.t === 'boss' ? 6.4 : u.isHero ? 5.6 : u.t === 'golem' ? 4.4 : (u.t === 'guard' ? 3.2 : 2.9), toZ(u.y)); if (!p.ok) continue;
@@ -3071,7 +3112,7 @@ document.addEventListener('click', e => { if (arSwallow && !e.target.closest('#a
 $('arYes').addEventListener('click', () => { setAutoRun(false); toast('Auto battle stopped'); });
 $('arNo').addEventListener('click', () => { $('arModal').style.display = 'none'; });
 const SPEED_LV = 200;
-$('speedBtn').addEventListener('click', () => { if (S.level < SPEED_LV && speedMul === 1 && !/view=/.test(location.hash)) { toast('x2 speed unlocks at level ' + SPEED_LV + ' (Banner March)'); return; } speedMul = speedMul === 1 ? 2 : speedMul === 2 ? 3 : 1; $('speedBtn').textContent = 'x' + speedMul; });
+$('speedBtn').addEventListener('click', () => { if (S.level < SPEED_LV && speedMul === 1 && !(DEV && /view=/.test(location.hash))) { toast('x2 speed unlocks at level ' + SPEED_LV + ' (Banner March)'); return; } speedMul = speedMul === 1 ? 2 : speedMul === 2 ? 3 : 1; $('speedBtn').textContent = 'x' + speedMul; });
 $('resBtn').addEventListener('click', continueAfter);
 $('resetBtn').addEventListener('click', () => askYes('Start a new game? Progress will be reset.', () => { S = newSave(); freshArmy(); freshHeroes(); save(); continueAfter(); }, 'RESET'));
 // in-game yes/no: window.confirm shows nothing inside the Android app (WebView), so every question goes through this
@@ -3169,11 +3210,11 @@ function frame() {
   if (state === 'battle' && !held) { for (let i = 0; i < speedMul; i++) updateBattle(dt); }
   updateFx(held ? 0 : dt * (state === 'battle' ? speedMul : 1), t); updateSkillBar();
   if (revealT > 0) { revealT -= dt; if (revealT <= 0) $('reveal').style.display = 'none'; }
-  bedTick(dt); musicTick(); uiT += dt; if (uiT > 1) { uiT = 0; if (state === 'prep' && S.chests.some(c => c && c.unlockAt)) renderChests(); if (state === 'prep') { $('campAmt').textContent = fmt(idleGold() + onlineH() * ONLINE_GOLD); renderSupply(); }
+  bedTick(dt); musicTick(); uiT += dt; if (uiT > 1) { uiT = 0; if (state === 'prep') refit(); /* bars change size with the screen and the mode */ if (state === 'prep' && S.chests.some(c => c && c.unlockAt)) renderChests(); if (state === 'prep') { $('campAmt').textContent = fmt(idleGold() + onlineH() * ONLINE_GOLD); renderSupply(); }
     if ($('campModal').style.display === 'flex') renderCamp();
     if (!document.hidden && state !== 'title') { sessS++; S.onS = (S.onS || 0) + 1; if (S.onS >= 3600) { S.onS -= 3600; S.onH = Math.min(ONLINE_CAP, onlineH() + 1); save(); refreshUI(); toast('An hour in camp: +' + fmt(ONLINE_GOLD) + ' gold and +' + ONLINE_GEMS + ' gems are waiting at CAMP'); } } }
   if (B && state !== 'prep') updateBhud();
-  if (B && state !== 'prep') { $('cntA').textContent = B.units.filter(u => !u.dead && u.team === 0).length; $('cntB').textContent = B.units.filter(u => !u.dead && u.team === 1).length; }
+  if (B && state !== 'prep') { let a = 0, b = 0; for (const u of B.units) if (!u.dead) u.team ? b++ : a++; if (frame.ca !== a) $('cntA').textContent = frame.ca = a; if (frame.cb !== b) $('cntB').textContent = frame.cb = b; }
   buildFrame(t); placeCamera(t, dt);
   renderer.render(scene, camera); drawOverlay();
 }
@@ -3196,9 +3237,10 @@ if (window.Meta && window.Meta.init) try {
 if (window.Meta && window.Meta.showLobby) { const sl = window.Meta.showLobby; window.Meta.showLobby = () => { sl(); runTips(); }; } // camp opened by the game: show the next feature tip, if one is due
 Promise.race([animReady, new Promise(r => setTimeout(r, 8000))]).then(() => $('loading').remove());
 renderer.setAnimationLoop(frame);
-window.dbg = { get S() { return S; }, get state() { return state; }, get B() { return B; }, startBattle, updateBattle, recruit, withdrawAll, openChest, tapChest, genEnemy, migrate, castSkill, continueAfter, frame, get fx() { return { fxObjs: fxObjs.length, pData: pData.length, flashI }; }, setState: s => { state = s; refreshUI(); } };
-// review hook: index.html#view=prep|army|recruit|battle opens that screen directly (used for headless screenshots)
-{ const vm = location.hash.match(/view=(\w+)/); if (vm) setTimeout(() => { if (window.Meta && Meta.hideLobby) Meta.hideLobby(); state = 'prep'; refreshUI();
+if (DEV) window.dbg = { get S() { return S; }, get E() { return E; }, set E(v) { E = v; }, get state() { return state; }, get B() { return B; }, startBattle, updateBattle, recruit, withdrawAll, openChest, tapChest, genEnemy, migrate, castSkill, continueAfter, frame, get fx() { return { fxObjs: fxObjs.length, pData: pData.length, flashI }; }, setState: s => { state = s; refreshUI(); } };
+// review hook: index.html#view=prep|army|recruit|battle opens that screen directly (used for headless screenshots).
+// Local copies only (DEV): on the published site a shared link like #view=recruit or #army=... could rewrite a player's save.
+{ const vm = DEV && location.hash.match(/view=(\w+)/); if (vm) setTimeout(() => { if (window.Meta && Meta.hideLobby) Meta.hideLobby(); state = 'prep'; refreshUI();
   { const am = location.hash.match(/army=([\w,:]+)/); if (am) { S.grid = Array(NCELL).fill(null); am[1].split(',').forEach(x => { const [t, l] = x.split(':'); placeUnit(t, +(l || 2)); }); } const hm = location.hash.match(/heroes=([\w,:]+)/); if (hm) { for (const k of HKEYS) S.heroes[k].eq = false; hm[1].split(',').forEach(x => { const [k, l] = x.split(':'); Object.assign(S.heroes[k], { own: true, eq: true, l: +l, pos: null }); }); } const lm = location.hash.match(/lvl=(\d+)/); if (lm) { S.level = +lm[1]; E = genEnemy(S.level); } refreshUI(); }
   if (vm[1] === 'sim') { // balance simulator (tools/sim.js): plays the campaign headless with the real battle code
     renderer.setAnimationLoop(null);
