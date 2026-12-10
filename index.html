@@ -582,6 +582,16 @@ body:has(.modal[style*="flex"], #reveal[style*="flex"]) #bhud{visibility:hidden}
 .toast{bottom:calc(124px + var(--sab));max-width:88vw;white-space:normal;text-align:center;box-sizing:border-box}
 #armyPanel{padding-bottom:var(--sab)}
 @media (max-width:360px){.bbar{gap:4px}.cnt{width:42px}.cnt .arm{width:24px;height:30px}.cnt b{font-size:16px}.sk{width:50px;height:50px}.ctl .gold,#speedBtn{width:58px!important}}
+/* auto battle stop question */
+#arModal{z-index:40}.ar-panel{padding-bottom:18px}.ar-q{font:800 17px/1.4 Georgia,serif;color:#f3ead6!important;margin:8px 0 16px!important}
+/* camp card */
+.cp-panel{text-align:left}.cp-card{padding:12px;border-radius:12px;background:rgba(0,0,0,.3);border:1.5px solid #4a3e30;margin-bottom:10px}
+.cp-h{display:flex;justify-content:space-between;align-items:baseline}.cp-h b{font:800 15px Georgia,serif;color:#f3ead6}.cp-h span{font:900 22px Georgia,serif;color:#ffd76a;font-variant-numeric:tabular-nums}
+.cp-bar{height:10px;margin:8px 0;border-radius:5px;background:#1c1713;overflow:hidden;border:1px solid #4a3e30}.cp-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#c99a3c,#ffd84a);transition:width .4s}
+.cp-rw{display:flex;flex-wrap:wrap;align-items:center;gap:5px;font:800 14px system-ui,sans-serif;color:#f3ead6}.cp-rw .coin,.cp-rw .gem{width:18px;height:18px}.cp-rw small{flex-basis:100%;font:600 11px system-ui,sans-serif;color:#b9ab90}
+.cp-big{justify-content:center;gap:8px;margin:6px 0;font:900 24px Georgia,serif;color:#ffe08a}.cp-big .coin,.cp-big .gem{width:28px;height:28px}.cp-big .gem{margin-left:10px}
+.cp-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px;text-align:center}.cp-stats div{padding:8px 4px;border-radius:10px;background:rgba(255,255,255,.05)}.cp-stats small{display:block;font:700 10px system-ui,sans-serif;letter-spacing:.5px;color:#b9ab90;text-transform:uppercase}.cp-stats b{font:800 15px Georgia,serif;color:#f3ead6}
+.cp-note{display:block;text-align:center;font:600 11px system-ui,sans-serif;color:#9b8f7c}
 /* hero cards: buttons wrap instead of running out of the card */
 .hcard{gap:clamp(8px,2.6vw,12px);padding:clamp(8px,2.4vw,10px)}.hcard>div{min-width:0;flex:1}
 .hcard .row{flex-wrap:wrap;gap:6px}.hcard .row .gold{flex:1 1 auto;justify-content:center;white-space:nowrap;min-width:0}
@@ -674,6 +684,15 @@ body:has(.modal[style*="flex"], #reveal[style*="flex"]) #bhud{visibility:hidden}
   <div class="modal" id="supplyModal"><div class="panel hpanel sp-panel"><div class="ribbon">SUPPLY CHEST</div><div class="sp-box"></div>
     <p class="sp-txt">Gold, gems, a Rare or Epic squad and a chance of a hero card.<br><b id="supplyTime"></b></p>
     <div class="sp-act"><button class="gold" id="supplyGemBtn"></button><button class="gold green" id="supplyGoldBtn"></button></div><button class="gold red" id="supplyClose">CLOSE</button></div></div>
+  <div class="modal" id="arModal"><div class="panel ar-panel"><div class="ribbon">AUTO BATTLE</div><p class="ar-q">Are you sure you want to stop auto battle?</p>
+    <div class="sp-act"><button class="gold red" id="arYes">YES</button><button class="gold green" id="arNo">NO</button></div></div></div>
+  <div class="modal" id="campModal"><div class="panel hpanel cp-panel"><div class="ribbon">CAMP</div>
+    <div class="cp-card"><div class="cp-h"><b>Next hour reward</b><span id="cpNext">60:00</span></div><div class="cp-bar"><i id="cpBar"></i></div>
+      <div class="cp-rw">+<span class="coin"></span><b id="cpRwG">25k</b> +<span class="gem"></span><b id="cpRwM">2</b> <small>every full hour you play</small></div></div>
+    <div class="cp-stats"><div><small>Open now</small><b id="cpOpen">0m</b></div><div><small>Hours waiting</small><b id="cpHours">0</b></div><div><small>Treasury</small><b id="cpIdle">0h</b></div></div>
+    <div class="cp-card"><div class="cp-h"><b>Ready to collect</b></div><div class="cp-rw cp-big"><span class="coin"></span><b id="cpG">0</b><span class="gem"></span><b id="cpM">0</b></div>
+      <small class="cp-note">The treasury also fills while you are away, up to 8 hours. Hour rewards are kept up to 24 hours.</small></div>
+    <div class="sp-act"><button class="gold green" id="cpCollect">COLLECT</button><button class="gold red" id="cpClose">CLOSE</button></div></div></div>
   <div class="modal" id="fusionModal"><div class="panel hpanel fu-panel"><div class="ribbon">THE FORGE</div><div id="fusionList"></div><button class="gold" id="fusionClose">CLOSE</button></div></div>
   <div class="modal" id="gloryModal"><div class="panel hpanel"><div class="ribbon">BANNER MARCH</div><div id="gloryList"></div><button class="gold" id="gloryClose">CLOSE</button></div></div>
   <div class="modal" id="heroModal"><div class="panel hpanel"><div class="ribbon">HEROES</div><div id="heroList"></div><button class="gold" id="heroClose">CLOSE</button></div></div>
@@ -1631,7 +1650,7 @@ function openReport() {
 // auto battle: keeps fighting level after level until a defeat or until switched off
 let autoRun = false, autoT = null;
 function setAutoRun(on) {
-  autoRun = on; clearTimeout(autoT); $('autoRunBtn').setAttribute('aria-pressed', on);
+  autoRun = on; clearTimeout(autoT); $('autoRunBtn').setAttribute('aria-pressed', on); if (!on) $('arModal').style.display = 'none';
   if (on) { S.auto = true; if (state === 'prep') startBattle(); else if (state === 'result' && B && B.result === 'win') autoNext(); }
 }
 function autoNext() { clearTimeout(autoT); autoT = setTimeout(() => { if (!autoRun || state !== 'result') return; $('statsModal').style.display = 'none'; continueAfter(); autoT = setTimeout(() => { if (autoRun && state === 'prep') startBattle(); }, 700); }, 1800); }
@@ -2141,6 +2160,23 @@ function smoothNormals(pos) { // area-weighted normals shared by every vertex at
   for (let i = 0; i < pos.length; i += 3) { const a = acc.get(key(i)), l = Math.hypot(a[0], a[1], a[2]) || 1; n[i] = a[0] / l; n[i + 1] = a[1] / l; n[i + 2] = a[2] / l; }
   return new THREE.BufferAttribute(n, 3);
 }
+// archer hair: light grey like the Stormcaller hero. The atlas is too scattered to paint, so the shader greys the brown
+// texels that sit high on the model (the head), and leaves skin (brighter) and the team cloth (blue/red) alone.
+function archerHair(mat) {
+  mat.onBeforeCompile = sh => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vLocY;').replace('#include <begin_vertex>', '#include <begin_vertex>\n  vLocY = position.y;');
+    const grey = `
+  if (vLocY > 1.68) { vec3 c = diffuseColor.rgb; float L = dot(c, vec3(.3, .59, .11));
+    if (c.r > c.b + .02 && c.r < c.g * 1.9 && L < .3) diffuseColor.rgb = vec3(min(.72, .08 + L * 2.6)) * vec3(.96, .98, 1.); }`; // grey that keeps the strands' light and dark
+    const greyE = `
+  if (vLocY > 1.68) { vec3 c = totalEmissiveRadiance; float L = dot(c, vec3(.3, .59, .11));
+    if (c.r > c.b + .01 && L < .3 * emissiveIntensityRef) totalEmissiveRadiance = vec3(min(.72 * emissiveIntensityRef, .08 * emissiveIntensityRef + L * 2.6)) * vec3(.96, .98, 1.); }`;
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vLocY;\nconst float emissiveIntensityRef = ' + mat.emissiveIntensity.toFixed(2) + ';')
+      .replace('#include <map_fragment>', '#include <map_fragment>' + grey)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>' + greyE);
+  };
+  mat.customProgramCacheKey = () => 'archerHair'; return mat;
+}
 function loadAnim(t) {
   return fetch('assets/models/' + t + '.json', { cache: 'no-cache' }).then(r => r.json()).then(j => {
     const raw64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
@@ -2161,8 +2197,9 @@ function loadAnim(t) {
       for (let i = 0; i < u16.length; i++) uv[i] = u16[i] / 65535;
       uva = new THREE.BufferAttribute(uv, 2);
       mats = ['blue', 'red'].map(tn => { const tex = animTexLoader.load('assets/models/' + t + '_' + tn + '.webp'); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
-        return new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0.42, roughness: 0.75, metalness: 0.05, side: j.tex ? THREE.DoubleSide : THREE.FrontSide }); });
+        return new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0.22, roughness: 0.75, metalness: 0.05, side: j.tex ? THREE.DoubleSide : THREE.FrontSide }); });
     }
+    if (t === 'archer' && uva) mats.forEach(archerHair);
     const A = { n: {} };
     for (const k in j.anims) A[k] = j.anims[k].map(s => {
       const raw = b64(s, 3, Int16Array), i16 = new Int16Array(raw.buffer, raw.byteOffset, raw.byteLength / 2), pos = new Float32Array(i16.length);
@@ -2202,11 +2239,12 @@ function flushSoldiers() {
     const A = ANIM[s.t];
     if (A) {
       const im = animFrame(A, s)[s.team], k = im.count; if (k >= im.instanceMatrix.count) continue;
-      const size = s.sc / TSCALE[s.t] * 1.3 * (ANIM_SIZE[s.t] || 1); // 1.15 read too small on the dark ground
+      const size = s.sc / TSCALE[s.t] * 1.5 * (ANIM_SIZE[s.t] || 1); // 1.15, then 1.3, still read too small on a phone
       _q.setFromAxisAngle(_up, s.yaw); _v.set(s.X, s.Y, s.Z); _s.setScalar(size);
       im.setMatrixAt(k, _m.compose(_v, _q, _s));
-      const dk = (s.fall ? 1 - s.fall * 0.35 : 1) * (ANIM_LIFT[s.t] || 1), h = 1 + s.hit * 1.2; im.setColorAt(k, _c.setRGB(dk * h, dk * h, dk * h));
+      const dk = (s.fall ? 1 - s.fall * 0.35 : 1) * (ANIM_LIFT[s.t] || 1.12), h = 1 + s.hit * 1.2; im.setColorAt(k, _c.setRGB(dk * h, dk * h, dk * h));
       im.count++; used.add(im);
+      if (LITE && !s.fall && bn < 2400) blobs.setMatrixAt(bn++, _m.compose(_v.set(s.X, 0.03, s.Z), _q.identity(), _s.set(size * 0.6, 1, size * 0.45))); // phones: no cast shadow, so a soft blob grounds them
       continue;
     }
     const sp = SPR[s.t + '_' + s.team];
@@ -2319,6 +2357,25 @@ function decal(x, y, R, color, life, dark) {
   m.position.set(toX(x), 0.04, toZ(y)); m.scale.setScalar(R / 20); scene.add(m);
   const o = { m, life, max: life, upd: (o, k) => { o.m.material.opacity = dark ? Math.min(0.85, k * 2) : (0.35 + 0.35 * Math.sin(performance.now() / 60)) * Math.min(1, k * 4); } };
   fxObjs.push(o); return o;
+}
+// moonlight shafts: soft additive beams slanting down from the key light's side of the sky, slowly breathing.
+// Each beam is one quad turned about its own axis to face the camera, so it reads as a light line from any camera angle.
+const shaftTex = canvasTex(64, 256, (g, w, h) => {
+  const hx = g.createLinearGradient(0, 0, w, 0); hx.addColorStop(0, 'rgba(255,255,255,0)'); hx.addColorStop(0.5, 'rgba(255,255,255,1)'); hx.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = hx; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'destination-in';
+  const vy = g.createLinearGradient(0, 0, 0, h); vy.addColorStop(0, 'rgba(255,255,255,0)'); vy.addColorStop(0.25, 'rgba(255,255,255,.9)'); vy.addColorStop(0.8, 'rgba(255,255,255,.35)'); vy.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = vy; g.fillRect(0, 0, w, h); });
+const SHAFTS = [[-13, -16, 1.6, 0.2], [-7, -6, 2.6, 0.15], [-1, -19, 1.2, 0.22], [4, -2, 2.2, 0.16], [9, -14, 1.5, 0.2], [14, 2, 2.8, 0.13], [-12, 10, 2, 0.16], [0, 12, 1.4, 0.2], [7, 18, 2.4, 0.14], [16, 14, 1.3, 0.18]].map(([x, z, w, op], i) => {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: shaftTex, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide }));
+  m.renderOrder = 3; m.frustumCulled = false; m.userData = { x, z, w, op, i }; scene.add(m); return m; });
+const _sd = new THREE.Vector3(), _sn = new THREE.Vector3(), _sx = new THREE.Vector3(), _sc = new THREE.Vector3(), _sm = new THREE.Matrix4();
+function updateShafts(t) {
+  _sd.copy(key.position).sub(key.target.position).normalize(); const len = 46;
+  for (const m of SHAFTS) { const u = m.userData;
+    _sc.set(u.x + Math.sin(t * 0.05 + u.i) * 1.5, 0, u.z).addScaledVector(_sd, len * 0.3);            // beam centre: the foot sinks into the ground, the rest climbs toward the light
+    _sn.copy(camera.position).sub(_sc); _sn.addScaledVector(_sd, -_sn.dot(_sd)).normalize();             // face the camera around the beam axis
+    _sx.crossVectors(_sd, _sn); _sm.makeBasis(_sx, _sd, _sn).scale(_v.set(u.w, len, 1)).setPosition(_sc); m.matrix.copy(_sm); m.matrixAutoUpdate = false; m.matrixWorldNeedsUpdate = true;
+    m.material.color.copy(key.color); m.material.opacity = u.op * (0.65 + 0.35 * Math.sin(t * 0.35 + u.i * 1.9)); }
 }
 const flashLight = new THREE.PointLight(0xffffff, 0, 60, 1.6); flashLight.position.set(0, 6, 0); scene.add(flashLight); let flashI = 0;
 function flashAt(x, y, color, I) { flashLight.color.set(color); flashLight.position.set(toX(x), 6, toZ(y)); flashI = Math.max(flashI, I); }
@@ -2471,7 +2528,7 @@ const camCur = { L: null, el: CAM_EL, tz: 0, tx: 0 };
 function placeCamera(t, dt) {
   if (state === 'title') {
     const az = t * 0.08, el = THREE.MathUtils.degToRad(30), L = Math.max(camL * 0.75, 40);
-    camera.position.set(Math.sin(az) * Math.cos(el) * L, Math.sin(el) * L, camTarget.z + Math.cos(az) * Math.cos(el) * L); camera.lookAt(0, 2, camTarget.z); camCur.L = null; return;
+    camera.position.set(Math.sin(az) * Math.cos(el) * L, Math.sin(el) * L, camTarget.z + Math.cos(az) * Math.cos(el) * L); camera.lookAt(0, 2, camTarget.z); camCur.L = null; updateShafts(t); return;
   }
   let L = camL, el = camEl, tz = camTarget.z, tx = 0;
   if ((state === 'battle' || state === 'result') && B) { // battle cam: lower, closer, follows the clash
@@ -2487,7 +2544,7 @@ function placeCamera(t, dt) {
   camCur.L += (L - camCur.L) * k; camCur.el += (el - camCur.el) * k; camCur.tz += (tz - camCur.tz) * k; camCur.tx += (tx - camCur.tx) * k;
   camera.position.set(camCur.tx, Math.sin(camCur.el) * camCur.L, camCur.tz + Math.cos(camCur.el) * camCur.L);
   if (shake > 0 && S.meta?.settings?.shake !== false) { const k = shake * shake * 0.6, tt = performance.now() / 1000 * 30; camera.position.add(_v.set(k * Math.sin(tt * 1.7), k * Math.sin(tt * 2.3) * 0.7, 0)); } // trauma^2 and summed sines: light hits barely move, heavy ones punch, no per-frame buzz
-  camera.lookAt(camCur.tx, 0, camCur.tz);
+  camera.lookAt(camCur.tx, 0, camCur.tz); updateShafts(t);
 }
 
 // ---------- overlay: HP bars, badges, damage numbers ----------
@@ -2660,7 +2717,20 @@ $('hornClose').addEventListener('click', () => { if (raidW) return; closeMeta('h
 $('gloryBtn2').addEventListener('click', () => { if (state === 'prep') window.openGlory(false); });
 $('templeBtn').addEventListener('click', () => { if (state === 'prep') window.openFusion(false); });
 $('fusionClose').addEventListener('click', () => closeMeta('fusionModal'));
-$('campBtn').addEventListener('click', () => { if (state !== 'prep') return; const r = claimIdle(); if (r) { toast('Camp treasury: +' + fmt(r.g) + ' gold' + (r.gm ? ' and +' + r.gm + ' gems' : '')); sfx('buy'); refreshUI(); } else toast('The treasury is empty — it fills over time (up to ' + IDLE_CAP_H + ' hours)'); });
+// CAMP: tapping opens the camp card (timers + what is waiting); COLLECT inside it pays out
+let sessS = 0; // seconds the game has been open and on screen this session (same rule as the hour reward)
+const cpMS = n => Math.floor(n / 60) + ':' + String(Math.floor(n % 60)).padStart(2, '0');
+const cpHM = n => n >= 3600 ? Math.floor(n / 3600) + 'h ' + Math.floor(n % 3600 / 60) + 'm' : Math.floor(n / 60) + 'm ' + (n % 60) + 's';
+function renderCamp() {
+  const left = 3600 - (S.onS || 0), g = idleGold() + onlineH() * ONLINE_GOLD, gm = onlineH() * ONLINE_GEMS;
+  $('cpNext').textContent = onlineH() >= ONLINE_CAP ? 'FULL' : cpMS(left); $('cpBar').style.width = Math.min(100, (S.onS || 0) / 36) + '%';
+  $('cpRwG').textContent = fmt(ONLINE_GOLD); $('cpRwM').textContent = ONLINE_GEMS;
+  $('cpOpen').textContent = cpHM(sessS); $('cpHours').textContent = onlineH() + ' / ' + ONLINE_CAP; $('cpIdle').textContent = (Math.floor(idleHours() * 10) / 10) + 'h / ' + IDLE_CAP_H + 'h';
+  $('cpG').textContent = fmt(g); $('cpM').textContent = gm; $('cpCollect').classList.toggle('dis', g <= 0 && gm <= 0);
+}
+$('campBtn').addEventListener('click', () => { if (state !== 'prep') return; renderCamp(); $('campModal').style.display = 'flex'; });
+$('cpClose').addEventListener('click', () => { $('campModal').style.display = 'none'; });
+$('cpCollect').addEventListener('click', () => { const r = claimIdle(); if (r) { toast('Camp: +' + fmt(r.g) + ' gold' + (r.gm ? ' and +' + r.gm + ' gems' : '')); sfx('buy'); refreshUI(); $('campModal').style.display = 'none'; } else toast('Nothing to collect yet: the next hour reward is in ' + cpMS(3600 - (S.onS || 0))); });
 $('heroClose').addEventListener('click', () => { $('heroModal').style.display = 'none'; });
 
 // ---------- first-time coach (level 1 only): recruit -> place -> merge -> battle ----------
@@ -2714,6 +2784,8 @@ const TIPS = [
   { id: 'heroopen', lv: 2, sel: '.mu-hero[data-mu="heroes"]', t: 'Open the Heroes page', x: 'Tap a hero to see all of them.', act: 1 },
   { id: 'herobuy', lv: 2, sel: '#heroList [data-buy="storm"]', t: 'Unlock your first hero', x: 'Stormcaller costs gold. Tap RECRUIT HERO: he joins the fight right away.', act: 1, when: () => heroForSale('storm') && S.coins >= HEROES.storm.price },
   { id: 'herocards', lv: 2, sel: '#heroList .hcard:not(.locked) .hcards', t: 'Level up with hero cards', x: 'Fill this bar with hero cards, then tap LEVEL UP (it costs a little gold). Cards come from boss wins every 5 levels, chests, Banner March, the Battle Pass, missions and the War Horn. Missing cards can also be bought here with gems.', when: () => HKEYS.some(heroUnlocked) },
+  { id: 'campbtn', lv: 3, sel: '#campBtn', t: 'Camp treasury', x: 'Every full hour you play adds ' + fmt(ONLINE_GOLD) + ' gold and ' + ONLINE_GEMS + ' gems here, and the treasury fills with gold while you are away (up to ' + IDLE_CAP_H + ' hours). Tap CAMP.', act: 1 },
+  { id: 'campinfo', lv: 3, sel: '#campModal .cp-card', pos: 'top', t: 'The hour timer', x: 'This bar fills while the game is open. At 60:00 the reward drops into your camp. Tap COLLECT to take everything that is waiting.', when: () => !!S.tips.campbtn },
   { id: 'supply', lv: 4, sel: '[data-mu="supply"]', t: 'Free supply chest', x: 'A free chest every ' + SUPPLY_H + ' hours. Tap it to open it.', act: 1, when: () => supplyLeft() === 0 },
   { id: 'supplyok', lv: 4, sel: '#chestOk', t: 'Take the loot', x: 'Tap COLLECT. Come back every ' + SUPPLY_H + ' hours for the next one.', act: 1, when: () => !!S.tips.supply },
   { id: 'wheel', lv: 4, sel: '[data-mu="open-wheel"]', t: 'Wheel', x: 'One free spin every day. Tap the Wheel.', act: 1, when: () => !(S.meta && S.meta.daily && S.meta.daily.spin) },
@@ -2736,7 +2808,7 @@ const tipBlocked = () => $('reveal').style.display === 'flex';
 const tipOnTop = el => { const ms = [...document.querySelectorAll('.modal')].filter(m => m.style.display === 'flex'); if (ms.length) return ms.some(m => m.contains(el)); const dl = [...document.querySelectorAll('.mu-dialog')].find(tipVis); return dl ? dl.contains(el) : true; }; // inside the popup that is open, if any
 const tipsPending = justReached => !/view=sim/.test(location.hash) && TIPS.some(t => !(S.tips || {})[t.id] && (justReached ? S.level === t.lv : S.level >= t.lv) && (!t.when || t.when())); // justReached: only a feature that opens on this very level
 function tipHide() { tipCur = null; const L = $('tipLayer'); if (L) L.style.display = 'none'; }
-document.addEventListener('click', e => { if (e.target.closest('#hornClose,#fusionClose,#supplyClose,#gloryClose,#heroClose,[data-mu="close"],[data-mu^="tier-"],[data-mu^="mission-"]')) runTips(500, true); }); // a popup closed: the next tip may live in the camp
+document.addEventListener('click', e => { if (e.target.closest('#cpClose,#cpCollect,#hornClose,#fusionClose,#supplyClose,#gloryClose,#heroClose,[data-mu="close"],[data-mu^="tier-"],[data-mu^="mission-"]')) runTips(500, true); }); // a popup closed: the next tip may live in the camp
 function runTips(delay, toLobby) { // toLobby: after a 'tap it' tip, go back to the camp if the next tip lives there
   clearTimeout(tipT); tipT = setTimeout(() => {
     if (/view=sim/.test(location.hash) || state !== 'prep' || !tutDone() || tipBlocked()) return tipHide();
@@ -2836,6 +2908,16 @@ $('battleBtn').addEventListener('click', startBattle);
 $('statsBtn').addEventListener('click', openReport);
 $('statsModal').addEventListener('click', e => { if (e.target.id === 'statsModal') $('statsModal').style.display = 'none'; });
 $('autoRunBtn').addEventListener('click', () => setAutoRun(!autoRun));
+// while auto battle runs, the first touch anywhere asks before stopping it; that touch does nothing else (YES stops, NO keeps fighting)
+let arSwallow = false;
+document.addEventListener('pointerdown', e => {
+  if (!autoRun || e.target.closest('#arModal')) return;
+  e.stopPropagation(); e.preventDefault(); arSwallow = true;
+  if ($('arModal').style.display !== 'flex') $('arModal').style.display = 'flex';
+}, true);
+document.addEventListener('click', e => { if (arSwallow && !e.target.closest('#arModal')) { e.stopPropagation(); e.preventDefault(); } arSwallow = false; }, true);
+$('arYes').addEventListener('click', () => { setAutoRun(false); toast('Auto battle stopped'); });
+$('arNo').addEventListener('click', () => { $('arModal').style.display = 'none'; });
 const SPEED_LV = 200;
 $('speedBtn').addEventListener('click', () => { if (S.level < SPEED_LV && speedMul === 1 && !/view=/.test(location.hash)) { toast('x2 speed unlocks at level ' + SPEED_LV + ' (Banner March)'); return; } speedMul = speedMul === 1 ? 2 : speedMul === 2 ? 3 : 1; $('speedBtn').textContent = 'x' + speedMul; });
 $('resBtn').addEventListener('click', continueAfter);
@@ -2900,7 +2982,7 @@ function liteScene() { // LITE: keep the 4 point lights nearest the board centre
 function buildFrame(t) {
   const rdt = Math.min(0.05, Math.max(0, t - (buildFrame.lt || t))) * (state === 'battle' ? ($('setModal').style.display === 'flex' ? 0 : speedMul) : 1); buildFrame.lt = t;
   const L = (state === 'battle' || state === 'result') && B ? B.lvl : S.level, mi = mapIdx(L);
-  if (envKey !== mi) { buildEnv(mi); emberMat.color.set(MAPS[mi].glow); if (LITE) setTimeout(liteScene, 60); } // after addSpiritFlames (queued by buildEnv)
+  if (envKey !== mi) { buildEnv(mi); emberMat.color.set(MAPS[mi].glow); hemi.intensity *= 1.25; key.intensity *= 1.2; if (LITE) setTimeout(liteScene, 60); } // after addSpiritFlames (queued by buildEnv)
   const prep = state === 'prep' || state === 'title';
   for (const m of cells.p) m.visible = state === 'prep'; heroCells.forEach((m, i) => { m.visible = state === 'prep' && !armyView; m.material = i < heroCap() ? cellMats.gold : cellMats.red; }); for (const m of cells.e) m.visible = state === 'prep' && !armyView;
   if (prep) {
@@ -2928,7 +3010,8 @@ function frame() {
   updateFx(held ? 0 : dt * (state === 'battle' ? speedMul : 1), t); updateSkillBar();
   if (revealT > 0) { revealT -= dt; if (revealT <= 0) $('reveal').style.display = 'none'; }
   bedTick(dt); musicTick(); uiT += dt; if (uiT > 1) { uiT = 0; if (state === 'prep' && S.chests.some(c => c && c.unlockAt)) renderChests(); if (state === 'prep') { $('campAmt').textContent = fmt(idleGold() + onlineH() * ONLINE_GOLD); renderSupply(); }
-    if (!document.hidden && state !== 'title') { S.onS = (S.onS || 0) + 1; if (S.onS >= 3600) { S.onS -= 3600; S.onH = Math.min(ONLINE_CAP, onlineH() + 1); save(); refreshUI(); toast('An hour in camp: +' + fmt(ONLINE_GOLD) + ' gold and +' + ONLINE_GEMS + ' gems are waiting at CAMP'); } } }
+    if ($('campModal').style.display === 'flex') renderCamp();
+    if (!document.hidden && state !== 'title') { sessS++; S.onS = (S.onS || 0) + 1; if (S.onS >= 3600) { S.onS -= 3600; S.onH = Math.min(ONLINE_CAP, onlineH() + 1); save(); refreshUI(); toast('An hour in camp: +' + fmt(ONLINE_GOLD) + ' gold and +' + ONLINE_GEMS + ' gems are waiting at CAMP'); } } }
   if (B && state !== 'prep') updateBhud();
   if (B && state !== 'prep') { $('cntA').textContent = B.units.filter(u => !u.dead && u.team === 0).length; $('cntB').textContent = B.units.filter(u => !u.dead && u.team === 1).length; }
   buildFrame(t); placeCamera(t, dt);
