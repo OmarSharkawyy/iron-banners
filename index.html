@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="color-scheme" content="dark">
-<meta name="ib-build" content="2026-12-12 00:20">
+<meta name="ib-build" content="2026-12-12 00:29">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Iron Banners</title>
 <style>
@@ -3794,7 +3794,7 @@ function liteScene() { // LITE: keep the 4 point lights nearest the board centre
 }
 // ================= MAIN LOOP =================
 function buildFrame(t) {
-  const rdt = Math.min(0.05, Math.max(0, t - (buildFrame.lt || t))) * (state === 'battle' ? ($('setModal').style.display === 'flex' ? 0 : speedMul) : 1); buildFrame.lt = t;
+  const rdt = Math.min(0.1, Math.max(0, t - (buildFrame.lt || t))) * (state === 'battle' ? ($('setModal').style.display === 'flex' ? 0 : speedMul) : 1); buildFrame.lt = t;
   const L = (state === 'battle' || state === 'result') && B ? B.lvl : S.level, mi = (hornMode || (B && B.raid)) ? DESERT_MI : mapIdx(L); // War Horn waves fight in the desert
   if (envKey !== mi) { buildEnv(mi); emberMat.color.set(MAPS[mi].glow); hemi.intensity *= 1.25; key.intensity *= 1.2; if (LITE) setTimeout(liteScene, 60); } // after addSpiritFlames (queued by buildEnv)
   const prep = state === 'prep' || state === 'title';
@@ -3816,13 +3816,17 @@ function buildFrame(t) {
   pushSkirmish(t);
   flushSoldiers(); placeHeld(); flushProj();
 }
-let last = performance.now(), uiT = 0;
+// the battle runs in fixed steps of 1/30 s, whatever the frame rate: a slow phone no longer plays it in slow motion,
+// and the same fight gives the same result on every phone (x2/x3 just run more steps of the same size)
+const SIM_STEP = 1 / 30;
+let last = performance.now(), uiT = 0, simAcc = 0;
 function frame() {
   adaptRes();
-  const nowMs = performance.now(), dt = Math.min(0.05, Math.max(0, (nowMs - last) / 1000)); last = nowMs; const t = nowMs / 1000;
+  const nowMs = performance.now(), dt = Math.min(0.1, Math.max(0, (nowMs - last) / 1000)); last = nowMs; const t = nowMs / 1000;
   const held = state === 'battle' && $('setModal').style.display === 'flex'; // settings open mid-fight: the battle waits (it used to run on, and could end, behind the window)
   const stop = state === 'battle' && hitStop > 0; if (hitStop > 0) hitStop -= dt;
-  if (state === 'battle' && !held && !stop) { for (let i = 0; i < speedMul; i++) updateBattle(dt); }
+  if (state === 'battle' && !held && !stop) { simAcc = Math.min(simAcc + dt * speedMul, SIM_STEP * 12); while (simAcc >= SIM_STEP && state === 'battle') { simAcc -= SIM_STEP; updateBattle(SIM_STEP); } }
+  else if (state !== 'battle') simAcc = 0;
   if (!held && !stop) updateGround(dt * speedMul);
   updateFx(held || stop ? 0 : dt * (state === 'battle' ? speedMul : 1), t); updateSkillBar();
   if (revealT > 0) { revealT -= dt; if (revealT <= 0) $('reveal').style.display = 'none'; }
