@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="color-scheme" content="dark">
-<meta name="ib-build" content="2026-12-11 02:48">
+<meta name="ib-build" content="2026-12-12 00:20">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Iron Banners</title>
 <style>
@@ -94,11 +94,11 @@ body.tut-on :is(#top button:not(#setBtn),#shield,#campBtn,#supplyBtn,#autoRunBtn
 #bhud .bA i{left:0;background:linear-gradient(#6aa8ff,#2a5fd0)} #bhud .bB i{right:0;background:linear-gradient(#ff7a6a,#b82a22)}
 #bhud .bs b{position:absolute;top:0;font-size:13px;line-height:18px;color:#fff;text-shadow:0 1px 2px #000} #bhud .bA b{left:6px} #bhud .bB b{right:6px}
 #bhud .bt{min-width:62px;text-align:center;font-size:16px;color:#fff;background:linear-gradient(#2a2438,#14111c);border:2px solid var(--gold-d);border-radius:8px;padding:1px 6px;text-shadow:0 1px 2px #000}
-#castFx{position:absolute;left:0;right:0;top:34%;height:92px;pointer-events:none;z-index:30;opacity:0;display:flex;align-items:center;overflow:hidden}
-#castFx .cbg{position:absolute;inset:14px 0;background:linear-gradient(90deg,transparent,rgba(10,8,20,.85) 18%,rgba(10,8,20,.85) 82%,transparent);border-top:2px solid var(--cfx,#ffd76a);border-bottom:2px solid var(--cfx,#ffd76a)}
-#castFx img{position:relative;height:92px;width:74px;object-fit:cover;object-position:top;margin-left:12%;border:2px solid var(--cfx,#ffd76a);border-radius:10px;box-shadow:0 0 18px var(--cfx,#ffd76a)}
-#castFx .ctx{position:relative;margin-left:14px;font-weight:900;font-size:clamp(17px,5.6vw,26px);white-space:nowrap;letter-spacing:1px;color:#fff;text-shadow:0 0 12px var(--cfx,#ffd76a),0 2px 0 #000}
-#castFx .ctx small{display:block;font-size:12px;font-weight:700;opacity:.8;letter-spacing:2px}
+#castFx{position:fixed;left:-20vw;width:140vw;top:32%;height:124px;pointer-events:none;z-index:30;opacity:0;display:flex;align-items:center;justify-content:center;overflow:hidden} /* wider than the screen, so its slide never shows an edge; the portrait and name stay centred */
+#castFx .cbg{position:absolute;inset:16px 0;background:rgba(10,8,20,.88);border-top:2px solid var(--cfx,#ffd76a);border-bottom:2px solid var(--cfx,#ffd76a)}
+#castFx img{position:relative;height:124px;width:100px;object-fit:cover;object-position:top;margin-left:0;border:2px solid var(--cfx,#ffd76a);border-radius:10px;box-shadow:0 0 18px var(--cfx,#ffd76a)}
+#castFx .ctx{position:relative;margin-left:14px;font-weight:900;font-size:clamp(22px,7vw,34px);white-space:nowrap;letter-spacing:1px;color:#fff;text-shadow:0 0 12px var(--cfx,#ffd76a),0 2px 0 #000}
+#castFx .ctx small{display:block;font-size:14px;font-weight:700;opacity:.8;letter-spacing:2px}
 #castFx.on{animation:castIn 1.25s ease-out forwards}
 @keyframes castIn{0%{opacity:0;transform:translateX(-60%)}14%{opacity:1;transform:translateX(0)}78%{opacity:1;transform:translateX(3%)}100%{opacity:0;transform:translateX(40%)}}
 #scrFlash{position:absolute;inset:0;pointer-events:none;z-index:29;opacity:0}
@@ -211,6 +211,9 @@ body.tut-on :is(#top button:not(#setBtn),#shield,#campBtn,#supplyBtn,#autoRunBtn
 
 .gpow{text-align:center;font:800 15px Georgia,serif;color:#f3ead6;margin:0 0 10px}.gpow b{color:#ffd84a}
 #gloryBtn.buyable{animation:gpulse 1s infinite alternate}@keyframes gpulse{to{box-shadow:0 0 14px #ffd84a}}
+.hcombo{margin:0 0 10px;padding:8px 12px;border-radius:10px;background:linear-gradient(90deg,rgba(79,216,255,.14),rgba(143,224,255,.06));border:1px solid rgba(127,232,255,.45);font:800 13px Georgia,serif;color:#dff8ff;text-align:center}
+.hcombo b{color:#7fe8ff}.hcombo small{display:block;font:600 11px/1.45 system-ui,sans-serif;color:#b9d8e6;margin-top:3px}
+.hk.cb{color:#9fe8ff}
 .hbonus b{color:#9cff8a;font-size:16px}.hbonus small{display:block;font:600 11px system-ui,sans-serif;color:#b9b2a3;margin-top:2px}
 .hcard img{width:76px;height:92px;object-fit:cover;border-radius:8px;background:radial-gradient(#3a2f58,#120f1a);flex:none}
 .hcard .hn{font:900 17px Georgia,serif;color:#ffe08a}
@@ -818,6 +821,8 @@ const HEROES = {
             skill: { name: 'Radiant Mend',    cd: 12, desc: 'Heals every allied squad for 35% of its health.' } },
   warden: { name: 'Iron Warden',    title: 'Shield of the Realm',   unlock: 40, price: 90 * GOLD, hp: 700, dmg: 28, range: 16,  speed: 40, cd: 1.0,
             skill: { name: 'Call to Arms',    cd: 15, desc: 'Summons two pikemen squads at the front line.' } },
+  tide:   { name: 'Tide Sorceress', title: 'Keeper of the Deep',    unlock: 60, price: 95 * GOLD, hp: 290, dmg: 24, range: 235, speed: 31, cd: 1.3, proj: 'bolt', color: 0x4fd8ff,
+            skill: { name: 'Tidal Lash',      cd: 11, desc: 'Gathers the sea, then a water whip lashes every enemy squad in its line (x2.4 damage), bursts at its tip and throws 4 water orbs.' } },
   ember:  { name: 'Ember Witch',    title: 'Mistress of Flame',     unlock: 90, price: 100 * GOLD, hp: 280, dmg: 26, range: 240, speed: 30, cd: 1.4, proj: 'bolt', color: 0xff7a2a,
             skill: { name: 'Meteor',          cd: 14, desc: 'A meteor strikes the densest enemy group (x5 damage, wide area).' } }
 };
@@ -1170,6 +1175,8 @@ function genEnemy(L, bossOverride, salt = 0) {
 let E = genEnemy(S.level);
 let state = 'title', B = null, drag = null, speedMul = 1, shake = 0, pops = {}; // shake: trauma 0..1
 const addShake = a => { shake = Math.min(1, shake + a); };
+let hitStop = 0, camPunch = 0; const punchAt = new THREE.Vector3(); // hit-stop: the battle holds still for a beat on a big blow; punch: the camera leans in toward it
+function bigHit(x, y, hold, punch) { hitStop = Math.max(hitStop, hold); if (S.meta?.settings?.shake === false) return; camPunch = Math.max(camPunch, punch); punchAt.set(toX(x), 0, toZ(y)); }
 const buzz = p => { try { if (S.meta?.settings?.vibration !== false && navigator.vibrate && navigator.userActivation?.hasBeenActive !== false) navigator.vibrate(p); } catch (e) {} }; // phone vibration, off in Settings
 const texts = [], TEXT_MAX = 70; // floating numbers drawn per frame: capped, the oldest give way
 const now = () => performance.now() / 1000;
@@ -1253,6 +1260,12 @@ function sfx(k) {
       sNoise(t0, 0.25, 'bandpass', 500, 1600, 0.22, 2);
     } else if (k === 'boom') { // blast: low thump + rumbling noise
       sTone(t0, 0.45, 'sine', 120 * r, 32, 0.55, 0.004); sNoise(t0, 0.7, 'lowpass', 2400, 90, 0.7); sNoise(t0, 0.12, 'highpass', 3000, 1200, 0.25);
+    } else if (k === 'charge') { // the sea gathers: a rising swell
+      sNoise(t0, 0.6, 'bandpass', 300, 1800, 0.18, 3); sTone(t0, 0.6, 'sine', 180 * r, 420 * r, 0.05, 0.3);
+    } else if (k === 'lash') { // whip crack
+      sNoise(t0, 0.08, 'highpass', 6000, 2500, 0.5); sNoise(t0, 0.25, 'bandpass', 1400, 500, 0.2, 2);
+    } else if (k === 'splash') { // water bursting
+      sNoise(t0, 0.5, 'lowpass', 3000, 300, 0.5); sNoise(t0 + 0.05, 0.35, 'bandpass', 2200, 900, 0.25, 4); sTone(t0, 0.3, 'sine', 160 * r, 60, 0.3, 0.004);
     } else if (k === 'thunder') { // lightning crack
       sNoise(t0, 0.1, 'highpass', 4000, 2000, 0.6); sNoise(t0 + 0.04, 0.9, 'lowpass', 1600, 60, 0.6); sTone(t0, 0.5, 'sawtooth', 90, 40, 0.15);
     } else if (k === 'die') { // body falls: dull thud + short grunt
@@ -1446,11 +1459,11 @@ function nextBattlePower() {
   return { mine: sideStrength(armyUnits().concat(heroUnits())), enemy: sideStrength(enemy) * 1.1 }; // x1.1: tested on 60 simulated fights, the raw figure favoured the player by about 10%
 }
 function startBattle() {
-  if (state !== 'prep') return;
+  if (state !== 'prep') return; clearBattleFx(); scatterPebbles();
   if (hornMode && !raidW) { window.openHorn(false); return; } // between waves with no attack left: the horn screen, never a campaign fight in the desert
   if (!S.grid.some(Boolean)) { toast('Place some squads first!'); return; }
   if (S.tut < COACH.length) S.tut = COACH.length; // the coach ends at the first battle, whichever step it was on
-  B = { units: [], proj: [], time: 0, over: 0, result: null, lvl: raidW ? hornLvl(raidW) : S.level, raid: raidW, loot: 0, heroes: [], meteors: [], st: {} };
+  B = { units: [], proj: [], time: 0, over: 0, result: null, lvl: raidW ? hornLvl(raidW) : S.level, raid: raidW, loot: 0, heroes: [], meteors: [], lashes: [], st: {} };
   for (const u of armyUnits()) B.units.push(u);
   const ePts = g => g.t === 'boss' ? g.pow : TYPES[g.t].pts * Math.pow(2, g.l - 1), eSum = E.reduce((a, g) => a + (g ? ePts(g) : 0), 0) || 1;
   E.forEach((g, i) => { if (g) { const p = cellCenter(i, true), u = mkUnit(g.t, g.l, p.x, p.y, 1, g.pow); u.cell = i; if (raidW) u.bounty = hornPot(raidW) * ePts(g) / eSum; B.units.push(u); } });
@@ -1470,31 +1483,54 @@ function castSkill(h, manual) {
   const u = h.unit; if (!B || state !== 'battle' || u.dead || h.cdLeft > 0) return false;
   const foes = enemiesOf(0); if (!foes.length) return false; if (manual) buzz(25);
   if (h.key === 'storm') {
-    let from = u, hit = new Set();
-    for (let i = 0; i < 5; i++) {
-      let best = null, bd = 1e9; for (const v of foes) { if (hit.has(v)) continue; const d = Math.hypot(v.x - from.x, v.y - from.y); if (d < bd) { bd = d; best = v; } }
-      if (!best) break; hit.add(best); lightning(from === u ? null : from, best); damage(best, u.dmg * 1.8, u); from = best; // x2.5 gave Stormcaller up to 53% of the army's damage
+    let from = u, hit = new Set(), jumps = 5; const order = [];
+    for (let i = 0; i < jumps; i++) { // wet foes come first wherever they stand on the field (nearest wet one, then the next); dry ones only once none is left. Each wet one adds a jump, up to 10
+      let best = null, bd = 1e9; for (const v of foes) { if (hit.has(v)) continue; const d = Math.hypot(v.x - from.x, v.y - from.y) + (v.wetT > 0 ? 0 : 1e5); if (d < bd) { bd = d; best = v; } }
+      if (!best) break; hit.add(best); const wet = best.wetT > 0; order.push([best, wet]); if (wet) jumps = Math.min(10, jumps + 1); from = best;
     }
-    addShake(0.6); flashAt(u.x, u.y - 120, 0xbfe8ff, 160); sfx('thunder');
+    // he raises the bolt to the sky (his attack clip), the storm answers: one bolt out of the clouds on each foe in the chain, a beat apart,
+    // the first landing on his downswing. Thin arcs link each struck foe to the next, so the chain still reads
+    u.lunge = 1; stormCall(u); const Z = B.zaps || (B.zaps = []);
+    order.forEach(([v, wet], i) => Z.push({ t: 0.26 + i * 0.11, fn: () => {
+      lightning(null, v, BOLT_ULT); if (i) zapArc(order[i - 1][0], v, BOLT_ULT.mid);
+      if (!v.dead) { damage(v, u.dmg * 1.8 * (wet ? 1.5 : 1), u); if (wet) shockFx(v); } // x2.5 gave Stormcaller up to 53% of the army's damage
+      addShake(i ? 0.22 : 0.7); if (!i) { sfx('thunder'); screenFlash('rgba(200,180,255,.5)'); } } }));
   } else if (h.key === 'dawn') {
     const allies = B.units.filter(v => !v.dead && v.team === 0);
     if (!manual && !allies.some(v => v.hp < v.maxhp * 0.75)) return false;
-    for (const v of allies) { const hv = Math.min(v.maxhp - v.hp, v.maxhp * 0.35); v.hp += hv; stat(u).heal += hv; u.s.heal += hv; ring(v.x, v.y, 44, 0xffe08a); pillar(v.x, v.y, 0x8cffb0, v.isHero ? 1.1 : 0.8, 1.1, 0.35, 4.5); burst(v.x, v.y, [0xfff0a0, 0x9cff8a, 0xffffff], 10, 0.8, 1.6, -3); }
-    pillar(u.x, u.y, 0xffd870, 1.8, 1.4, 0.55, 9); flashAt(u.x, u.y, 0xffe08a, 40); for (const v of allies) notes(v.x, v.y, v.isHero ? 5 : 3, 1.6);
+    for (const v of allies) { const hv = Math.min(v.maxhp - v.hp, v.maxhp * 0.35); v.hp += hv; stat(u).heal += hv; u.s.heal += hv; groundRune(v.x, v.y, v.isHero ? 1.8 : 1.4, 0xffe08a, 1.4, -1.4); pillar(v.x, v.y, 0xffe6a0, v.isHero ? 1.1 : 0.8, 1.1, 0.35, 4.5); burst(v.x, v.y, [0xfff0a0, 0xffd870, 0xffffff], 10, 0.8, 1.6, -3); }
+    pillar(u.x, u.y, 0xffd870, 1.8, 1.4, 0.55, 9); dawnRadiance(u); flashAt(u.x, u.y, 0xffe08a, 60); for (const v of allies) notes(v.x, v.y, v.isHero ? 5 : 3, 1.6);
     texts.push({ x: u.x, y: u.y, h: 4, txt: 'RADIANT MEND', life: 1.2, c: '#ffe08a' }); sfx('heal');
   } else if (h.key === 'warden') {
     const sl = Math.max(1, Math.min(MAXLV, Math.round(Math.log2(armyHeroFactor())) + 1 + Math.floor((u.l - 1) / 7))); // the army's median squad level (+1 at hero level 8, +2 at 15); it used to be the hero level / 2, far below the army later on
     const front = B.units.filter(v => !v.dead && v.team === 0 && !v.isHero).reduce((a, v) => Math.min(a, v.y), u.y);
-    for (const dx of [-60, 60]) { const s = mkUnit('pike', sl, Math.max(70, Math.min(470, u.x + dx)), Math.max(MIDY + 30, front - 20), 0); s.summoned = true; B.units.push(s); ring(s.x, s.y, 50, 0x8fb4ff); ring(s.x, s.y, 80, 0xffffff); pillar(s.x, s.y, 0x8fb4ff, 2.6, 1.1); burst(s.x, s.y, [0x8fb4ff, 0xffffff], 26, 4); flashAt(s.x, s.y, 0x8fb4ff, 50); }
+    for (const dx of [-60, 60]) { const s = mkUnit('pike', sl, Math.max(70, Math.min(470, u.x + dx)), Math.max(MIDY + 30, front - 20), 0), hb = 1 + heroBonus(); s.hp = s.maxhp = s.maxhp * hb * 2.5; s.dmg *= hb; s.summoned = true; /* the hero bonus like every squad, and x2.5 health: they land in the front line, and plain pikes died to the first heavy blow */ B.units.push(s); ring(s.x, s.y, 50, 0x8fb4ff); ring(s.x, s.y, 80, 0xffffff); pillar(s.x, s.y, 0x8fb4ff, 2.6, 1.1); burst(s.x, s.y, [0x8fb4ff, 0xffffff], 26, 4); flashAt(s.x, s.y, 0x8fb4ff, 50); }
     addShake(0.4);
     texts.push({ x: u.x, y: u.y, h: 4, txt: 'CALL TO ARMS', life: 1.2, c: '#9fd0ff' }); sfx('start');
+  } else if (h.key === 'tide') {
+    const aim = tideAim(u, foes); B.lashes.push({ u, ex: aim.x, ey: aim.y, t: 0, dmg: u.dmg });
+    ring(u.x, u.y, 70, 0x4fd8ff); decal(u.x, u.y, 46, 0x4fd8ff, 0.8); texts.push({ x: u.x, y: u.y, h: 4, txt: 'TIDAL LASH', life: 1.2, c: '#7fe8ff' }); sfx('charge');
   } else if (h.key === 'ember') {
     let best = foes[0], bc = -1; for (const v of foes) { const c = foes.filter(w => Math.hypot(w.x - v.x, w.y - v.y) < 90).length; if (c > bc) { bc = c; best = v; } }
     B.meteors.push({ x: best.x, y: best.y, t: 0, dur: 0.9, dmg: u.dmg * 5, src: u, mesh: meteorMesh() }); sfx('throw');
   }
   h.cdLeft = h.cd; u.s.casts++; castBanner(h.key); MT('skill'); return true; // auto casts count for the 'Use 5 hero skills' mission too (auto is on by default)
 }
-const SKILL_COL = { storm: '#8fe0ff', dawn: '#ffe08a', warden: '#9fc4ff', ember: '#ff8a3a' };
+// auto combo: a ready Stormcaller holds his Chain Lightning for the Tide Sorceress (up to 3.5 s) when her Tidal Lash is under 3 s away
+// or already on its way, then strikes about 0.35 s after the splash, while the squads are still wet. With wet squads in reach he strikes at once.
+const comboOn = () => ['storm', 'tide'].every(k => equipped().includes(k));
+const COMBO_LINE = { storm: 'Combo with Tide Sorceress: his lightning hits wet enemies harder.', tide: 'Combo with Stormcaller: her water makes enemies wet for his lightning.' };
+const COMBO_NOTE = `<div class="hcombo">💧⚡ COMBO ACTIVE: <b>TIDE + STORM</b><small>Tidal Lash makes enemies wet for 3 s.<br>Chain Lightning deals +50% damage to wet enemies and jumps once more for each one (up to 10).<br>Stormcaller's bolts also jump to 2 wet enemies nearby.<br>With AUTO SKILLS on, Stormcaller waits for the splash, then strikes.</small></div>`;
+function comboWait(h, dt) {
+  if (h.key !== 'storm') return false;
+  const foes = enemiesOf(0); if (foes.some(v => v.wetT > 0 && v.wetT <= 2.65)) return false; // soaked a moment ago: strike now
+  if (foes.some(v => v.wetT > 2.65)) return true;                                            // the splash just landed: a beat for it to read
+  const t = B.heroes.find(o => o.key === 'tide' && !o.unit.dead); if (!t) return false;
+  const coming = t.cdLeft <= 3 || B.lashes.some(L => L.u === t.unit && !L.hit);
+  if (!coming || (h.wait || 0) >= 3.5) return false;
+  h.wait = (h.wait || 0) + dt; return true;
+}
+const SKILL_COL = { storm: '#8fe0ff', dawn: '#ffe08a', warden: '#9fc4ff', tide: '#4fd8ff', ember: '#ff8a3a' };
 function castBanner(k) {
   const el = $('castFx'), H = HEROES[k], c = SKILL_COL[k];
   el.style.setProperty('--cfx', c); el.querySelector('img').src = 'assets/heroes/' + k + '.png';
@@ -1504,18 +1540,164 @@ function castBanner(k) {
 }
 function screenFlash(c) { const f = $('scrFlash'); f.style.background = 'radial-gradient(circle at 50% 55%,' + c + ',transparent 70%)'; f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); }
 function updateSkills(dt) {
-  for (const h of B.heroes) { if (h.unit.dead) continue; h.cdLeft = Math.max(0, h.cdLeft - dt); if (S.auto && h.cdLeft <= 0 && !B.result) castSkill(h, false); }
+  for (const h of B.heroes) { if (h.unit.dead) continue; h.cdLeft = Math.max(0, h.cdLeft - dt); if (S.auto && h.cdLeft <= 0 && !B.result && !comboWait(h, dt) && castSkill(h, false)) h.wait = 0; }
+  if (B.zaps) for (let i = B.zaps.length - 1; i >= 0; i--) { const z = B.zaps[i]; z.t -= dt; if (z.t <= 0) { B.zaps.splice(i, 1); z.fn(); } } // skill blows that land a beat after the cast
   for (const m of B.meteors) {
     m.t += dt; const k = Math.min(1, m.t / m.dur);
     m.mesh.position.set(toX(m.x) + 9 * (1 - k), 0.6 + 26 * (1 - k), toZ(m.y) - 9 * (1 - k)); m.mesh.rotation.x += dt * 6;
     trail(m.mesh.position, [0xffcf6b, 0xff5a1a, 0x553333], 4);
     if (!m.mark) { m.mark = decal(m.x, m.y, 90, 0xff4a1a, 0.9); }
-    if (k >= 1 && !m.hit) { m.hit = true; aoe(m.x, m.y, 90, m.dmg, 0, m.src); ring(m.x, m.y, 90, 0xff7a2a); ring(m.x, m.y, 60, 0xffe0a0); burst(m.x, m.y, [0xffcf6b, 0xff5a1a, 0x402020, 0xffffff], 110, 10, 1.4); burst(m.x, m.y, [0x2a2020, 0x4a3a3a], 30, 2.5, 2.2, -1.5); pillar(m.x, m.y, 0xff7a2a, 4.5, 0.9); ring(m.x, m.y, 130, 0xffffff); decal(m.x, m.y, 85, 0x150c08, 5, true); flashAt(m.x, m.y, 0xff7a2a, 160); screenFlash('#ff8a3a'); addShake(1); sfx('boom'); scene.remove(m.mesh); }
+    if (k >= 1 && !m.hit) { m.hit = true; aoe(m.x, m.y, 90, m.dmg, 0, m.src); ring(m.x, m.y, 90, 0xff7a2a); ring(m.x, m.y, 60, 0xffe0a0); burst(m.x, m.y, [0xffcf6b, 0xff5a1a, 0x402020, 0xffffff], 110, 10, 1.4); burst(m.x, m.y, [0x2a2020, 0x4a3a3a], 30, 2.5, 2.2, -1.5); pillar(m.x, m.y, 0xff7a2a, 4.5, 0.9); ring(m.x, m.y, 130, 0xffffff); decal(m.x, m.y, 85, 0x150c08, 5, true); flashAt(m.x, m.y, 0xff7a2a, 160); screenFlash('#ff8a3a'); addShake(1); sfx('boom'); bigHit(m.x, m.y, 0.07, 0.8); scene.remove(m.mesh); }
   }
   B.meteors = B.meteors.filter(m => !m.hit);
+  for (const L of B.lashes) updateLash(L, dt);
+  B.lashes = B.lashes.filter(L => !L.done);
+}
+// ---- Tide Sorceress: Tidal Lash. Charge-up (water spirals up around her over a swirling pool), a braided rope of water
+// unrolls to the line's end, every squad on the line is struck, the tip bursts into a fan of water blades over a spinning
+// ripple, droplets rain down, and 4 water orbs fly at the squads around it ----
+const LASH_CH = 0.65, LASH_UN = 0.24, LASH_END = 1.5, LASH_W = 28;
+const WATER = [0xffffff, 0xd8f8ff, 0x8fe8ff, 0x3fb8ff];
+const lashOnLine = (u, L, v) => { const ax = L.ex - u.x, ay = L.ey - u.y, l2 = ax * ax + ay * ay || 1, k = Math.max(0, Math.min(1, ((v.x - u.x) * ax + (v.y - u.y) * ay) / l2));
+  return Math.hypot(v.x - (u.x + ax * k), v.y - (u.y + ay * k)) < LASH_W + (v.r || 0); };
+function tideAim(u, foes) { // aim at the foe whose line from her (up to 300) crosses the most squads
+  let best = foes[0], bc = -1;
+  for (const f of foes) { const d = Math.hypot(f.x - u.x, f.y - u.y) || 1, s = Math.min(1, 300 / d), e = { ex: u.x + (f.x - u.x) * s, ey: u.y + (f.y - u.y) * s };
+    const c = foes.filter(v => lashOnLine(u, e, v)).length - d / 1000; if (c > bc) { bc = c; best = e; } }
+  return { x: best.ex, y: best.ey };
+}
+// water shader: glassy deep-blue body, bright rim (fresnel), white streaks that race along the stream like light in moving water.
+// uv.x runs along the stream: uReach cuts its head (unrolling), uTail eats it from behind (the water leaving)
+const linCol = h => new THREE.Color().setHex(h, THREE.LinearSRGBColorSpace); // raw shader output: keep the hex values as written
+const WATER_VS = `uniform float uTime, uWob; varying vec2 vUv; varying vec3 vN, vV;
+void main() { vUv = uv; vec3 p = position + normal * sin(uv.x * 26.0 - uTime * 16.0 + uv.y * 6.2832) * uWob;
+  vec4 mv = modelViewMatrix * vec4(p, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`;
+const WATER_FS = `uniform float uTime, uReach, uTail, uFade, uSeed; uniform vec3 uDeep, uLight; varying vec2 vUv; varying vec3 vN, vV;
+void main() { float u = vUv.x; if (u > uReach || u < uTail) discard;
+  float fr = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 1.6), a = vUv.y * 6.2832;
+  float s1 = sin(u * 34.0 - uTime * 14.0 + sin(a * 2.0 + u * 11.0 + uSeed) * 2.4);
+  float s2 = sin(u * 63.0 - uTime * 23.0 + a * 3.0 + uSeed * 2.0);
+  float hi = smoothstep(0.7, 0.97, s1) + 0.7 * smoothstep(0.82, 1.0, s2);
+  vec3 c = mix(uDeep, uLight, fr) + vec3(0.9, 0.97, 1.0) * (hi * 0.9 + pow(fr, 4.0) * 0.7);
+  float edge = smoothstep(uReach, uReach - 0.05, u) * smoothstep(uTail, uTail + 0.08, u);
+  gl_FragColor = vec4(c, clamp(0.3 + 0.62 * fr + hi * 0.85, 0.0, 1.0) * edge * uFade); }`;
+function waterMat(wob, deep, light) {
+  return new THREE.ShaderMaterial({ uniforms: { uTime: { value: 0 }, uWob: { value: wob }, uReach: { value: 0 }, uTail: { value: 0 }, uFade: { value: 1 }, uSeed: { value: Math.random() * 10 },
+    uDeep: { value: linCol(deep || 0x0d4c8c) }, uLight: { value: linCol(light || 0x7fe2ff) } }, vertexShader: WATER_VS, fragmentShader: WATER_FS, transparent: true, depthWrite: false, side: THREE.DoubleSide });
+}
+// spinning ripple pool on the ground: spiral arms and rings of foam that grow out from the centre
+const SWIRL_FS = `uniform float uTime, uFade, uGrow; varying vec2 vUv;
+void main() { vec2 p = vUv * 2.0 - 1.0; float r = length(p); if (r > 1.0) discard; float a = atan(p.y, p.x);
+  float sp = sin(a * 3.0 + r * 20.0 - uTime * 9.0), rg = sin(r * 38.0 - uTime * 13.0);
+  float foam = smoothstep(0.5, 1.0, sp) * 0.85 + smoothstep(0.82, 1.0, rg) * 0.55;
+  float band = smoothstep(uGrow, uGrow - 0.3, r) * smoothstep(0.02, 0.22, r);
+  gl_FragColor = vec4(mix(vec3(0.12, 0.5, 0.88), vec3(0.92, 1.0, 1.0), foam), (0.28 + foam * 1.2) * band * uFade * (1.0 - r * r * 0.6)); }`;
+const swirlGeo = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
+function waterTube(curve, seg, rad, rfn, flat) { // tube whose radius follows rfn(u) (tapers, swells); flat < 1 squashes it into a blade
+  const fr = curve.computeFrenetFrames(seg, false), pos = [], nor = [], uv = [], idx = [], P = new THREE.Vector3(), N = new THREE.Vector3();
+  for (let i = 0; i <= seg; i++) { const u = i / seg, r = rfn(u); curve.getPointAt(u, P);
+    for (let j = 0; j <= rad; j++) { const a = j / rad * 6.2832, cs = Math.cos(a), sn = Math.sin(a);
+      N.set(0, 0, 0).addScaledVector(fr.normals[i], cs).addScaledVector(fr.binormals[i], sn);
+      pos.push(P.x + fr.normals[i].x * cs * r + fr.binormals[i].x * sn * r * flat, P.y + fr.normals[i].y * cs * r + fr.binormals[i].y * sn * r * flat, P.z + fr.normals[i].z * cs * r + fr.binormals[i].z * sn * r * flat);
+      nor.push(N.x, N.y, N.z); uv.push(u, j / rad); } }
+  for (let i = 0; i < seg; i++) for (let j = 0; j < rad; j++) { const a = i * (rad + 1) + j, b = a + rad + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); return g;
+}
+const easeOut = k => 1 - (1 - Math.min(1, Math.max(0, k))) ** 2;
+function lashPart(L, geo, mat, upd, at) { // one piece of the effect; upd(mesh, uniforms, local time) runs every frame until it returns false
+  const m = geo.isObject3D ? geo : new THREE.Mesh(geo, mat); m.frustumCulled = false; m.renderOrder = 4; if (at) m.position.copy(at); scene.add(m); L.parts.push({ m, upd, t0: L.t }); return m;
+}
+function lashSwirl(L, x, y, R, life, grow) {
+  const mat = new THREE.ShaderMaterial({ uniforms: { uTime: { value: 0 }, uFade: { value: 0 }, uGrow: { value: 0 } }, vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: SWIRL_FS, transparent: true, depthWrite: false });
+  const m = lashPart(L, swirlGeo, mat, (m, U, lt) => { U.uGrow.value = 0.3 + 0.95 * easeOut(lt / grow); U.uFade.value = Math.min(1, lt * 6) * Math.max(0, Math.min(1, (life - lt) / 0.35)); m.rotation.y = -lt * 1.5; return lt < life; },
+    new THREE.Vector3(toX(x), 0.07, toZ(y)));
+  m.scale.setScalar(R); m.renderOrder = 3;
+}
+function lashClear(L) { for (const p of L.parts || []) { scene.remove(p.m); p.m.material.dispose(); if (p.m.geometry !== swirlGeo) p.m.geometry.dispose(); } L.parts = []; }
+function lashCharge(L) { // three strands of water spiral up around her while she gathers the sea
+  const u = L.u, at = new THREE.Vector3(toX(u.x), 0, toZ(u.y));
+  lashSwirl(L, u.x, u.y, 2.8, LASH_CH + 0.35, LASH_CH);
+  for (let k = 0; k < 3; k++) {
+    const pts = []; for (let i = 0; i <= 30; i++) { const s = i / 30, a = s * 4 * Math.PI + k * 2.094, r = 1.6 * (1 - s * 0.55); pts.push(new THREE.Vector3(Math.cos(a) * r, 0.1 + s * 3.4, Math.sin(a) * r)); }
+    const m = lashPart(L, waterTube(new THREE.CatmullRomCurve3(pts), 70, 6, s => 0.04 + 0.15 * Math.sin(s * Math.PI), 0.55), waterMat(0.03), (m, U, lt) => {
+      m.position.set(toX(u.x), 0, toZ(u.y)); m.rotation.y = -lt * 7 - k;
+      U.uReach.value = Math.min(1.05, easeOut(lt / LASH_CH) * 1.05); U.uTail.value = Math.max(0, (lt - LASH_CH) / 0.22); return lt < LASH_CH + 0.25; }, at);
+  }
+}
+function lashWhip(L) { // a thin braided rope of water from her hand to the end of the line, wrapped in a stream of drops racing along it
+  const u = L.u, a = new THREE.Vector3(toX(u.x) + 0.3, 1.7, toZ(u.y)), b = new THREE.Vector3(toX(L.ex), 0.8, toZ(L.ey));
+  const dir = b.clone().sub(a), side = new THREE.Vector3(-dir.z, 0, dir.x).normalize(), sg = Math.random() < 0.5 ? -1 : 1, pts = [];
+  for (let i = 0; i <= 24; i++) { const k = i / 24, p = a.clone().lerp(b, k); p.addScaledVector(side, sg * (Math.sin(k * Math.PI) * 2.0 + Math.sin(k * Math.PI * 3) * 0.45)); p.y += Math.sin(k * Math.PI) * 1.9; pts.push(p); }
+  const main = new THREE.CatmullRomCurve3(pts), FR = main.computeFrenetFrames(60, false); L.curve = main;
+  const life = (m, U, lt) => { U.uReach.value = easeOut(lt / LASH_UN); U.uTail.value = Math.max(0, (lt - LASH_UN - 0.28) / 0.5); U.uFade.value = Math.min(1, (LASH_UN + 0.85 - lt) / 0.2); return lt < LASH_UN + 0.85; };
+  lashPart(L, waterTube(main, 110, 10, s => 0.05 + 0.1 * s, 1), waterMat(0.03, 0x0a3f7a, 0x6fd8ff), life);
+  lashDrops(L, main, FR);
+  for (let k = 0; k < 3; k++) { const sp = [];
+    for (let i = 0; i <= 60; i++) { const s = i / 60, P = main.getPointAt(s), th = s * 15 + k * 2.094, off = 0.1 + 0.36 * s ** 1.5;
+      sp.push(P.addScaledVector(FR.normals[i], Math.cos(th) * off).addScaledVector(FR.binormals[i], Math.sin(th) * off)); }
+    lashPart(L, waterTube(new THREE.CatmullRomCurve3(sp), 120, 8, s => 0.025 + 0.1 * s * (1.1 - s * 0.5), 0.45), waterMat(0.03), life);
+  }
+}
+const LASH_DROPS = 320;
+function lashDrops(L, main, FR) { // hundreds of drops flowing from her hand to the tip, each spinning around the rope at its own speed
+  const pos = new Float32Array(LASH_DROPS * 3), col = new Float32Array(LASH_DROPS * 3), D = [], P = new THREE.Vector3();
+  for (let i = 0; i < LASH_DROPS; i++) { D.push({ s: Math.random(), v: 1.1 + Math.random() * 1.4, a: Math.random() * 6.283, w: (Math.random() < 0.5 ? -1 : 1) * (5 + Math.random() * 9), r: Math.sqrt(Math.random()) }); _c.set(WATER[i % 4]).toArray(col, i * 3); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const mat = new THREE.PointsMaterial({ size: 0.25, map: glowTex, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+  let last = 0;
+  lashPart(L, new THREE.Points(geo, mat), null, (m, U, lt) => { const dt = lt - last; last = lt;
+    const reach = easeOut(lt / LASH_UN), tail = Math.max(0, (lt - LASH_UN - 0.28) / 0.5), A = geo.attributes.position;
+    D.forEach((d, i) => { d.s += dt * d.v; if (d.s > 1) d.s -= 1;
+      if (d.s > reach || d.s < tail) { A.setXYZ(i, 0, -50, 0); return; }
+      const s = d.s, j = Math.round(s * 60), an = d.a + lt * d.w, rad = (0.06 + 0.42 * s) * d.r;
+      main.getPointAt(s, P).addScaledVector(FR.normals[j], Math.cos(an) * rad).addScaledVector(FR.binormals[j], Math.sin(an) * rad); A.setXYZ(i, P.x, P.y, P.z); });
+    A.needsUpdate = true; mat.opacity = Math.max(0, Math.min(1, (LASH_UN + 0.85 - lt) / 0.2)); return lt < LASH_UN + 0.85; });
+}
+function lashSplash(L) { // a fan of water blades thrown forward and a lower crown all around, over a spinning ripple pool
+  const X = toX(L.ex), Z = toZ(L.ey), S = new THREE.Vector3(X, 0.4, Z), d0 = L.curve.getTangentAt(1); d0.y = 0; d0.normalize();
+  lashSwirl(L, L.ex, L.ey, 4.8, 1.3, 0.5);
+  for (let i = 0; i < 22; i++) { const fan = i < 15, phi = fan ? (i / 14 - 0.5) * 2.6 + (Math.random() - 0.5) * 0.2 : Math.random() * 6.283, h = fan ? 1.3 + Math.random() * 1.1 : 0.65 + Math.random() * 0.5;
+    const d = d0.clone().applyAxisAngle(_up, phi), len = fan ? 2.8 + Math.random() * 2 : 1.6 + Math.random() * 1;
+    const c = new THREE.CatmullRomCurve3([S.clone(), S.clone().addScaledVector(d, len * 0.25).add(new THREE.Vector3(0, 1.4 * h, 0)), S.clone().addScaledVector(d, len * 0.65).add(new THREE.Vector3(0, 2.6 * h, 0)), S.clone().addScaledVector(d, len).add(new THREE.Vector3(0, 1.7 * h, 0))]);
+    const dl = Math.random() * 0.06, r0 = (fan ? 0.26 : 0.17) * (0.7 + Math.random() * 0.6);
+    lashPart(L, waterTube(c, 26, 6, s => r0 * (1 - s * 0.75) + 0.02, 0.4), waterMat(0.05), (m, U, lt) => { const q = lt - dl;
+      U.uReach.value = easeOut(q / 0.22); U.uTail.value = Math.max(0, (q - 0.18) / 0.55); m.scale.y = 0.6 + 0.4 * easeOut(q / 0.3); return q < 0.75; });
+  }
+}
+function updateLash(L, dt) {
+  const u = L.u; if (!L.parts) L.parts = []; L.t += dt;
+  if (u.dead && !L.hit) { lashClear(L); L.done = true; return; }
+  if (!L.charged) { L.charged = true; lashCharge(L); }
+  if (L.t < LASH_CH) { // drops pulled in toward her
+    const k = L.t / LASH_CH, X = toX(u.x), Z = toZ(u.y);
+    for (let i = 0; i < 3 && pData.length < PMAX - 60; i++) { const an = Math.random() * 6.283, r = 0.6 + 2.4 * (1 - k) * (0.6 + Math.random() * 0.4), y = 0.3 + Math.random() * 2.4;
+      pData.push({ x: X + Math.cos(an) * r, y, z: Z + Math.sin(an) * r, vx: -Math.cos(an) * r * 3 - Math.sin(an) * 3, vy: (1.5 - y) * 2, vz: -Math.sin(an) * r * 3 + Math.cos(an) * 3, g: 0, life: 0.28, c: new THREE.Color(WATER[i % 4]) }); }
+    flashAt(u.x, u.y, 0x4fd8ff, 20 + 60 * k);
+  } else if (!L.curve) { lashWhip(L); sfx('lash'); u.lunge = 1; L.tw = L.t; }
+  if (L.curve) { const k = easeOut((L.t - L.tw) / LASH_UN), lt = L.t - L.tw; // drops spill from the rope while it lives
+    if (lt < LASH_UN + 0.5) for (let i = 0; i < 5 && pData.length < PMAX - 60; i++) { const p = L.curve.getPointAt(Math.random() * k);
+      pData.push({ x: p.x, y: p.y, z: p.z, vx: (Math.random() - .5) * 2, vy: Math.random() * 1.5, vz: (Math.random() - .5) * 2, g: 14, life: 0.5 + Math.random() * 0.4, c: new THREE.Color(WATER[i % 4]) }); }
+    if (k >= 1 && !L.hit) { L.hit = true; // the crack: everything on the line, then the splash at the tip
+      for (const v of enemiesOf(0)) if (lashOnLine(u, L, v) || Math.hypot(v.x - L.ex, v.y - L.ey) < 70 + v.r) soak(v);
+      for (const v of enemiesOf(0)) if (lashOnLine(u, L, v)) { damage(v, L.dmg * 2.4, u); hitSpark(v.x, v.y, 0xbff4ff, 1.8); burst(v.x, v.y, WATER, 12, 3, 0.8); }
+      aoe(L.ex, L.ey, 70, L.dmg * 1.2, 0, u); lashSplash(L);
+      burst(L.ex, L.ey, WATER, 110, 8, 1.3); burst(L.ex, L.ey, [0xbff4ff, 0xffffff], 30, 1.5, 1.4, -1);
+      decal(L.ex, L.ey, 70, 0x082440, 3, true); flashAt(L.ex, L.ey, 0x6fe0ff, 130); screenFlash('#4fd8ff'); addShake(0.75); sfx('splash'); bigHit(L.ex, L.ey, 0.08, 1);
+      const near = enemiesOf(0).map(v => [v, Math.hypot(v.x - L.ex, v.y - L.ey)]).filter(a => a[1] < 190).sort((a, b) => a[1] - b[1]).slice(0, 4);
+      for (const [v, d] of near) B.proj.push({ kind: 'bolt', sx: L.ex, sy: L.ey, ex: v.x, ey: v.y, tg: v, p: 0, d0: d || 1, spd: 420, dmg: L.dmg * 1.2, splash: 0, team: 0, src: u, color: 0x7fe8ff, wet: 1 });
+    }
+  }
+  const T = now();
+  L.parts = L.parts.filter(p => { const U = p.m.material.uniforms; if (U) U.uTime.value = T; if (p.upd(p.m, U, L.t - p.t0)) return true;
+    scene.remove(p.m); p.m.material.dispose(); if (p.m.geometry !== swirlGeo) p.m.geometry.dispose(); return false; });
+  if (L.hit && !L.parts.length) L.done = true;
+  if (L.t > LASH_CH + LASH_END + 1) { lashClear(L); L.done = true; }
 }
 const isBig = v => v.isHero || v.t === 'boss' || !!(TYPES[v.t] && TYPES[v.t].big);
 function attack(u, tg) {
+  if (u.isHero && heroAttack(u, tg)) return;
   const T = TYPES[u.t];
   if (T.heal) { // medics heal the most hurt ally in reach; with nobody hurt they throw a weak bolt
     let best = null, br = 0.97;
@@ -1533,7 +1715,7 @@ function attack(u, tg) {
     sfx(T.proj === 'bomb' ? 'throw' : T.proj === 'arrow' ? 'bow' : T.slow ? 'frost' : 'zap'); u.lunge = 1;
   } else {
     u.lunge = 1;
-    if (T.splash) { aoe(tg.x, tg.y, T.splash, u.dmg, u.team, u); ring(tg.x, tg.y, T.splash, 0xffe8c0); burst(tg.x, tg.y, [0xffe8c0, 0x8a7a6a], 20, 4); addShake(0.2); sfx('boom'); }
+    if (T.splash) u.slam = { x: tg.x, y: tg.y, at: B.time + SLAM_T }; // lands when the fists come down (see updateBattle), not as the swing starts
     else {
       let d = u.dmg;
       if (T.brace && isBig(tg)) d *= T.brace;
@@ -1542,8 +1724,11 @@ function attack(u, tg) {
   }
 }
 function impact(p) {
+  dropShot(p); if (p.style) styleHit(p);
   if (p.splash) { aoe(p.ex, p.ey, p.splash, p.dmg, p.team, p.src); ring(p.ex, p.ey, p.splash, 0xff9a3c); hitSpark(p.ex, p.ey, 0xffb050, 3.2); decal(p.ex, p.ey, p.splash * 0.8, 0x140c08, 1.6, true); burst(p.ex, p.ey, [0xffcf6b, 0xff7a2f, 0xffffff], 30, 7, 0.8); burst(p.ex, p.ey, [0x3a3430, 0x55504a], 12, 1.2, 1.6, -0.6); flashAt(p.ex, p.ey, 0xff9a3c, 30); addShake(0.15); sfx('boom'); }
   else if (p.tg && !p.tg.dead) {
+    if (p.wet) soak(p.tg);
+    if (p.src && p.src.heroKey === 'storm' && p.tg.wetT > 0) shockWet(p.tg, p.src, p.dmg * 0.6, 2);
     if (p.slow) { p.tg.slowT = 1.5; ring(p.ex, p.ey, 22, 0x9fe8ff); burst(p.ex, p.ey, [0xdff8ff, 0x9fe8ff, 0xffffff], 10, 3, 0.7); }
     hitSpark(p.ex, p.ey, p.color || (p.kind === 'arrow' ? 0xfff0c0 : 0xffffff), p.kind === 'arrow' ? 0.7 : 1.2);
     if (p.pierce) { // the bolt carries on into the next enemy behind the target
@@ -1552,6 +1737,60 @@ function impact(p) {
     }
     damage(p.tg, p.dmg, p.src);
   }
+}
+// water + lightning: a wet squad hit by Stormcaller lights up, and the current runs through the water to wet squads nearby
+const soak = v => { if (!v.dead) v.wetT = 3; };
+// ---- each hero's own basic attack ----
+// Stormcaller: an instant arc of lightning from his hand · Sister of Dawn: a slow golden mote on a high arc · Tide Sorceress: a stretched water
+// bolt that splashes · Ember Witch: a flat, fast fireball with a flame trail · Iron Warden: a shield bash that shoves the foe back
+const HERO_SHOT = { storm: { arc: 0.7, spd: 760 }, dawn: { arc: 3.2, spd: 330 }, tide: { arc: 1.2, spd: 520 }, ember: { arc: 0.5, spd: 640 } };
+function heroAttack(u, tg) {
+  const k = u.heroKey;
+  if (k === 'warden') { // the blow itself goes through the normal melee code; this adds the bash
+    // the swing starts now; the blow lands when the shield or the sword visibly connects (it used to hit as the swing began, ~0.4 s early)
+    const HC = HERO_CLIP.h_warden; u.lunge = 1; u.blow = { tg, at: B.time + (willAlt(u) ? HC.segs[((u.seg == null ? -1 : u.seg) + 1) % 3][2] : HC.release) * HC.dur }; return true;
+  }
+  const SH = HERO_SHOT[k]; if (!SH) return false;
+  const d0 = Math.hypot(tg.x - u.x, tg.y - u.y) || 1;
+  const pr = { kind: 'bolt', sx: u.x, sy: u.y, ex: tg.x, ey: tg.y, tg, p: 0, d0, spd: SH.spd, dmg: u.dmg, splash: 0, team: u.team, src: u, color: TYPES[u.t].color, style: k, arc: SH.arc, mesh: shotMesh(k) };
+  const hw = u.t === 'h_tide' && !u.alt && u.handLW ? u.handLW : u.handW; // Tide casts with her other hand
+  if (hw) pr.o = { x: hw.x - toX(u.x), y: hw.y - 0.8, z: hw.z - toZ(u.y) }; // starts exactly in the hand, then bends onto its path to the foe
+  B.proj.push(pr);
+  if (k === 'storm') u.thrownAt = B.time; u.castT = B.time; u.lunge = 1; handFlash(u, k); sfx(k === 'ember' ? 'throw' : 'zap'); return true; // u.lunge plays the attack clip (it was never set here, so casters only leaned)
+}
+const HAND_COL = { storm: 0xffd060, dawn: 0xffe08a, tide: 0x7fe8ff, ember: 0xff9a40 };
+function handFlash(u, k) { if (fxObjs.length > 260) return; handPos(u, _v); // a short burst of light where the shot leaves her hand
+  const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: HAND_COL[k] || 0xffffff, blending: THREE.AdditiveBlending, depthWrite: false })); m.position.copy(_v); scene.add(m);
+  fxObjs.push({ m, life: 0.22, max: 0.22, upd: (o, q) => { o.m.scale.setScalar(0.8 + (1 - q) * 1.6); o.m.material.opacity = q; } });
+  trail(_v, [0xffffff, HAND_COL[k] || 0xffffff], 4);
+}
+function zapArc(a, b, col) { // a light, quick lightning arc (the skill's lightning() is far heavier)
+  const A = new THREE.Vector3(toX(a.x), 1.6, toZ(a.y)), Bv = new THREE.Vector3(toX(b.x), 0.8, toZ(b.y)), pts = zigzag(A, Bv, 7, 0.8);
+  const objs = [boltTube(pts, 0.05, 0xffffff, 1), boltTube(pts, 0.18, col || 0x7fd4ff, 0.45)]; scene.add(...objs); bolts3d.push({ objs, life: 0.18, max: 0.18 });
+  hitSpark(b.x, b.y, col ? 0xfff0b0 : 0xcff0ff, 1.4); burst(b.x, b.y, [0xffffff, col || 0x8fe0ff], 6, 3, 0.4);
+}
+function styleHit(p) { const x = p.ex, y = p.ey;
+  if (p.style === 'storm') { for (let i = 0; i < 3; i++) { const a = Math.random() * 6.283, r = 14 + Math.random() * 14; zapArc({ x, y }, { x: x + Math.cos(a) * r, y: y + Math.sin(a) * r }, 0xffc040); }
+    hitSpark(x, y, 0xfff0b0, 2.4); ring(x, y, 30, 0xffd870); decal(x, y, 14, 0x0a0c14, 1.2, true); flashAt(x, y, 0xffc860, 35); sfx('zap'); return; }
+  if (p.style === 'ember') { hitSpark(x, y, 0xffa040, 2.4); ring(x, y, 26, 0xff8a3a); burst(x, y, [0xffcf6b, 0xff5a1a, 0x552222], 24, 4.5, 0.7); burst(x, y, [0x3a3030, 0x2a2020], 6, 0.8, 1.2, -1.2); decal(x, y, 12, 0x1a0c06, 1.4, true); flashAt(x, y, 0xff7a2a, 18); }
+  else if (p.style === 'tide') { hitSpark(x, y, 0xbff4ff, 2); burst(x, y, WATER, 28, 4.5, 0.8); ring(x, y, 26, 0x9fe8ff); ring(x, y, 16, 0xffffff); decal(x, y, 14, 0x0a2a44, 1.2, true); }
+  else if (p.style === 'dawn') { groundRune(x, y, 0.9, 0xffe08a, 0.7, 2); ring(x, y, 28, 0xffe08a); burst(x, y, [0xfff3c4, 0xffd98a, 0xffffff], 18, 2.5, 0.9, -1.5); pillar(x, y, 0xffd870, 0.7, 0.5, 0.7, 4); }
+}
+function stormCall(u) { // Stormcaller calls the storm: violet arcs leap from his hand up into the sky and the sky over the field flickers
+  const h = u.handW ? u.handW.clone() : handPos(u, new THREE.Vector3());
+  for (let j = 0; j < 3; j++) { const top = h.clone().add(new THREE.Vector3((Math.random() - .5) * 6, 12 + Math.random() * 6, -2 - Math.random() * 4)), pts = zigzag(h, top, 9, 1.2);
+    const objs = [boltTube(pts, 0.05, 0xffffff, 1), boltTube(pts, 0.2, BOLT_ULT.mid, 0.5)]; objs.forEach(o => { o.userData.main = 1; }); scene.add(...objs); bolts3d.push({ objs, life: 0.32, max: 0.32, grow: 0.06 }); }
+  trail(h, [0xffffff, BOLT_ULT.mid, BOLT_ULT.glow], 10); flashAt(u.x, u.y, BOLT_ULT.light, 70); screenFlash('rgba(60,30,140,.45)'); sfx('charge');
+}
+function shockFx(v) {
+  for (let i = 0; i < 2; i++) { const a = Math.random() * 6.283, r = 26 + Math.random() * 22; lightning({ x: v.x + Math.cos(a) * 6, y: v.y + Math.sin(a) * 6 }, { x: v.x + Math.cos(a) * r, y: v.y + Math.sin(a) * r }); } // current crawling over the wet ground
+  ring(v.x, v.y, 46, 0x9fe8ff); hitSpark(v.x, v.y, 0xe0f8ff, 2.2); burst(v.x, v.y, [0xffffff, 0xbff4ff, 0x7fd4ff], 14, 4, 0.6);
+  texts.push({ x: v.x, y: v.y, h: 4.2, txt: 'SHOCK!', life: 0.9, c: '#bff4ff' });
+}
+function shockWet(v, src, dmg, n) { // a bolt on a wet squad arcs on to up to n other wet squads within reach
+  shockFx(v); const near = enemiesOf(src.team).filter(w => w !== v && w.wetT > 0 && Math.hypot(w.x - v.x, w.y - v.y) < 95).sort((a, b) => Math.hypot(a.x - v.x, a.y - v.y) - Math.hypot(b.x - v.x, b.y - v.y)).slice(0, n);
+  for (const w of near) { lightning(v, w); damage(w, dmg, src); }
+  if (near.length) sfx('zap');
 }
 function aoe(x, y, R, dmg, team, src) { for (const v of B.units) if (!v.dead && v.team !== team && Math.hypot(v.x - x, v.y - y) < R + v.r) damage(v, dmg, src); }
 function damage(v, d, src) {
@@ -1571,6 +1810,12 @@ function updateBattle(dt) {
   for (const u of alive) if (u.target && !u.target.dead) busy.set(u.target, (busy.get(u.target) || 0) + 1);
   for (const u of alive) {
     u.hit = Math.max(0, u.hit - dt * 5); u.lunge = Math.max(0, u.lunge - dt * 5); u.retg -= dt; if (u.slowT) u.slowT = Math.max(0, u.slowT - dt);
+    if (u.blow && B.time >= u.blow.at) { const tg = u.blow.tg; u.blow = null;
+      if (!tg.dead && Math.hypot(tg.x - u.x, tg.y - u.y) < u.range + tg.r + u.r + 30) { if (tg.t !== 'boss' && !tg.isHero) { const d = Math.hypot(tg.x - u.x, tg.y - u.y) || 1; tg.x += (tg.x - u.x) / d * 9; tg.y += (tg.y - u.y) / d * 9; }
+        damage(tg, u.dmg, u); ring(tg.x, tg.y, 30, 0x9fc4ff); burst(tg.x, tg.y, [0x8a8070, 0x6a6050, 0xb0a890], 10, 2.2, 0.7, -0.6); addShake(0.08); sfx('hit'); } }
+    if (u.slam && B.time >= u.slam.at) { const S = u.slam, sp = TYPES[u.t].splash; u.slam = null; aoe(S.x, S.y, sp, u.dmg, u.team, u); ring(S.x, S.y, sp, 0xffe8c0); burst(S.x, S.y, [0xffe8c0, 0x8a7a6a], 20, 4); addShake(0.2); sfx('boom'); }
+    if (u.wetT) { u.wetT = Math.max(0, u.wetT - dt); if (Math.random() < dt * (u.isHero || u.t === 'boss' ? 10 : 6) && pData.length < PMAX - 80) { const a = Math.random() * 6.283, r = Math.random() * (u.r || 12);
+      pData.push({ x: toX(u.x + Math.cos(a) * r), y: 0.9 + Math.random() * 0.9, z: toZ(u.y + Math.sin(a) * r), vx: 0, vy: -0.5, vz: 0, g: 14, life: 0.45, c: new THREE.Color(Math.random() < 0.5 ? 0xbff4ff : 0x4fb8ff) }); } } // wet squads drip
     if (!u.target || u.target.dead || u.retg <= 0) {
       let best = null, bd = 1e9;
       // pick by distance, but prefer the foe in your own lane and one not already swamped: squads spread over the front instead of queueing at the middle
@@ -1602,6 +1847,9 @@ function updateBattle(dt) {
         const od = Math.hypot(ox, oy) || 1, near = (u.r + v.r) * 1.7; if (od > near || ox * wx + oy * wy < 0) continue; const w = (1 - od / near); sx -= ox / od * w; sy -= oy / od * w; }
       wx += sx * 0.9; wy += sy * 0.9; const sl = Math.hypot(wx, wy) || 1;
       const k = Math.min(1, dt * 4); u.vx += (wx / sl * vmax * arrive - u.vx) * k; u.vy += (wy / sl * vmax * arrive - u.vy) * k;
+      if (u.heroKey === 'storm' && (u.blinkCd = (u.blinkCd || 0) - dt) <= 0 && d - reach > 80) { // Stormcaller does not walk the long way: he blinks ahead in a flash
+        const j = Math.min(75, d - reach - 30), o = { x: u.x, y: u.y }; u.x += dx / d * j; u.y += dy / d * j; u.blinkCd = 1.5;
+        zapArc(o, u, 0xffc040); flashAt(u.x, u.y, 0xffc860, 40); burst(o.x, o.y, [0xffd060, 0xffffff], 10, 2, 0.4, -1); ring(u.x, u.y, 28, 0xffe0a0); sfx('zap'); }
     } else {
       const k = Math.max(0, 1 - dt * 9); u.vx *= k; u.vy *= k;
       // in a melee, shuffle slowly round the foe: the fight keeps moving instead of freezing in place
@@ -1754,7 +2002,7 @@ function setAutoRun(on) {
 }
 function autoNext() { clearTimeout(autoT); autoT = setTimeout(() => { if (!autoRun || state !== 'result') return; $('statsModal').style.display = 'none'; continueAfter(); autoT = setTimeout(() => { if (autoRun && state === 'prep' && (raidW || !hornMode)) startBattle(); }, 700); }, 1800); }
 function continueAfter() { // NEXT goes straight to the next level's prep; the lobby stays reachable from the title/level badge
- if (B) for (const m of B.meteors) scene.remove(m.mesh); $('modal').style.display = 'none'; state = 'prep'; B = null; E = genEnemy(S.level); texts.length = 0; refreshUI();
+ clearBattleFx(); $('modal').style.display = 'none'; state = 'prep'; B = null; E = genEnemy(S.level); texts.length = 0; refreshUI();
  if (raidW) { // stay in the War Horn: next wave straight away, or the horn screen when out of attacks; only LEAVE goes back
    const h = hornState(); if (h.left > 0 && h.wave <= HORN_N) startHornWave();
    else { raidW = 0; E = genEnemy(S.level); refreshUI(); window.openHorn(false); if (autoRun) setAutoRun(false); } }
@@ -1900,6 +2148,48 @@ function sandTex() { // warm sand with wind ripples, drawn once
     g.lineWidth = 2; for (let y = 6; y < h; y += 13) { g.strokeStyle = 'rgba(160,118,66,.28)'; g.beginPath(); for (let x = 0; x <= w; x += 8) g.lineTo(x, y + Math.sin(x / 26 + y * .7) * 3.5); g.stroke(); } });
   sandT.wrapS = sandT.wrapT = THREE.RepeatWrapping; sandT.userData = { keep: 1 }; return sandT;
 }
+// ---- the ground in relief, and an army that disturbs it ----
+// Relief: parallax occlusion on the flat ground. Height comes from the texture's brightness (stones stand up, the dark mortar and
+// cracks sink), so no extra geometry: the camera sees the stones from the side as it would real ones. Low quality skips the march.
+const RELIEF_STEPS = GFX === 'ultra' ? 14 : GFX === 'high' ? 8 : 0;
+function addRelief(mat, depthUv) {
+  if (!RELIEF_STEPS) return; const prev = mat.onBeforeCompile, N = RELIEF_STEPS;
+  mat.onBeforeCompile = (sh, r) => { if (prev) prev(sh, r); sh.uniforms.uRelief = { value: depthUv };
+    sh.vertexShader = 'varying vec3 vRelW;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vRelW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = 'varying vec3 vRelW;\nuniform float uRelief;\n' + sh.fragmentShader
+      .replace('#include <map_pars_fragment>', '#include <map_pars_fragment>\nfloat relH(vec2 uv) { return 1.0 - smoothstep(0.04, 0.5, dot(texture2D(map, uv).rgb, vec3(0.3, 0.59, 0.11))); }')
+      .replace('#include <map_fragment>', `
+  vec2 pUv = vMapUv; float relOcc = 0.0;
+  { vec3 V = normalize(cameraPosition - vRelW); vec2 d = vec2(V.x, -V.z) / max(V.y, 0.3) * uRelief / ${N}.0;
+    float cur = 0.0, h = relH(pUv), ph = h; vec2 pv = pUv;
+    for (int i = 0; i < ${N}; i++) { if (cur >= h) break; pv = pUv; ph = h; pUv -= d; cur += 1.0 / ${N}.0; h = relH(pUv); }
+    float a = h - cur, b = ph - cur + 1.0 / ${N}.0, w = a / (a - b + 1e-4); pUv = mix(pUv, pv, clamp(w, 0.0, 1.0)); relOcc = h; }
+  vec4 sampledDiffuseColor = texture2D(map, pUv); diffuseColor *= sampledDiffuseColor;
+  diffuseColor.rgb *= mix(1.06, 0.62, relOcc); // deep mortar and cracks sit in shade, stone tops catch the light`)
+      .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace(/vNormalMapUv/g, 'pUv'));
+  };
+  mat.customProgramCacheKey = () => 'relief' + N + (prev ? 'p' : '');
+}
+let GROUND_DUST = [0x5a6070, 0x7a8090, 0x434856];
+// pebbles and grit on the battlefield: squads marching through kick them aside, they skitter and settle
+const PEB_N = GFX === 'low' ? 120 : 320, pebGeo = new THREE.DodecahedronGeometry(0.22, 0), pebMat = new THREE.MeshStandardMaterial({ color: 0x6a7080, roughness: 0.9, flatShading: true });
+const pebbles = new THREE.InstancedMesh(pebGeo, pebMat, PEB_N); pebbles.castShadow = !LITE; pebbles.receiveShadow = true; pebbles.frustumCulled = false; scene.add(pebbles);
+const PEB = Array.from({ length: PEB_N }, () => ({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, rx: 0, ry: 0, s: 1, rest: true }));
+function pebbleColor(c) { pebMat.color.set(c).multiplyScalar(1.6); }
+function scatterPebbles() { const R = mulberry(991); PEB.forEach(p => Object.assign(p, { x: (R() - 0.5) * 30, y: 0.05, z: (R() - 0.5) * 60, vx: 0, vy: 0, vz: 0, rx: R() * 6, ry: R() * 6, s: 0.5 + R() * 1.1, rest: true })); placePebbles(); }
+function placePebbles() { PEB.forEach((p, i) => pebbles.setMatrixAt(i, _m.compose(_v.set(p.x, p.y, p.z), _q.setFromEuler(_e.set(p.rx, p.ry, 0)), _s.set(p.s, p.s * 0.6, p.s)))); pebbles.instanceMatrix.needsUpdate = true; }
+function updateGround(dt) { // battle only: kick, fly, bounce, settle; dust from marching feet
+  if (!B || state !== 'battle' || !dt) return; let moved = false;
+  for (const u of B.units) { if (u.dead) continue; const sp = Math.hypot(u.vx || 0, u.vy || 0); if (sp < 12) continue;
+    const X = toX(u.x), Z = toZ(u.y), r = (u.r || 12) / 20 + 0.5, big = u.t === 'boss' || u.t === 'golem' || u.t === 'cavalry';
+    if (Math.random() < dt * (big ? 9 : 3.5) && pData.length < PMAX - 120) for (let i = 0; i < (big ? 4 : 2); i++) { const a = Math.random() * 6.283, rr = Math.random() * r; // dust kicked up at the feet
+      pData.push({ x: X + Math.cos(a) * rr, y: 0.1, z: Z + Math.sin(a) * rr, vx: (Math.random() - .5) * 1.2 - (u.vx || 0) / 60, vy: 0.6 + Math.random() * 0.8, vz: (Math.random() - .5) * 1.2 - (u.vy || 0) / 60, g: 1.5, life: 0.7 + Math.random() * 0.5, c: new THREE.Color(GROUND_DUST[i % 3]) }); }
+    for (const p of PEB) { const dx = p.x - X, dz = p.z - Z, d = Math.hypot(dx, dz); if (d > r || p.y > 0.4) continue; const k = (1 - d / r) * (big ? 1.8 : 1) * Math.min(1, sp / 60);
+      p.vx += (dx / (d || 1) * 3 + (u.vx || 0) / 25) * k; p.vz += (dz / (d || 1) * 3 + (u.vy || 0) / 25) * k; p.vy += (1.2 + Math.random() * 2) * k; p.rest = false; } }
+  for (const p of PEB) { if (p.rest) continue; moved = true; p.vy -= 18 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.rx += p.vx * dt * 3; p.ry += p.vz * dt * 3;
+    if (p.y < 0.05) { p.y = 0.05; p.vy = Math.abs(p.vy) > 1 ? -p.vy * 0.35 : 0; p.vx *= 0.7; p.vz *= 0.7; if (Math.abs(p.vx) + Math.abs(p.vz) + Math.abs(p.vy) < 0.15) p.rest = true; } }
+  if (moved) placePebbles();
+}
 function buildEnv(mi) {
   if (env) { scene.remove(env); env.traverse(o => { if (o.userData.keep) return; if (o.geometry) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach(mt => { if (mt.map && !o.userData.keepMap) mt.map.dispose(); mt.dispose(); }); }); }
   torchLights = []; flames = []; pulses = [];
@@ -1921,14 +2211,17 @@ function buildEnv(mi) {
   // outer ground
   let gTex; if (desert) { gTex = DESERT_TEX.desert_ground || sandTex(); gTex.repeat.set(26, 26); } else if (ruins) { gTex = RUINS_TEX.ruins_ground; gTex.repeat.set(30, 30); } else if (day) { gTex = groundTex.clone(); gTex.needsUpdate = true; gTex.repeat.set(14, 14); } else { gTex = stoneTexture(m, 512, 512, mi + 11, 0.45); gTex.wrapS = gTex.wrapT = THREE.RepeatWrapping; gTex.repeat.set(10, 10); }
   const gMat = new THREE.MeshStandardMaterial({ map: gTex, roughness: 1 });
+  GROUND_DUST = desert ? [0xc8a878, 0xb08a5a, 0xe0c898] : ruins ? [0x5a6070, 0x7a8090, 0x434856] : day ? [0x8a7a5a, 0x6a5a40, 0xa89878] : [0x5a5048, 0x7a6e60, 0x3a342e]; pebbleColor(GROUND_DUST[0]);
   if (desert && DESERT_TEX.desert_ground_n) { const nt = DESERT_TEX.desert_ground_n; nt.repeat.set(26, 26); gMat.normalMap = nt; gMat.normalScale.set(1.4, 1.4); gMat.roughness = 0.95; gMat.color.setRGB(0.81, 0.83, 0.94); } // tuned so the tiled sand matches the painted map's edges
-  if (ruins) { const nt = RUINS_TEX.ruins_ground_n; if (nt) { nt.repeat.set(30, 30); gMat.normalMap = nt; gMat.normalScale.set(1.2, 1.2); } gMat.roughness = 0.88; gTex.userData = { keep: 1 }; }
+  if (ruins) { const nt = RUINS_TEX.ruins_ground_n; if (nt) { nt.repeat.set(30, 30); gMat.normalMap = nt; gMat.normalScale.set(1.2, 1.2); } gMat.roughness = 0.88; gMat.color.setScalar(1.4); gTex.userData = { keep: 1 }; } // a bit brighter: the ruins floor read too dark
   if (!day && !desert) gMat.onBeforeCompile = sh => { // night maps: the open ground fades into darkness past the ruins (out there no prop casts a shadow and no lamp burns, so it read as a bright, flat sheet)
     sh.vertexShader = 'varying vec2 vGw;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vGw = (modelMatrix * vec4(transformed, 1.0)).xz;');
     sh.fragmentShader = 'varying vec2 vGw;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb *= mix(1.0, 0.3, smoothstep(30.0, 58.0, length(vec2(vGw.x * 1.1, (vGw.y + 2.0) * 0.85))));');
   };
+  if (ruins) addRelief(gMat, 0.14 / (260 / 30)); else if (desert) addRelief(gMat, 0.07 / (260 / 26)); else if (!day) addRelief(gMat, 0.12 / (260 / 10));
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(260, 260), gMat);
   ground.rotation.x = -Math.PI / 2; ground.position.y = day || ruins || desert ? -0.06 : -0.62; ground.receiveShadow = true; if (ruins || desert) ground.userData.keepMap = 1; env.add(ground);
+  FOOT_Y = ground.position.y > -0.2 ? ground.position.y + 0.012 : 0; // feet stand on this map's ground, not 6 cm above it
   if (ruins) buildRuins(env, R);
   if (desert) buildDesert(env, R);
   const field = day && PROPS && groundTex.image && groundTex.image.complete;
@@ -2219,6 +2512,9 @@ PARTS.h_warden = [P(G.leg, COL.dark, [-0.09, 0.36, 0], 0, { anim: 'legL' }), P(G
 PARTS.h_ember = [robe(0x4a1218), P(new THREE.CylinderGeometry(0.35, 0.35, 0.04, 9), 0xff7a2a, [0, 0.03, 0], 0, { glow: 1 }), P(G.head, 0xe0c0a8, [0, 0.86, 0]),
   P(new THREE.ConeGeometry(0.23, 0.46, 8), 0x2a0a0e, [0, 1.02, -0.03]), P(G.eye, 0xffa040, [-0.05, 0.87, 0.12], 0, { glow: 1 }), P(G.eye, 0xffa040, [0.05, 0.87, 0.12], 0, { glow: 1 }),
   heroCape(0x2a0a0e), P(new THREE.SphereGeometry(0.13, 10, 8), 0xff7a2a, [0.3, 0.7, 0.2], 0, { anim: 'weapon', glow: 1 }), P(new THREE.SphereGeometry(0.07, 8, 6), 0xffe0a0, [0.3, 0.7, 0.2], 0, { anim: 'weapon', glow: 1 })];
+PARTS.h_tide = [robe(0x0e3a4a), P(new THREE.CylinderGeometry(0.35, 0.35, 0.04, 9), 0x4fd8ff, [0, 0.03, 0], 0, { glow: 1 }), P(G.head, 0x9fd8e0, [0, 0.86, 0]),
+  P(new THREE.ConeGeometry(0.23, 0.46, 8), 0x0a2230, [0, 1.02, -0.03]), P(G.eye, 0x9ff0ff, [-0.05, 0.87, 0.12], 0, { glow: 1 }), P(G.eye, 0x9ff0ff, [0.05, 0.87, 0.12], 0, { glow: 1 }),
+  heroCape(0x0a2230), P(new THREE.SphereGeometry(0.13, 10, 8), 0x4fd8ff, [0.3, 0.7, 0.2], 0, { anim: 'weapon', glow: 1 }), P(new THREE.SphereGeometry(0.07, 8, 6), 0xdff8ff, [0.3, 0.7, 0.2], 0, { anim: 'weapon', glow: 1 })];
 // Stone Golem (epic) — one big construct: stone legs, boulder torso, slab arms with fists, glowing eyes and a team-coloured rune
 const ROCK = 0x7d776c, ROCK_D = 0x5a554d;
 const gLeg = new THREE.BoxGeometry(0.2, 0.36, 0.22); gLeg.translate(0, -0.18, 0);
@@ -2231,7 +2527,7 @@ PARTS.golem = [P(gLeg, ROCK_D, [-0.14, 0.38, 0], 0, { anim: 'legL' }), P(gLeg, R
   P(gArm, ROCK_D, [-0.4, 0.8, 0.04], [0.15, 0, 0.12], { anim: 'weapon' }), P(gArm, ROCK_D, [0.4, 0.8, 0.04], [0.15, 0, -0.12], { anim: 'weapon' }),
   P(new THREE.DodecahedronGeometry(0.13, 0), ROCK, [-0.44, 0.36, 0.1], 0, { anim: 'weapon' }), P(new THREE.DodecahedronGeometry(0.13, 0), ROCK, [0.44, 0.36, 0.1], 0, { anim: 'weapon' }),
   P(new THREE.BoxGeometry(0.2, 0.05, 0.16), 0x4f7a3a, [-0.12, 0.97, -0.08], [0.2, 0.3, 0.1]), P(new THREE.BoxGeometry(0.16, 0.05, 0.14), 0x4f7a3a, [0.3, 0.95, -0.05], [0.1, -0.4, -0.3])];
-for (const k of ['storm', 'dawn', 'warden', 'ember']) { SQ['h_' + k] = 1; TSCALE['h_' + k] = 3.3; }
+for (const k of ['storm', 'dawn', 'warden', 'tide', 'ember']) { SQ['h_' + k] = 1; TSCALE['h_' + k] = 3.3; }
 const hLeg = new THREE.BoxGeometry(0.08, 0.5, 0.09); hLeg.translate(0, -0.25, 0);
 const HORSE = 0x4a3020;
 PARTS_EXTRA = () => ({
@@ -2246,9 +2542,10 @@ PARTS_EXTRA = () => ({
   frost: [P(new THREE.CylinderGeometry(0.17, 0.32, 0.74, 9), 0xd6e6f2, [0, 0.37, 0]), P(G.body, 'team', [0, 0.62, 0]), P(G.head, COL.skin, [0, 0.88, 0]), P(G.hood, 0x6fa8d8, [0, 1.0, -0.02]),
     P(new THREE.CylinderGeometry(0.022, 0.03, 1.4, 5), 0xa8c8e0, [0.24, 0.7, 0.08], 0, { anim: 'weapon' }), P(new THREE.OctahedronGeometry(0.09), 0x9fe8ff, [0.24, 1.44, 0.08], 0, { anim: 'weapon', glow: 1 })]
 });
-const CAP = { pike: 900, archer: 900, bomber: 600, guard: 400, golem: 100, boss: 4, cavalry: 400, medic: 400, xbow: 600, frost: 400, h_storm: 2, h_dawn: 2, h_warden: 2, h_ember: 2 };
+const CAP = { pike: 900, archer: 900, bomber: 600, guard: 400, golem: 100, boss: 4, cavalry: 400, medic: 400, xbow: 600, frost: 400, h_storm: 2, h_dawn: 2, h_warden: 2, h_tide: 2, h_ember: 2 };
 Object.assign(PARTS, PARTS_EXTRA());
 const inst = {};
+const _q2 = new THREE.Quaternion(), _xAx = new THREE.Vector3(1, 0, 0), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3();
 const _m = new THREE.Matrix4(), _m2 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _s = new THREE.Vector3(), _e = new THREE.Euler(), _c = new THREE.Color(), _p = new THREE.Vector3(), _np = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0), _fw = new THREE.Vector3(0, 0, 1);
 function partMaterial(pt) {
   if (pt.glow) return new THREE.MeshBasicMaterial({ color: pt.color });
@@ -2282,18 +2579,19 @@ function pushSquad(t, l, team, X, Z, yaw, o) {
   for (let i = 0; i < alive; i++) {
     const [fx, fz] = form[i], jx = Math.sin(i * 12.9) * 0.08, jz = Math.cos(i * 7.3) * 0.08;
     const lx = (fx * (t === 'guard' ? 1.1 : 1) + jx) * FSP, lz = (fz + jz) * FSP;
-    soldiers.push({ t, l, team, X: X + lx * cy + lz * sy, Z: Z - lx * sy + lz * cy, yaw: yaw + Math.sin(i * 3.1) * 0.12, walk: (o.walk || 0) + i * 0.9, lunge: o.lunge || 0, hit: o.hit || 0, sc, Y: o.Y || 0, mv: o.walk ? 1 : 0 });
+    soldiers.push({ t, l, team, X: X + lx * cy + lz * sy, Z: Z - lx * sy + lz * cy, yaw: yaw + Math.sin(i * 3.1) * 0.12, walk: (o.walk || 0) + i * 0.9, lunge: o.lunge || 0, hit: o.hit || 0, sc, Y: o.Y || 0, mv: o.walk ? 1 : 0, hu: o.hu || null });
   }
 }
 // ---------- painted unit sprites (assets/units/<type>_<blue|red>.png); fall back to the 3D models when missing ----------
-const SPR_SIZE = { pike: 2.5, archer: 2.5, bomber: 2.5, guard: 2.7, golem: 5.2, cavalry: 3.6, medic: 2.5, xbow: 2.5, frost: 2.6, boss: 7.8, h_storm: 5, h_dawn: 5, h_warden: 5, h_ember: 5 };
+const SPR_SIZE = { pike: 2.5, archer: 2.5, bomber: 2.5, guard: 2.7, golem: 5.2, cavalry: 3.6, medic: 2.5, xbow: 2.5, frost: 2.6, boss: 7.8, h_storm: 5, h_dawn: 5, h_warden: 5, h_tide: 5, h_ember: 5 };
 const SPR = {}, sprLoader = new THREE.TextureLoader();
 const sprGeo = new THREE.PlaneGeometry(1, 1); sprGeo.translate(0, 0.5, 0); sprGeo.rotateX(-THREE.MathUtils.degToRad(60)); // faces the fixed 60deg camera
 // contact shadow under every unit and hero on every map, so feet sit on the ground (the cast shadow alone is faint under a high sun / moon)
 const blobTex = canvasTex(64, 64, (g) => { const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(0,0,0,1)'); r.addColorStop(0.45, 'rgba(0,0,0,.8)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); });
-const blobs = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: blobTex, color: 0x000000, transparent: true, opacity: 0.5, depthWrite: false }), 2400);
+let FOOT_Y = 0; // height of the ground the units stand on (set per map)
+const blobs = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: blobTex, color: 0x000000, transparent: true, opacity: 0.7, depthWrite: false }), 2400);
 blobs.count = 0; blobs.frustumCulled = false; blobs.renderOrder = 2; scene.add(blobs);
-const ANIM_TYPES = ['pike', 'archer', 'bomber', 'guard', 'golem', 'xbow', 'cavalry', 'medic', 'frost', 'h_dawn', 'h_storm', 'h_ember', 'boss']; // these use 3D models; their old painted sprites are not loaded
+const ANIM_TYPES = ['pike', 'archer', 'bomber', 'guard', 'golem', 'xbow', 'cavalry', 'medic', 'frost', 'h_dawn', 'h_storm', 'h_tide', 'h_ember', 'h_warden', 'boss']; // these use 3D models; their old painted sprites are not loaded
 const ANIM_WAIT = new Set(ANIM_TYPES); // types whose model is still loading: drawn as nothing rather than a placeholder
 for (const t in SPR_SIZE) for (const team of [0, 1]) {
   const hero = t.startsWith('h_'); if ((t === 'boss' && !team) || (hero && team) || ANIM_TYPES.includes(t)) continue;
@@ -2304,6 +2602,21 @@ for (const t in SPR_SIZE) for (const team of [0, 1]) {
     im.count = 0; im.frustumCulled = false; im.setColorAt(0, _c.set(0xffffff)); scene.add(im); SPR[key] = im;
   }, undefined, () => {});
 }
+const HEAVY = t => t === 'golem' || t === 'boss';
+// heroes with a real baked attack (Blender, Quaternius UAL clip, 12 poses): played straight through at this length, the shot leaves the hand at 'release'
+const HERO_CLIP = { h_storm: { dur: 0.8, release: 0.32 }, // Sword_Attack: wind-up, low sweeping strike, recovery
+  h_ember: { dur: 0.8, release: 0.27 }, h_tide: { dur: 0.9, release: 0.71, rand: 1, segs: [[0, 10, 0.5], [0, 10, 0.5], [0, 10, 0.5]] } /* Spell_Simple_Enter cast, then Sword_Regular_C as an overhead water slam */, h_dawn: { dur: 0.8, release: 0.32 } /* Sword_Attack, the same strike as Stormcaller */, h_warden: { dur: 0.8, release: 0.12, segs: [[0, 7, 0.5], [8, 15, 0.5], [16, 31, 0.3]] } /* each sword blow is its own run of poses that starts and ends on the idle pose, so he never snaps out of mid-combo */ /* he alternates Shield_Dash (attack: the shield is furthest out 12% in) with the next blow of Sword_Regular_Combo (attack2: three blows, poses [from, to, where the blade lands]) */ };
+// the next blow is picked one blow ahead (u.na), so the wind-up timing below already knows it; Tide picks hers at random
+const willAlt = u => { const HC = HERO_CLIP[u.t]; if (u.na == null) u.na = HC && HC.rand ? Math.random() < 0.5 : !u.alt; return u.na; };
+const nextBlow = u => { u.alt = willAlt(u); u.na = null; if (u.alt) u.seg = ((u.seg == null ? -1 : u.seg) + 1) % 3; }; // shield, sword blow 1, shield, sword blow 2, ... // Punch_Cross (standing pose added at both ends): guard up, drive the rear hand out, back
+// how far each model's walk cycle carries it, in model units (measured from the baked clips: how fast a planted foot slides back, times the frames)
+// the old rule assumed 1.0 for every model: the Warlord's legs cycled 44% faster than he moved, so he skated
+const STRIDE = { boss: 1.44, golem: 1.29, h_storm: 1.44, h_dawn: 1.24, h_ember: 1.26, h_tide: 1.26, h_warden: 1.24 }; // the Warden walks Walk_Loop like Dawn
+// the heroes' baked attack clip is one stiff pose, both arms held out: instead the throwing arm alone is layered over
+// whatever the body is doing (idle or walking), and its weight follows a throw: draw back, snap forward past the pose, settle, lower
+const ATK_W = t => t <= 0 || t >= 1 ? 0 : t < 0.3 ? -0.22 * Math.sin(t / 0.3 * Math.PI / 2) ** 2 : t < 0.42 ? -0.22 + 1.34 * ((t - 0.3) / 0.12) ** 1.5
+  : t < 0.55 ? 1.12 - 0.12 * (t - 0.42) / 0.13 : (x => 1 - x * x * (3 - 2 * x))((t - 0.55) / 0.45);
+const SLAM_T = 0.4 / 2.2; // a heavy clip reaches contact this long after it starts
 const SWING_HIT = 0.6; // the attack clip runs while lunge falls 1 -> 0; the weapon lands about 40% into it
 function swingContact(u, s, tg) { // one soldier's blow connects: spark between him and the target, and the matching sound
   const gx = s.x * 20 + 270, gy = s.z * 20 + 600, k = 0.65, x = gx + (tg.x - gx) * k, y = gy + (tg.y - gy) * k, big = isBig(tg);
@@ -2319,7 +2632,9 @@ function pushSquadDyn(u, dt) {
   const tg = u.target, near = u.lunge > 0 || (tg && !tg.dead && Math.hypot(tg.x - u.x, tg.y - u.y) < u.range + tg.r + u.r + 10);
   u.fT = near ? 0.9 : Math.max(0, (u.fT || 0) - dt); // stays 'in the fight' a moment after a foe falls: no flicker between ranks and melee
   const fighting = u.fT > 0, spread = 1 + (u.fSp = (u.fSp || 0) + ((fighting ? 0.15 : 0) - (u.fSp || 0)) * Math.min(1, dt * 2)); // ranks loosen a little, smoothly
-  if (u.lunge > 0.9 && !u._lg) { u._lg = 1; for (const s of u.sol) if (!s.dead) s.lgD = Math.random() * (MELEE(u.t) ? 0.35 : 0.06); /* archers loose together with the arrow and its sound */ } if (u.lunge < 0.5) u._lg = 0;
+  const HC = HERO_CLIP[u.t], rel = HC ? (HC.segs && willAlt(u) ? HC.segs[((u.seg == null ? -1 : u.seg) + 1) % 3][2] : HC.release) * HC.dur : 0.17; // the next blow's release: with two attacks, the one that comes next
+  if (u.isHero && u.range >= 60 && near && u.timer > 0 && u.timer < rel && !u._pre && !(u.lunge > 0)) { u._pre = 1; if (HC && HC.segs) nextBlow(u); for (const s of u.sol) if (!s.dead) s.lgD = 0; } // anticipation: the wind-up starts before the shot, so it leaves his hand at the clip's release
+  if (u.lunge > 0.9 && !u._lg) { u._lg = 1; if (u._pre) u._pre = 0; else { if (HC && HC.segs) nextBlow(u); for (const s of u.sol) if (!s.dead) s.lgD = n === 1 ? 0 : Math.random() * (MELEE(u.t) ? 0.35 : 0.06); /* archers loose together with the arrow and its sound */ } } if (u.lunge < 0.5) u._lg = 0;
   let any = false;
   u.sol.forEach((s, i) => {
     if (i >= alive && !s.dead) s.dead = 0.0001;
@@ -2346,22 +2661,26 @@ function pushSquadDyn(u, dt) {
     s.x += (tx - s.x) * a; s.z += (tz - s.z) * a;
     const mvd = Math.hypot(s.x - ox, s.z - oz); s.spd = (s.spd || 0) + (mvd / Math.max(dt, 1e-4) - (s.spd || 0)) * Math.min(1, dt * 8);
     s.mv = s.spd > (s.mv ? 0.3 : 0.55) ? 1 : 0; // a little hysteresis: no flicker between idle and walk
-    s.ph += mvd * 4.2 / (ANIM_SIZE[t] || 1); // bigger bodies take longer strides
+    s.ph += STRIDE[t] ? mvd * 6.283 / (STRIDE[t] * sc / TSCALE[t] * 1.5 * (ANIM_SIZE[t] || 1)) : mvd * 4.2 / (ANIM_SIZE[t] || 1); // one walk cycle per stride the model really takes: planted feet stay planted
     // face: the way the squad marches, else the foe he fights, else the squad's heading; turning speed is capped
     let sw = u.yaw;
     if (u.marching) sw = Math.atan2(u.vx, u.vy); else if (fighting && tg && !tg.dead) sw = Math.atan2(toX(tg.x) - s.x, toZ(tg.y) - s.z);
     let dy2 = sw - s.yaw; while (dy2 > Math.PI) dy2 -= 2 * Math.PI; while (dy2 < -Math.PI) dy2 += 2 * Math.PI; const sTurn = solo ? turnRate(u) * 1.2 : 4; s.yaw += Math.max(-dt * sTurn, Math.min(dt * sTurn, dy2 * Math.min(1, dt * 6)));
     if (s.lgD >= 0) { s.lgD -= dt; if (s.lgD < 0) s.lg = 1; }
-    s.lg = Math.max(0, s.lg - dt * 4);
+    s.lg = Math.max(0, s.lg - dt * (HEAVY(t) ? 2.2 : HERO_CLIP[t] ? 1 / HERO_CLIP[t].dur : u.isHero && u.range >= 60 ? 2.4 : 4)); // timing: a golem or Warlord takes almost twice as long over a blow
     if ((s.plg || 0) > SWING_HIT && s.lg <= SWING_HIT && tg && !tg.dead && MELEE(t) && !TYPES[t].splash) swingContact(u, s, tg);
+    if ((s.plg || 0) > SWING_HIT && s.lg <= SWING_HIT && HEAVY(t)) s.sq = 1; s.sq = Math.max(0, (s.sq || 0) - dt * 5);
     s.plg = s.lg;
-    soldiers.push({ t, l: u.l, team: u.team, X: s.x, Z: s.z, yaw: s.yaw, walk: s.ph, lunge: s.lg, hit: u.hit, sc, Y: 0, mv: s.mv });
+    if (u.isHero) { u.fx = s.x; u.fz = s.z; u.fyaw = s.yaw; }
+    const cast = u.castT != null && B ? Math.max(0, 1 - (B.time - u.castT) / 0.32) : 0;
+    soldiers.push({ hu: u.isHero ? u : null, alt: !!u.alt, seg: u.seg | 0, ap: u.isHero && u.range >= 60 && !HERO_CLIP[t] && s.lg > 0 ? 1 - s.lg : -1, atk: u.isHero && !HERO_CLIP[t] && s.lg > 0 ? ATK_W(1 - s.lg) : 0, sq: s.sq, cast, t, l: u.l, team: u.team, X: s.x, Z: s.z, yaw: s.yaw, walk: s.ph, lunge: s.lg, hit: u.hit, sc, Y: 0, mv: s.mv, wet: Math.min(1, (u.wetT || 0) / 0.6) });
   });
   if (!any) u.solDone = true;
 }
 // ---------- rigged 3D soldiers baked in Blender (assets/models/<type>.json): per-frame instanced meshes per team ----------
-const ANIM_SIZE = { golem: 1.9, cavalry: 1.15, medic: 1.3, frost: 1.3, h_dawn: 1.8, h_storm: 1.8, h_ember: 1.8, boss: 4.2 };
+const ANIM_SIZE = { golem: 1.9, cavalry: 1.15, medic: 1.3, frost: 1.3, h_dawn: 1.8, h_storm: 1.8, h_tide: 1.8, h_ember: 1.8, h_warden: 1.8, boss: 4.2 };
 const ANIM_LIFT = { boss: 1.45 }; // dark textures read better a bit brighter // rigged meshes are normalised to soldier height; big units scale up
+const ANIM_HAND = {}, ANIM_MASK = {}, ANIM_ARM = {}, ANIM_HANDL = {}, ANIM_ARML = {}; // t -> index of a hand vertex in the expanded frames
 const ANIM = {}; // t -> { idle:[[blueIM, redIM]...], walk, attack, death, n }
 const ANIM_TEAM = [new THREE.Color(0x2f6ae0), new THREE.Color(0xd0352c)];
 const PAINT_UNITS = /paint/.test(location.hash); // projection test: off until the art lines up with the models
@@ -2439,12 +2758,28 @@ function loadAnim(t) {
       return [0, 1].map(k2 => {
         const g = new THREE.BufferGeometry(); g.setAttribute('position', pa);
         if (uva) { g.setAttribute('uv', uva); g.setAttribute('normal', na); } else { g.setAttribute('color', cols[k2]); g.computeVertexNormals(); }
-        const im = new THREE.InstancedMesh(g, mats[k2], CAP[t] || 100); im.count = 0; im.frustumCulled = false; im.castShadow = false;
+        const im = new THREE.InstancedMesh(g, mats[k2], CAP[t] || 100); im.count = 0; im.frustumCulled = false; im.castShadow = (t.startsWith('h_') || t === 'boss') && !LITE; // heroes and the Warlord cast a real shadow (few of them, cheap); soldiers keep the blob
         im.setColorAt(0, _c.set(0xffffff)); scene.add(im);
         const sh = new THREE.InstancedMesh(g, unitShadowMat, CAP[t] || 100); sh.instanceMatrix = im.instanceMatrix; sh.count = 0; sh.frustumCulled = false; sh.renderOrder = 0.5; scene.add(sh); unitShadows.push([sh, im]); // fixed order 0.5: always under the grid squares (the same order made them swap and flicker)
         return im;
       });
     })()); } }
+    for (const k in A) if (k !== 'n') A[k].forEach((pr, i) => { const L = A[k], nx = L[k === 'idle' || k === 'walk' ? (i + 1) % L.length : Math.min(i + 1, L.length - 1)]; // loops wrap, one-shots hold the last pose
+      pr.forEach((im, k2) => { const g = im.geometry, g2 = nx[k2].geometry; g.userData.minY = lowY(g); g.userData.minY2 = lowY(g2); g.setAttribute('position2', g2.attributes.position); g.setAttribute('normal2', g2.attributes.normal); // shared buffers: no extra memory
+        g.setAttribute('aBlend', new THREE.InstancedBufferAttribute(new Float32Array(im.instanceMatrix.count), 1)); }); });
+    const layer = t.startsWith('h_') && !HERO_CLIP[t]; A.n.layer = layer; // a hero with a real attack clip plays it whole // kept inside A.n: every other key of A is a list of frames
+    if (layer) { // which vertices belong to the throwing arm: the ones the attack pose moves, on the right side of the body
+      const g0 = A.idle[0][0].geometry, gA = A.attack[2][0].geometry, pI = g0.attributes.position, pA = gA.attributes.position, m = new Float32Array(pI.count), sm = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+      for (let i = 0; i < pI.count; i++) m[i] = sm(0.04, 0.14, Math.hypot(pA.getX(i) - pI.getX(i), pA.getY(i) - pI.getY(i), pA.getZ(i) - pI.getZ(i))) * sm(0.02, 0.14, pI.getX(i)); // +x: the arm the baked attack throws with
+      const ma = new THREE.BufferAttribute(m, 1); ANIM_MASK[t] = m;
+      for (const k in A) if (k !== 'n') for (const pr of A[k]) pr.forEach((im, k2) => { const g = im.geometry, ga = A.attack[2][k2].geometry; g.setAttribute('posAtk', ga.attributes.position); g.setAttribute('nrmAtk', ga.attributes.normal); g.setAttribute('aMask', ma);
+        g.setAttribute('aAtk', new THREE.InstancedBufferAttribute(new Float32Array(im.instanceMatrix.count), 1)); }); }
+    mats.forEach(m => blendFrames(m, layer));
+    if (HAND_V[t] != null) { // the hand: every vertex within 0.07 of the chosen one in the first idle pose; their average is the middle of the fist
+      const pa = A.idle[0][0].geometry.attributes.position, hand = vid => { const i0 = ix ? ix.indexOf(vid) : vid, c = new THREE.Vector3().fromBufferAttribute(pa, i0), seen = new Set(), L = [], F = [];
+        for (let i = 0; i < pa.count; i++) { _v.fromBufferAttribute(pa, i); const key = _v.x.toFixed(3) + _v.y.toFixed(3) + _v.z.toFixed(3), d = _v.distanceTo(c); if (d < 0.07 && !seen.has(key)) { seen.add(key); L.push(i); } if (d > 0.14 && d < 0.24 && _v.y > c.y + 0.08) F.push(i); }
+        return [L, F]; }; // F: the forearm, just above the wrist
+      [ANIM_HAND[t], ANIM_ARM[t]] = hand(HAND_V[t]); if (HAND_VL[t] != null) [ANIM_HANDL[t], ANIM_ARML[t]] = hand(HAND_VL[t]); } // the forearm, just above the wrist // kept out of ANIM[t]: every key there is a list of frames
     ANIM[t] = A;
   }).catch(() => {}).finally(() => ANIM_WAIT.delete(t));
 }
@@ -2457,12 +2792,31 @@ const firstTypes = () => { const ts = new Set(['pike', 'guard']); // pike and gu
 const animReady = (() => { const ps = firstTypes().map(needAnim).filter(Boolean); let n = 0; const tick = () => { n++; if (window.LOAD) LOAD.set(0.2 + 0.8 * n / Math.max(1, ps.length)); };
   if (window.LOAD) LOAD.set(0.2); return Promise.all(ps.map(p => p.then(tick, tick))); })(); // the loading bar follows each model as it arrives
 animReady.then(() => { bootDone = true; const rest = ANIM_TYPES.filter(t => !animReq.has(t)); const next = () => { const t = rest.shift(); if (!t) return; const p = needAnim(t); (p || Promise.resolve()).then(() => setTimeout(next, 300)); }; setTimeout(next, 1500); });
+// the baked clips have only 4-8 poses: the vertex shader blends each pose into the next (aBlend), so motion flows instead of stepping
+let _af = 0; // blend toward the next pose for the frame animFrame just picked
+// attack timing (anticipation, contact, follow-through): a slow wind-up that speeds into the blow, the fastest moment at contact
+// (40% in, where SWING_HIT lands), then an easing settle; the frame at contact is the same as before, so hits stay in sync
+const ATK_EASE = t => t < 0.4 ? 0.4 * Math.pow(t / 0.4, 2.2) : 0.4 + 0.6 * (1 - Math.pow(1 - (t - 0.4) / 0.6, 2.5));
+function clipAt(L, p, loop) { const n = L.length; p = loop ? ((p % n) + n) % n : Math.max(0, Math.min(n - 1, p)); const i = Math.floor(p); _af = loop || i < n - 1 ? p - i : 0; return L[Math.min(i, n - 1)]; }
 function animFrame(A, s) {
-  if (s.fall) { const L = A.death; return L[Math.min(L.length - 1, Math.floor(s.fall * L.length))]; }
-  if (s.lunge > 0) { const L = A.attack; return L[Math.min(L.length - 1, Math.floor((1 - s.lunge) * L.length))]; }
-  if (s.mv) { const L = A.walk, f = Math.floor(s.walk / (Math.PI * 2) * L.length); return L[((f % L.length) + L.length) % L.length]; }
-  const L = A.idle; return L[Math.floor(now() * 3 + s.walk * 7) % L.length];
+  if (s.fall) return clipAt(A.death, Math.pow(s.fall, 1.6) * (A.death.length - 1)); // falls slowly at first, then drops: gravity
+  if (s.lunge > 0 && !A.n.layer) { const sg = s.alt && A.attack2 && HERO_CLIP[s.t] && HERO_CLIP[s.t].segs; if (sg) { const [a, b] = sg[s.seg]; return clipAt(A.attack2, a + (1 - s.lunge) * (b - a)); } const L = A.attack; return clipAt(L, (HERO_CLIP[s.t] ? 1 - s.lunge : ATK_EASE(1 - s.lunge)) * (L.length - 1)); } // a real clip carries its own timing; a hero with two attacks alternates them
+  if (s.mv) return clipAt(A.walk, s.walk / (Math.PI * 2) * A.walk.length, 1);
+  return clipAt(A.idle, now() * 3 + s.walk * 7, 1);
 }
+function lowY(g) { const p = g.attributes.position.array; let m = 1e9; for (let i = 1; i < p.length; i += 3) if (p[i] < m) m = p[i]; return m; } // lowest point of a pose (model units)
+const keyAt = (t, K) => { if (t <= K[0][0]) return K[0][1]; for (let i = 1; i < K.length; i++) if (t <= K[i][0]) { const [a, va] = K[i - 1], [b, vb] = K[i], x = (t - a) / (b - a); return va + (vb - va) * x * x * (3 - 2 * x); } return K[K.length - 1][1]; }; // eased keyframes: every move starts and ends soft
+// the hero's whole body throws, not just the arm: wind up (turn the throwing shoulder back, sit and lean back, weight on the back foot),
+// then uncoil (shoulder whips through, lean in, step forward, rise) and settle; t is the attack clip's progress (release at 0.4)
+const THR_TW = [[0, 0], [0.3, 0.38], [0.45, -0.28], [0.65, -0.18], [1, 0]], THR_LEAN = [[0, 0], [0.3, -0.07], [0.45, 0.2], [0.65, 0.12], [1, 0]],
+  THR_STEP = [[0, 0], [0.3, -0.12], [0.5, 0.3], [1, 0]], THR_SIT = [[0, 1], [0.3, 0.95], [0.43, 1.04], [0.6, 0.99], [1, 1]];
+function blendFrames(mat, layer) { const prev = mat.onBeforeCompile, pk = String(prev);
+  mat.customProgramCacheKey = () => 'blend' + (layer ? 'L' : '') + pk; // three.js keys programs by this hook's source: without it every model shared the first one compiled (no arm layer, archer hair lost)
+  mat.onBeforeCompile = (sh, r) => { if (prev) prev.call(mat, sh, r);
+  const L = layer; // + the throwing arm, weighted per vertex (aMask) and per hero (aAtk)
+  sh.vertexShader = 'attribute vec3 position2;\nattribute vec3 normal2;\nattribute float aBlend;\n' + (L ? 'attribute vec3 posAtk;\nattribute vec3 nrmAtk;\nattribute float aMask;\nattribute float aAtk;\n' : '') + sh.vertexShader
+    .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n  objectNormal = normalize(mix(normal, normal2, aBlend));' + (L ? '\n  objectNormal = normalize(mix(objectNormal, nrmAtk, clamp(aAtk, 0.0, 1.0) * aMask));' : ''))
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\n  transformed = mix(position, position2, aBlend);' + (L ? '\n  transformed = mix(transformed, posAtk, aAtk * aMask);' : '')); }; }
 function flushSoldiers() {
   const scnt = {}; let bn = 0;
   const cnt = {}; for (const t in inst) cnt[t] = 0;
@@ -2472,11 +2826,27 @@ function flushSoldiers() {
     if (ANIM_WAIT.has(s.t)) { needAnim(s.t); continue; }
     const A = ANIM[s.t];
     if (A) {
-      const im = animFrame(A, s)[s.team], k = im.count; if (k >= im.instanceMatrix.count) continue;
+      const im = animFrame(A, s)[s.team], k = im.count, fr = _af; if (k >= im.instanceMatrix.count) continue;
+      const ab = im.geometry.attributes.aBlend; ab.setX(k, fr); ab.needsUpdate = true;
+      const aa = im.geometry.attributes.aAtk; if (aa) { aa.setX(k, s.atk || 0); aa.needsUpdate = true; }
       const size = s.sc / TSCALE[s.t] * 1.5 * (ANIM_SIZE[s.t] || 1); // 1.15, then 1.3, still read too small on a phone
-      _q.setFromAxisAngle(_up, s.yaw); _v.set(s.X, s.Y, s.Z); _s.setScalar(size);
+      const ap = s.ap >= 0 ? s.ap : -1;
+      _q.setFromAxisAngle(_up, s.yaw + (ap >= 0 ? keyAt(ap, THR_TW) : 0)); if (ap >= 0) _q.multiply(_q2.setFromAxisAngle(_xAx, keyAt(ap, THR_LEAN))); else if (s.cast) _q.multiply(_q2.setFromAxisAngle(_xAx, Math.sin((1 - s.cast) * Math.PI) * 0.16)); // casting: a quick lean into the shot and back
+      _v.set(s.X, s.Y + FOOT_Y, s.Z); _s.setScalar(size);
+      if (!s.fall) { const ud = im.geometry.userData; if (ud.minY != null) _v.y -= (ud.minY + (ud.minY2 - ud.minY) * fr) * size; } // the lowest foot of this pose stands on the ground: no floating when a leg lifts
+      if (s.sq) _s.set(size * (1 + 0.06 * s.sq), size * (1 - 0.1 * s.sq), size * (1 + 0.06 * s.sq)); // squash: a heavy blow lands and the body gives under its own weight
+      else if (ap >= 0) _s.y *= keyAt(ap, THR_SIT);
+      else if (s.cast) _s.y *= 1 + 0.05 * Math.sin((1 - s.cast) * Math.PI); // stretch: a caster rises into the throw
       im.setMatrixAt(k, _m.compose(_v, _q, _s));
-      const dk = (s.fall ? 1 - s.fall * 0.35 : 1) * (ANIM_LIFT[s.t] || 1.12), h = 1 + s.hit * 1.2; im.setColorAt(k, _c.setRGB(dk * h, dk * h, dk * h));
+      if (s.hu && ANIM_HAND[s.t]) { const hw = s.hu.handW || (s.hu.handW = new THREE.Vector3()), pa = im.geometry.attributes.position, L = ANIM_HAND[s.t]; hw.set(0, 0, 0);
+        const pb = im.geometry.attributes.position2, pk = im.geometry.attributes.posAtk, M = ANIM_MASK[s.t];
+        const at = (Li, out) => { out.set(0, 0, 0); for (const i of Li) { _v2.fromBufferAttribute(pa, i).lerp(_v3.fromBufferAttribute(pb, i), fr); if (pk && s.atk) _v2.lerp(_v3.fromBufferAttribute(pk, i), s.atk * M[i]); out.add(_v2); } return out.divideScalar(Li.length).applyMatrix4(_m); };
+        at(L, hw); if (ANIM_ARM[s.t] && ANIM_ARM[s.t].length) at(ANIM_ARM[s.t], s.hu.armW || (s.hu.armW = new THREE.Vector3()));
+        if (ANIM_HANDL[s.t]) { at(ANIM_HANDL[s.t], s.hu.handLW || (s.hu.handLW = new THREE.Vector3())); at(ANIM_ARML[s.t], s.hu.armLW || (s.hu.armLW = new THREE.Vector3())); } // the other hand: the Warden's shield arm
+        s.hu.hsz = size; if (s.hu.prep) { s.hu.fyaw = s.yaw; s.hu.fx = s.X; s.hu.fz = s.Z; } } // the middle of the hand in the pose drawn this frame
+      const dk = (s.fall ? 1 - s.fall * 0.35 : 1) * (ANIM_LIFT[s.t] || 1.12), h = 1 + s.hit * 1.2;
+      if (s.wet) { const w = s.wet, sh = 1 + w * 0.25 * Math.max(0, Math.sin(now() * 7 + s.X * 1.3 + s.Z)); im.setColorAt(k, _c.setRGB(dk * h * (1 - 0.45 * w) * sh, dk * h * (1 - 0.08 * w) * sh, dk * h * (1 + 0.6 * w) * sh)); } // wet: blue, with a shine that runs over them
+      else im.setColorAt(k, _c.setRGB(dk * h, dk * h, dk * h));
       im.count++; used.add(im);
       if (bn < 2400) { const f = 1 - s.fall * 0.5; blobs.setMatrixAt(bn++, _m.compose(_v.set(s.X, 0.03, s.Z), _q.setFromAxisAngle(_up, s.yaw), _s.set(size * 0.34 * f, 1, size * 0.3 * f))); } // dark contact right under the feet
       continue;
@@ -2486,7 +2856,7 @@ function flushSoldiers() {
       const k = scnt[s.t + '_' + s.team] = (scnt[s.t + '_' + s.team] || 0) + 1; if (k > sp.instanceMatrix.count) continue;
       const size = SPR_SIZE[s.t] * s.sc / TSCALE[s.t], bob = Math.abs(Math.sin(s.walk)) * 0.08, dz = (s.team ? 1 : -1) * s.lunge * 0.4;
       if (s.fall) { const f = s.fall; _q.setFromAxisAngle(_fw, s.side * f * 1.3); _v.set(s.X + s.side * f * size * 0.25, 0, s.Z); _s.set(size, size * (1 - f * 0.3), size); }
-      else { _q.setFromAxisAngle(_fw, Math.sin(s.walk) * 0.06); _v.set(s.X, s.Y + bob, s.Z + dz); _s.set(size, size * (1 + Math.sin(s.walk * 2) * 0.02), size); }
+      else { _q.setFromAxisAngle(_fw, Math.sin(s.walk) * 0.06); _v.set(s.X, s.Y + bob + FOOT_Y, s.Z + dz); _s.set(size, size * (1 + Math.sin(s.walk * 2) * 0.02), size); }
       const dk = s.fall ? 1 - s.fall * 0.45 : 1;
       sp.setMatrixAt(k - 1, _m.compose(_v, _q, _s)); sp.setColorAt(k - 1, _c.setRGB(dk, dk * (1 - s.hit * 0.5), dk * (1 - s.hit * 0.5)));
       if (bn < 2400) blobs.setMatrixAt(bn++, _m.compose(_v.set(s.X, 0.03, s.Z), _q.identity(), _s.set(size * 0.5, 1, size * 0.32)));
@@ -2540,27 +2910,58 @@ function boltTube(pts, r, color, op) { // jagged tube along the points (TubeGeom
   const m = new THREE.Mesh(new THREE.TubeGeometry(path, pts.length * 3, r, 5, false), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false }));
   m.userData.op = op; return m;
 }
-function lightning(from, to) {
-  const sky = !from, a = from ? new THREE.Vector3(toX(from.x), 1.5, toZ(from.y)) : new THREE.Vector3(toX(to.x) + 2, 24, toZ(to.y) - 5), b = new THREE.Vector3(toX(to.x), 0.6, toZ(to.y));
-  const pts = zigzag(a, b, sky ? 14 : 9, sky ? 2.2 : 1.1), objs = [boltTube(pts, sky ? 0.09 : 0.06, 0xffffff, 1), boltTube(pts, sky ? 0.32 : 0.2, 0x7fd4ff, 0.55), boltTube(pts, sky ? 0.75 : 0.45, 0x3a8cff, 0.18)];
-  for (let j = 0; j < (sky ? 4 : 2); j++) { // forks off the main bolt
-    const k = 2 + Math.floor(Math.random() * (pts.length - 4)), o = pts[k], end = o.clone().add(new THREE.Vector3((Math.random() - .5) * 5, -1 - Math.random() * 3, (Math.random() - .5) * 5)); end.y = Math.max(0.3, end.y);
-    const bp = zigzag(o, end, 4, 0.9); objs.push(boltTube(bp, 0.04, 0xe8f8ff, 0.9), boltTube(bp, 0.16, 0x7fd4ff, 0.35));
+const BOLT_BLUE = { mid: 0x7fd4ff, out: 0x3a8cff, fork: 0xe8f8ff, glow: 0x9fe4ff, flash: 0xbfeaff, decal: 0x8fe0ff, light: 0x9fdcff, burst: [0xffffff, 0xcff0ff, 0x8fe0ff] };
+const BOLT_ULT = { mid: 0xc8a8ff, out: 0x7044ff, fork: 0xf0e6ff, glow: 0xd4bcff, flash: 0xeee4ff, decal: 0xb490ff, light: 0xc0a0ff, burst: [0xffffff, 0xe6dcff, 0xb490ff], big: 1 }; // Stormcaller's ult: violet-white bolts out of the storm sky
+function lightning(from, to, P) {
+  P = P || BOLT_BLUE; const big = !!P.big, sky = !from;
+  const a = from ? new THREE.Vector3(toX(from.x), 1.5, toZ(from.y)) : big ? new THREE.Vector3(toX(to.x) + (Math.random() - .5) * 6, 32, toZ(to.y) - 8) : new THREE.Vector3(toX(to.x) + 2, 24, toZ(to.y) - 5), b = new THREE.Vector3(toX(to.x), 0.6, toZ(to.y));
+  const pts = zigzag(a, b, big ? 18 : sky ? 14 : 9, big ? 3 : sky ? 2.2 : 1.1), N = pts.length - 1;
+  const objs = big ? [boltTube(pts, 0.13, 0xffffff, 1), boltTube(pts, 0.42, P.mid, 0.6), boltTube(pts, 1.05, P.out, 0.2)] : [boltTube(pts, sky ? 0.09 : 0.06, 0xffffff, 1), boltTube(pts, sky ? 0.32 : 0.2, P.mid, 0.55), boltTube(pts, sky ? 0.75 : 0.45, P.out, 0.18)];
+  objs.forEach(o => { o.userData.main = 1; });
+  for (let j = 0; j < (big ? 7 : sky ? 4 : 2); j++) { // forks off the main bolt
+    const k = 2 + Math.floor(Math.random() * (pts.length - 4)), o = pts[k], L = big ? 2.5 + Math.random() * 5 : 1, end = o.clone().add(new THREE.Vector3((Math.random() - .5) * 5 * L * (big ? 0.5 : 1), -(1 + Math.random() * 3) * L * (big ? 0.6 : 1), (Math.random() - .5) * 5 * L * (big ? 0.5 : 1))); end.y = Math.max(0.3, end.y);
+    const bp = zigzag(o, end, big ? 6 : 4, 0.9); for (const t of [boltTube(bp, big ? 0.06 : 0.04, P.fork, 0.9), boltTube(bp, big ? 0.22 : 0.16, P.mid, 0.35)]) { t.userData.f0 = k / N; objs.push(t); }
   }
-  for (let i = 1; i < pts.length; i += 2) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0x9fe4ff, blending: THREE.AdditiveBlending, depthWrite: false })); s.position.copy(pts[i]); s.scale.setScalar(1.4 + Math.random() * 1.2); s.userData.op = 0.7; objs.push(s); }
-  const flash = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xbfeaff, blending: THREE.AdditiveBlending, depthWrite: false })); flash.position.copy(b); flash.scale.set(sky ? 9 : 5, sky ? 9 : 5, 1); flash.userData.op = 1; objs.push(flash);
-  scene.add(...objs); bolts3d.push({ objs, life: sky ? 0.45 : 0.32, max: sky ? 0.45 : 0.32 });
-  decal(to.x, to.y, sky ? 36 : 24, 0x8fe0ff, 0.5); decal(to.x, to.y, sky ? 26 : 16, 0x0a0c14, 1.4, true); ring(to.x, to.y, sky ? 60 : 36, 0xbfeaff);
-  flashAt(to.x, to.y, 0x9fdcff, sky ? 90 : 50);
-  burst(to.x, to.y, [0xffffff, 0xcff0ff, 0x8fe0ff], sky ? 22 : 12, 4, 0.7); burst(to.x, to.y, [0x8fe0ff, 0xffffff], 8, 0.8, 0.9, -1.5);
+  for (let i = 1; i < pts.length; i += 2) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: P.glow, blending: THREE.AdditiveBlending, depthWrite: false })); s.position.copy(pts[i]); s.scale.setScalar((1.4 + Math.random() * 1.2) * (big ? 1.5 : 1)); s.userData.op = 0.7; s.userData.f0 = i / N; objs.push(s); }
+  const flash = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: P.flash, blending: THREE.AdditiveBlending, depthWrite: false })); flash.position.copy(b); flash.scale.setScalar(big ? 13 : sky ? 9 : 5); flash.userData.op = 1; flash.userData.f0 = 1; objs.push(flash);
+  const life = big ? 0.6 : sky ? 0.45 : 0.32;
+  scene.add(...objs); bolts3d.push({ objs, life, max: life, grow: big ? 0.09 : 0 }); // big bolts grow down out of the sky, then flicker as they restrike
+  decal(to.x, to.y, big ? 44 : sky ? 36 : 24, P.decal, 0.5); decal(to.x, to.y, big ? 30 : sky ? 26 : 16, 0x0a0c14, 1.4, true); ring(to.x, to.y, big ? 80 : sky ? 60 : 36, P.flash);
+  flashAt(to.x, to.y, P.light, big ? 120 : sky ? 90 : 50);
+  burst(to.x, to.y, P.burst, big ? 30 : sky ? 22 : 12, big ? 5 : 4, 0.7); burst(to.x, to.y, [P.decal, 0xffffff], 8, 0.8, 0.9, -1.5);
 }
 
-function projPos(p, out) { const x = p.sx + (p.ex - p.sx) * p.p, y = p.sy + (p.ey - p.sy) * p.p; return out.set(toX(x), 0.8 + Math.sin(p.p * Math.PI) * (p.kind === 'bomb' ? 4.2 : 1.6), toZ(y)); }
+function projPos(p, out) { const x = p.sx + (p.ex - p.sx) * p.p, y = p.sy + (p.ey - p.sy) * p.p; out.set(toX(x), 0.8 + Math.sin(p.p * Math.PI) * (p.arc != null ? p.arc : p.kind === 'bomb' ? 4.2 : 1.6), toZ(y));
+  if (p.o) { const w = (1 - p.p) * (1 - p.p); out.x += p.o.x * w; out.y += p.o.y * w; out.z += p.o.z * w; } return out; } // hero shots: from the hand, easing onto the path
+const glowSpr = (c, sc, op) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: c, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: op == null ? 1 : op })); s.scale.setScalar(sc); return s; };
+function shotMesh(k) { // what each hero's shot looks like in flight
+  let g;
+  if (k === 'storm') { g = new THREE.Group(); const b = thunderBolt(0.6); b.rotation.set(-Math.PI / 2, 0, 0); g.add(b); } // flies point first
+  else if (k === 'ember') { g = new THREE.Group(); g.add(glowSpr(0x7a1a08, 2.8, 0.5), glowSpr(0xff5a1a, 1.8), glowSpr(0xffb040, 1.1), glowSpr(0xfff0c0, 0.55)); }
+  else if (k === 'tide') { g = new THREE.Group(); g.add(glowSpr(0x1a6cff, 2.0, 0.45), glowSpr(0x4fd8ff, 1.2), glowSpr(0xffffff, 0.5)); for (let i = 0; i < 4; i++) { const d = glowSpr(0xbff4ff, 0.32); d.userData.orb = i; g.add(d); } }
+  else { g = new THREE.Group(); g.add(glowSpr(0xffb84a, 2.2, 0.45), glowSpr(0xffe08a, 1.3), glowSpr(0xffffff, 0.6)); const st = new THREE.Sprite(new THREE.SpriteMaterial({ map: runeTex, color: 0xffd870, blending: THREE.AdditiveBlending, depthWrite: false })); st.scale.setScalar(1.5); st.userData.spin = 1; g.add(st); g.scale.setScalar(0.65); } // Dawn: an orb of light in a small turning rune circle (the star it had read as an ugly flash)
+  scene.add(g); return g;
+}
+function dropShot(p) { if (!p.mesh) return; p.mesh.traverse(o => { if (o.geometry && !o.isSprite) o.geometry.dispose(); if (o.material) o.material.dispose(); }); scene.remove(p.mesh); p.mesh = null; }
+function clearBattleFx() { if (!B) return; for (const m of B.meteors) scene.remove(m.mesh); for (const L of B.lashes) lashClear(L); for (const p of B.proj) dropShot(p); }
+function placeShot(p, at) { const g = p.mesh, t = now(); g.position.copy(at);
+  if (p.style === 'storm') { projPos(Object.assign({}, p, { p: Math.min(1, p.p + 0.03) }), _np); g.lookAt(_np); animBolt(g.children[0], t); }
+  else if (p.style === 'ember') g.children.forEach((o, i) => o.scale.setScalar([2.8, 1.8, 1.1, 0.55][i] * (0.85 + Math.random() * 0.3)));
+  else if (p.style === 'tide') g.children.forEach(o => { if (o.userData.orb == null) return; const a = t * 14 + o.userData.orb * 1.571; o.position.set(Math.cos(a) * 0.55, Math.sin(a * 0.7) * 0.25, Math.sin(a) * 0.55); });
+  else g.children.forEach(o => { if (o.userData.spin) o.material.rotation = t * 6; });
+}
+function styleTrail(p, at) { if (pData.length > PMAX - 60) return;
+  if (p.style === 'storm') { if (Math.random() < 0.7) trail(at, [0xfff6d0, 0xffd060, 0xff9a20], 2); }
+  else if (p.style === 'ember') { trail(at, [0xffcf6b, 0xff5a1a, 0x7a2a10], 3); if (Math.random() < 0.3) pData.push({ x: at.x, y: at.y, z: at.z, vx: 0, vy: 1.2, vz: 0, g: -1, life: 0.6, c: new THREE.Color(0x3a3030) }); }
+  else if (p.style === 'tide') { for (let i = 0; i < 2; i++) pData.push({ x: at.x + (Math.random() - .5) * 0.3, y: at.y, z: at.z + (Math.random() - .5) * 0.3, vx: (Math.random() - .5), vy: 0, vz: (Math.random() - .5), g: 12, life: 0.4, c: new THREE.Color(WATER[i + 1]) }); }
+  else if (p.style === 'dawn' && Math.random() < 0.8) trail(at, [0xfff3c4, 0xffd98a, 0xffffff], 1);
+}
 function flushProj() {
   let a = 0, b = 0, c = 0;
   if (B && state !== 'prep') for (const p of B.proj) {
     projPos(p, _p);
-    if (p.kind === 'bolt') { if (c < 120) { bolts.setMatrixAt(c, _m.makeTranslation(_p.x, _p.y, _p.z)); bolts.setColorAt(c++, _c.set(p.color || 0xffffff)); } if (Math.random() < 0.6) trail(_p, [p.color || 0xffffff, 0xffffff], 1); }
+    if (p.kind === 'bolt' && p.mesh) { placeShot(p, _p); styleTrail(p, _p); }
+    else if (p.kind === 'bolt') { if (c < 120) { bolts.setMatrixAt(c, _m.makeTranslation(_p.x, _p.y, _p.z)); bolts.setColorAt(c++, _c.set(p.color || 0xffffff)); } if (Math.random() < 0.6) trail(_p, [p.color || 0xffffff, 0xffffff], 1); }
     else if (p.kind === 'bomb') { if (b < 120) bombs.setMatrixAt(b++, _m.makeTranslation(_p.x, _p.y, _p.z)); if (Math.random() < 0.5) trail(_p, [0xff9a3c, 0x55504a], 1); }
     else if (a < 900) { const p2 = Object.assign({}, p, { p: Math.min(1, p.p + 0.03) }); projPos(p2, _np); _np.sub(_p).normalize(); _q.setFromUnitVectors(_fw, _np); arrows.setMatrixAt(a++, _m.compose(_p, _q, _s.set(1, 1, 1))); }
   }
@@ -2616,11 +3017,32 @@ const flashLight = new THREE.PointLight(0xffffff, 0, 60, 1.6); flashLight.positi
 function flashAt(x, y, color, I) { flashLight.color.set(color); flashLight.position.set(toX(x), 6, toZ(y)); flashI = Math.max(flashI, I); }
 // quick bright flash where a blow lands
 const sparkTex = canvasTex(64, 64, (g) => { g.translate(32, 32); g.fillStyle = '#fff'; for (let i = 0; i < 4; i++) { g.rotate(Math.PI / 4 * (i ? 1 : 0.5)); g.beginPath(); g.moveTo(-30, 0); g.lineTo(0, -3); g.lineTo(30, 0); g.lineTo(0, 3); g.fill(); } const r = g.createRadialGradient(0, 0, 0, 0, 0, 14); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(-14, -14, 28, 28); });
-function hitSpark(x, y, color, S) {
-  if (fxObjs.length > 260) return;
-  const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: sparkTex, color, blending: THREE.AdditiveBlending, depthWrite: false, rotation: Math.random() * 3 }));
-  m.position.set(toX(x) + (Math.random() - .5) * 0.5, 0.9 + Math.random() * 0.5, toZ(y) + (Math.random() - .5) * 0.5); scene.add(m);
-  fxObjs.push({ m, life: 0.16, max: 0.16, upd: (o, k) => { const e = 1 - k; o.m.scale.setScalar(S * (0.6 + e * 1.6)); o.m.material.opacity = k; } });
+function hitSpark() {} // the star flash on every blow is gone (the user found it ugly): a blow shows its burst, ring and decal only
+// Sister of Dawn's Radiant Mend: a sun bursts open over her head, golden rune circles turn beside her and under every healed squad
+const runeTex = canvasTex(256, 256, (g) => { g.translate(128, 128); g.strokeStyle = g.fillStyle = '#fff'; g.shadowColor = '#fff'; g.shadowBlur = 8;
+  const C = (r, w) => { g.lineWidth = w; g.beginPath(); g.arc(0, 0, r, 0, 6.2832); g.stroke(); };
+  C(118, 5); C(103, 2.5); C(70, 3);
+  for (let i = 0; i < 48; i++) { const a = i / 48 * 6.2832, r0 = i % 4 ? 107 : 104; g.lineWidth = i % 4 ? 2 : 4; g.beginPath(); g.moveTo(Math.cos(a) * r0, Math.sin(a) * r0); g.lineTo(Math.cos(a) * 115, Math.sin(a) * 115); g.stroke(); } // the rune band
+  g.lineWidth = 3; for (const o of [0, Math.PI]) { g.beginPath(); for (let i = 0; i < 3; i++) { const a = o + i / 3 * 6.2832 - Math.PI / 2; g[i ? 'lineTo' : 'moveTo'](Math.cos(a) * 100, Math.sin(a) * 100); } g.closePath(); g.stroke(); } // six-point star
+  g.lineWidth = 2.5; for (let i = 0; i < 8; i++) { const a = i / 8 * 6.2832; g.beginPath(); g.ellipse(Math.cos(a) * 36, Math.sin(a) * 36, 34, 12, a, 0, 6.2832); g.stroke(); } // flower
+  g.beginPath(); g.arc(0, 0, 11, 0, 6.2832); g.fill(); });
+const sunTex = canvasTex(256, 256, (g) => { g.translate(128, 128); g.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 24; i++) { const a = i / 24 * 6.2832, L = i % 2 ? 70 : 124, w = i % 2 ? 0.06 : 0.04, r = g.createLinearGradient(0, 0, Math.cos(a) * L, Math.sin(a) * L);
+    r.addColorStop(0, 'rgba(255,255,255,.9)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a - w) * L, Math.sin(a - w) * L); g.lineTo(Math.cos(a + w) * L, Math.sin(a + w) * L); g.fill(); }
+  const r = g.createRadialGradient(0, 0, 0, 0, 0, 46); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.45, 'rgba(255,255,255,.8)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(-46, -46, 92, 92); });
+function fxSprite(tex, color, x, y, z, upd, life) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 }));
+  m.position.set(x, y, z); m.scale.setScalar(0.001); scene.add(m); fxObjs.push({ m, life, max: life, upd }); return m; }
+function groundRune(x, y, R, color, life, spin) { // a rune circle lying on the ground, turning
+  const m = new THREE.Mesh(decalGeo, new THREE.MeshBasicMaterial({ map: runeTex, color, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+  m.position.set(toX(x), 0.07, toZ(y)); scene.add(m);
+  fxObjs.push({ m, life, max: life, upd: (o, k) => { const e = 1 - k; o.m.rotation.y = e * spin; o.m.scale.setScalar(R * (0.6 + 0.4 * Math.min(1, e * 6))); o.m.material.opacity = Math.min(1, e * 6) * Math.min(1, k * 3); } });
+}
+function dawnRadiance(u) {
+  const X = toX(u.x), Z = toZ(u.y), L = 1.7;
+  fxSprite(glowTex, 0xffe6a0, X, 4.4, Z, (o, k) => { const e = 1 - k; o.m.scale.setScalar(10 * Math.min(1, e * 5)); o.m.material.opacity = 0.7 * Math.min(1, k * 3); }, L);
+  fxSprite(sunTex, 0xfff2c0, X, 4.4, Z, (o, k) => { const e = 1 - k; o.m.scale.setScalar(7.5 * Math.min(1, e * 4) * (1 + Math.sin(e * 20) * 0.04)); o.m.material.rotation = e * 0.9; o.m.material.opacity = Math.min(1, k * 3); }, L);
+  for (const sd of [-1, 1]) fxSprite(runeTex, 0xffd870, X + sd * 2.6, 2.6, Z, (o, k) => { const e = 1 - k; o.m.scale.setScalar(2.8 * Math.min(1, e * 5)); o.m.material.rotation = e * 2.4 * sd; o.m.material.opacity = Math.min(1, e * 5) * Math.min(1, k * 3); }, L);
+  groundRune(u.x, u.y, 3.4, 0xffd870, L, 1.6);
 }
 // music notes that swirl up around a healed squad
 const noteTex = ['\u266A', '\u266B'].map(ch => canvasTex(64, 64, (g) => { g.font = 'bold 50px serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 6; g.strokeStyle = 'rgba(40,30,10,.85)'; g.strokeText(ch, 32, 34); g.shadowColor = '#fff6c0'; g.shadowBlur = 10; g.fillStyle = '#fff'; g.fillText(ch, 32, 34); }));
@@ -2673,37 +3095,142 @@ function ring(x, y, R, color) { const m = new THREE.Mesh(ringGeo, new THREE.Mesh
 //  Stormcaller: blue sparks circle him and small bolts crackle at his feet · Sister of Dawn: warm light under her, motes rising
 //  Ember Witch: fire wisps orbit her, embers drift up · Iron Warden: a steel glow · Warlord: a red glow and rising embers
 const AURA = {
-  h_storm:  { col: 0x7fd4ff, disc: 0.6, orb: 3, orbR: 1.1, orbY: 1.5, orbS: 2.6, orbSz: 1.0, rise: [0xbfeaff, 0x7fd4ff], riseN: 10, bolt: true },
-  h_dawn:   { col: 0xffd98a, disc: 1, discR: 2.4, orb: 2, orbR: 0.8, orbY: 2.2, orbS: 0.9, orbSz: 0.8, rise: [0xfff3c4, 0xffd98a], riseN: 14 },
+  h_storm:  { col: 0x7fd4ff, disc: 0, orb: 0, riseN: 0, thunder: 1 }, // no lights round him: he carries a thunderbolt in his hand instead
+  h_dawn:   { col: 0xffd98a, disc: 0, discR: 2.4, orb: 2, orbR: 0.8, orbY: 2.2, orbS: 0.9, orbSz: 0.8, rise: [0xfff3c4, 0xffd98a], riseN: 14 },
   h_ember:  { col: 0xff7a2a, disc: 0.6, orb: 3, orbR: 1.0, orbY: 1.2, orbS: 3.4, orbSz: 0.95, rise: [0xffcf6b, 0xff7a2a, 0xff3a1a], riseN: 18 },
-  h_warden: { col: 0x9fc8ff, disc: 0.7, orb: 2, orbR: 1.1, orbY: 1.0, orbS: 1.2, orbSz: 0.75, rise: [0xdfeeff], riseN: 5 },
-  boss:     { col: 0xff3a22, disc: 0.8, discR: 4.2, orb: 0, rise: [0xff5a2a, 0x401010, 0xffb08a], riseN: 26, riseR: 2.2 },
+  h_tide:   { col: 0x4fd8ff, disc: 0.5, orb: 0, water: 1, rise: [0xffffff, 0xbff4ff, 0x4fd8ff], riseN: 10 },
+  h_warden: { col: 0x9fc8ff, disc: 0, orb: 0, gear: 1, orbR: 1.1, orbY: 1.0, orbS: 1.2, orbSz: 0.75, rise: [0xdfeeff], riseN: 5 },
+  boss:     { col: 0xff3a22, disc: 0, orb: 0, rise: [0xff5a2a, 0x401010, 0xffb08a], riseN: 26, riseR: 2.2 },
 };
 const auraGlow = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), auras = new Map();
 let auraT = 0;
+const AURA_DROPS = 90;
+// ---- Stormcaller's thunderbolt: held in his right hand, crackling; thrown at the foe, it re-forms in his hand ----
+// a real thunderbolt: the classic zigzag shape, extruded with a bevel. White-hot core, a blue glowing shell, a halo and little
+// sparks that crackle round it (three sets that take turns). Along +Y, about len tall.
+const BOLT_SHAPE = (() => { const sh = new THREE.Shape(), P = [[-0.1, 1], [0.38, 1], [0.06, 0.18], [0.42, 0.18], [-0.22, -1], [0.0, -0.12], [-0.36, -0.12]];
+  sh.moveTo(P[0][0], P[0][1]); for (let i = 1; i < P.length; i++) sh.lineTo(P[i][0], P[i][1]); sh.closePath(); return sh; })();
+const boltGeo = new THREE.ExtrudeGeometry(BOLT_SHAPE, { depth: 0.12, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.05, bevelSegments: 2 }); boltGeo.center();
+function thunderBolt(len) {
+  const g = new THREE.Group(), k = len / 2;
+  const core = new THREE.Mesh(boltGeo, new THREE.MeshBasicMaterial({ color: 0xffd640 })); core.scale.setScalar(k); // gold
+  const shell = new THREE.Mesh(boltGeo, new THREE.MeshBasicMaterial({ color: 0xff9000, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false })); shell.scale.set(k * 1.14, k * 1.05, k * 1.6);
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffc040, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.45 })); halo.scale.setScalar(len * 1.1);
+  g.add(halo, shell, core); g.userData.parts = { shell, halo, sparks: [] };
+  for (let v = 0; v < 3; v++) { const sg = new THREE.Group(); // sparks jumping off the bolt's edges
+    for (let j = 0; j < 3; j++) { const y = (Math.random() - 0.5) * len * 0.9, side = Math.random() < 0.5 ? -1 : 1, a = new THREE.Vector3(side * 0.18 * k, y, 0), b = a.clone().add(new THREE.Vector3(side * (0.35 + Math.random() * 0.35) * k, (Math.random() - 0.5) * 0.5 * k, (Math.random() - 0.5) * 0.3));
+      sg.add(boltTube(zigzag(a, b, 3, 0.12 * k), 0.018, 0xfff0b0, 0.9)); }
+    sg.visible = !v; g.add(sg); g.userData.parts.sparks.push(sg); }
+  return g;
+}
+function animBolt(b, t) { const P = b.userData.parts, f = Math.floor(t * 16) % 3; P.sparks.forEach((sg, i) => { sg.visible = i === f && Math.random() < 0.85; });
+  P.shell.material.opacity = 0.35 + Math.random() * 0.2; P.halo.material.opacity = 0.38 + Math.sin(t * 19) * 0.1; }
+const _hd = new THREE.Vector3(), _hf = new THREE.Vector3(), _hy = new THREE.Vector3(), _hz = new THREE.Vector3(), _hx = new THREE.Vector3(), _hm = new THREE.Matrix4();
+function heldThunder() { const g = new THREE.Group(); g.add(thunderBolt(0.5));
+  g.traverse(o => { o.renderOrder = 6; }); scene.add(g); return g; } // depth-tested: the fingers close over it, so it sits in the fist instead of floating on top
+const HAND = { side: -0.37, up: 1.26, fwd: 0.79 }; // fallback hand spot (camp screen, first frame): measured from the tracked right hand, so it never starts on the other side
+const HAND_V = { h_storm: 720, h_ember: 8, h_tide: 0, h_dawn: 4428, h_warden: 720 }; // h_tide: her own model now (it was Ember's, recoloured)
+const HAND_VL = { h_warden: 3703, h_tide: 6482 }; // the left hand (the Warden's shield hand), found the same way: a marked vertex checked on screen
+const PREP_HU = {}; // camp screen: per hero, the hands the renderer tracked this frame (in battle they live on the unit)
+// ---- the Iron Warden's sword and shield (his model came without them): the sword gripped in his right fist, a big heater shield on his left forearm ----
+// low metalness: with no environment to reflect, full metal reads black
+const steelM = new THREE.MeshStandardMaterial({ color: 0xe8eef6, metalness: 0.35, roughness: 0.3, emissive: 0x2a3038 }), goldM = new THREE.MeshStandardMaterial({ color: 0xe0aa44, metalness: 0.4, roughness: 0.35, emissive: 0x2a1c06 }), gripM = new THREE.MeshStandardMaterial({ color: 0x3a2214, roughness: 0.85 }), shieldM = new THREE.MeshStandardMaterial({ color: 0xb4bcc8, metalness: 0.35, roughness: 0.4, emissive: 0x1a1e24 }), crestM = new THREE.MeshStandardMaterial({ color: 0x8a1a14, metalness: 0.2, roughness: 0.6 });
+function wardenGear() { // in model units (the hero stands 2 tall); placeGear scales them with him
+  const g = new THREE.Group(), sw = new THREE.Group(), sh = new THREE.Group(), M = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); return o; };
+  const bs = new THREE.Shape(); bs.moveTo(-0.036, 0); bs.lineTo(0.036, 0); bs.lineTo(0.03, 0.7); bs.lineTo(0, 0.8); bs.lineTo(-0.03, 0.7); bs.closePath();
+  const blade = new THREE.ExtrudeGeometry(bs, { depth: 0.01, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.006, bevelSegments: 1 }); blade.translate(0, 0.11, -0.005);
+  sw.add(M(blade, steelM, 0, 0, 0), M(new THREE.BoxGeometry(0.26, 0.035, 0.055), goldM, 0, 0.1, 0), M(new THREE.CylinderGeometry(0.022, 0.024, 0.16, 8), gripM, 0, 0.005, 0), M(new THREE.SphereGeometry(0.036, 10, 8), goldM, 0, -0.09, 0));
+  const S = (w, h) => { const p = new THREE.Shape(); p.moveTo(-w, h * 0.42); p.lineTo(w, h * 0.42); p.quadraticCurveTo(w, -h * 0.1, 0, -h * 0.58); p.quadraticCurveTo(-w, -h * 0.1, -w, h * 0.42); return p; };
+  const ex = (sp, d) => new THREE.ExtrudeGeometry(sp, { depth: d, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 2, curveSegments: 10 });
+  const cr = new THREE.Shape(); cr.moveTo(-0.035, 0.24); cr.lineTo(0.035, 0.24); cr.lineTo(0.035, 0.06); cr.lineTo(0.17, 0.06); cr.lineTo(0.17, -0.01); cr.lineTo(0.035, -0.01); cr.lineTo(0.035, -0.3); cr.lineTo(-0.035, -0.3); cr.lineTo(-0.035, -0.01); cr.lineTo(-0.17, -0.01); cr.lineTo(-0.17, 0.06); cr.lineTo(-0.035, 0.06); cr.closePath();
+  sh.add(M(ex(S(0.3, 0.8), 0.03), goldM, 0, 0, 0), M(ex(S(0.265, 0.72), 0.03), shieldM, 0, 0, 0.02), M(ex(cr, 0.01), crestM, 0, 0, 0.055), M(new THREE.SphereGeometry(0.05, 10, 8), goldM, 0, 0.03, 0.07)); // gold rim, steel face, a red cross, a gold boss
+  g.add(sw, sh); g.userData = { sw, sh }; g.traverse(o => { if (o.isMesh) o.castShadow = true; }); g.visible = false; scene.add(g); return g;
+}
+const _gu = new THREE.Vector3(0, 1, 0), _gn = new THREE.Vector3(), _gc = new THREE.Vector3();
+function placeGear(g, key) {
+  const u = typeof key === 'object' ? key : PREP_HU[String(key).slice(1)], { sw, sh } = g.userData;
+  const ok = u && u.handW && u.armW && u.handLW && u.armLW && !u.dead; g.visible = !!ok; if (!ok) return; const k = u.hsz || 1, yaw = u.fyaw || 0;
+  // sword: the grip runs through the fist, square to the forearm, the blade leading the way he faces (it swings with the arm in his attack)
+  const d = _hd.subVectors(u.handW, u.armW).normalize(), f = _hf.set(Math.sin(yaw), 0.35, Math.cos(yaw)); f.addScaledVector(d, -f.dot(d)).normalize();
+  const z = _hz.crossVectors(d, f).normalize(); sw.position.copy(u.handW); sw.quaternion.setFromRotationMatrix(_hm.makeBasis(d, f, z)); sw.scale.setScalar(k);
+  // shield: strapped to the outside of the left forearm, facing out and forward, standing upright
+  _gc.addVectors(u.handLW, u.armLW).multiplyScalar(0.5); const n = _gn.set(u.handLW.x - u.fx, 0, u.handLW.z - u.fz).normalize().addScaledVector(_hf.set(Math.sin(yaw), 0, Math.cos(yaw)), 0.9).normalize();
+  const up = _hy.copy(_gu).addScaledVector(n, -n.y).normalize(), x = _hx.crossVectors(up, n);
+  sh.position.copy(_gc).addScaledVector(n, 0.07 * k); sh.quaternion.setFromRotationMatrix(_hm.makeBasis(x, up, n)); sh.scale.setScalar(k);
+} // the right hand: the one each attack strikes with // his other hand (the user's choice): the bolt rides in this one // a vertex on Stormcaller's hand in the baked model (it rides along with every animation frame)
+function placeHeld() { for (const a of auras.values()) { if (a.held && a.hold) holdThunder(a.held, ...a.hold); if (a.gear && a.hold) placeGear(a.gear, a.hold[0]); } } // before: the bolt used last frame's hand and slipped out of it in a fast strike
+function handPos(u, out) { if (u.handW) return out.copy(u.handW); // world position of a hero's right hand, from the facing the renderer gave him this frame
+  const yaw = u.fyaw != null ? u.fyaw : Math.PI, X = u.fx != null ? u.fx : toX(u.x), Z = u.fz != null ? u.fz : toZ(u.y);
+  return out.set(X + Math.cos(yaw) * HAND.side + Math.sin(yaw) * HAND.fwd, HAND.up, Z - Math.sin(yaw) * HAND.side + Math.cos(yaw) * HAND.fwd);
+}
+function holdThunder(g, key, x, y, t, dt) {
+  const u = typeof key === 'object' ? key : { x, y };
+  if (u.handW) g.position.copy(u.handW); // in the fist, exactly: the pose blending already makes the hand move smoothly (the old easing let it trail out of the hand)
+  else handPos(u, g.position);
+  const away = u.thrownAt != null && B && B.time - u.thrownAt < 0.35; g.visible = !away; if (away) { g.userData.on = 0; return; } // re-forms straight in the hand, no glide across
+  const back = u.thrownAt != null && B ? Math.min(1, (B.time - u.thrownAt - 0.35) / 0.15) : 1; // re-forms in a quick flash
+  animBolt(g.children[0], t);
+  if (u.handW && u.armW) { // gripped across the fist like a short spear: square to the forearm, its point leading the way the hero faces (or up when the arm is raised), flat face turned to the camera
+    const d = _hd.subVectors(u.handW, u.armW).normalize(), f = _hf.set(Math.sin(u.fyaw || 0), 0.6, Math.cos(u.fyaw || 0)); f.addScaledVector(d, -f.dot(d)).normalize();
+    const y = _hy.copy(f).negate(), z = _hz.subVectors(camera.position, g.position); z.addScaledVector(y, -z.dot(y)).normalize(); const x = _hx.crossVectors(y, z);
+    g.quaternion.setFromRotationMatrix(_hm.makeBasis(x, y, z)); }
+  else g.quaternion.copy(camera.quaternion).multiply(_q2.setFromAxisAngle(_fw, -0.35));
+  g.scale.setScalar(back * (1 + Math.sin(t * 23) * 0.06));
+  if (Math.random() < 0.08) trail(g.position, [0xfff2b0, 0xffc040], 1);
+}
+function waterAura() { // Tide Sorceress: three thin ribbons of water circle her (one against the others) inside a swarm of orbiting drops
+  const g = new THREE.Group(); scene.add(g); g.userData.ribbons = [];
+  [[0.35, 0.95, 1.6, 0.16], [0.95, 0.82, -2.1, -0.12], [1.55, 0.68, 2.6, 0.18]].forEach(([h, r, sp, tilt], i) => {
+    const pts = []; for (let j = 0; j <= 24; j++) { const s = j / 24, a = s * 3.6; pts.push(new THREE.Vector3(Math.cos(a) * r, h + Math.sin(a) * tilt + Math.sin(s * Math.PI * 2) * 0.08, Math.sin(a) * r)); }
+    const mat = waterMat(0.025, 0x1a6cb0, 0x9feeff); mat.uniforms.uReach.value = 1;
+    const m = new THREE.Mesh(waterTube(new THREE.CatmullRomCurve3(pts), 48, 6, s => 0.012 + 0.075 * Math.sin(s * Math.PI), 0.5), mat);
+    m.frustumCulled = false; m.renderOrder = 4; m.userData = { sp, ph: i * 2.1, r, h }; g.add(m); g.userData.ribbons.push(m); });
+  const drops = Array.from({ length: AURA_DROPS }, (_, i) => ({ r: 0.45 + Math.random() * 0.8, h: 0.15 + Math.random() * 1.9, sp: (i % 3 === 1 ? -1 : 1) * (1.4 + Math.random() * 1.8), ph: Math.random() * 6.283, bob: Math.random() * 6.283 }));
+  const pos = new Float32Array(AURA_DROPS * 3), col = new Float32Array(AURA_DROPS * 3), geo = new THREE.BufferGeometry();
+  drops.forEach((d, i) => _c.set([0xffffff, 0xcff6ff, 0x7fe2ff][i % 3]).toArray(col, i * 3));
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const pts = new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.16, map: glowTex, vertexColors: true, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false }));
+  pts.frustumCulled = false; pts.renderOrder = 4; g.add(pts); g.userData.drops = drops; g.userData.pts = pts;
+  return g;
+}
 function aura(key, x, y, t, dt, kind) {
   const C = AURA[kind] || AURA.h_storm; let a = auras.get(key);
   if (!a) {
     const disc = new THREE.Mesh(auraGlow, new THREE.MeshBasicMaterial({ map: glowTex, color: C.col, transparent: true, opacity: C.disc, blending: THREE.AdditiveBlending, depthWrite: false }));
     disc.renderOrder = 3; scene.add(disc);
     const orbs = Array.from({ length: C.orb }, () => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: C.col, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); sp.scale.setScalar(C.orbSz); scene.add(sp); return sp; });
-    a = { disc, orbs, ph: Math.random() * 6.3, bolt: 0.3, seen: 0 }; auras.set(key, a);
+    a = { disc, orbs, ph: Math.random() * 6.3, bolt: 0.3, seen: 0, water: C.water ? waterAura() : null, held: C.thunder ? heldThunder() : null, gear: C.gear ? wardenGear() : null }; auras.set(key, a);
   }
   const X = toX(x), Z = toZ(y);
   a.disc.position.set(X, 0.05, Z); a.disc.scale.setScalar((C.discR || 1.6) * 2 * (1 + Math.sin(t * 2.2 + a.ph) * 0.06));
   a.orbs.forEach((o, i) => { const an = t * C.orbS + a.ph + i * 6.283 / a.orbs.length, bob = Math.sin(t * 3 + i * 2) * 0.25;
     o.position.set(X + Math.cos(an) * C.orbR, C.orbY + bob, Z + Math.sin(an) * C.orbR); o.material.opacity = 0.75 + Math.sin(t * 9 + i) * 0.25;
     if (Math.random() < dt * 10) trail(o.position, C.rise, 1); }); // each orbiting light leaves a short trail
+  if (a.water) { const W = a.water.userData; a.water.position.set(X, 0, Z); W.ribbons.forEach(m => { m.rotation.y = t * m.userData.sp + m.userData.ph; m.material.uniforms.uTime.value = t; });
+    const P = W.pts.geometry.attributes.position; W.drops.forEach((d, i) => { const an = t * d.sp + d.ph; P.setXYZ(i, Math.cos(an) * d.r, d.h + Math.sin(t * 2.3 + d.bob) * 0.12, Math.sin(an) * d.r); }); P.needsUpdate = true;
+    if (Math.random() < dt * 8) { const m = W.ribbons[Math.floor(Math.random() * 3)], an = -m.rotation.y + Math.random() * 3.4, r = m.userData.r; trail({ x: X + Math.cos(an) * r, y: m.userData.h, z: Z + Math.sin(an) * r }, C.rise, 1); } }
   if (C.riseN && Math.random() < dt * C.riseN) { const r = C.riseR || 0.9, an = Math.random() * 6.283; trail({ x: X + Math.cos(an) * r * Math.random(), y: 0.2, z: Z + Math.sin(an) * r * Math.random() }, C.rise, 1); }
   if (C.bolt && state === 'battle' && (a.bolt -= dt) <= 0) { a.bolt = 0.5 + Math.random() * 0.9; const an = Math.random() * 6.283; // a short crackle beside him
     lightning({ x: x + Math.cos(an) * 10, y: y + Math.sin(an) * 10 }, { x: x + Math.cos(an) * 34, y: y + Math.sin(an) * 34 }); }
+  if (a.held || a.gear) a.hold = [key, x, y, t, dt]; // placed after flushSoldiers (placeHeld): then the hand of this very frame is known
+  if (state === 'battle') heroStep(a, kind, x, y, dt);
   a.seen = t;
+}
+function heroStep(a, kind, x, y, dt) { // the ground each hero leaves behind as they move
+  const mv = a.lx != null && Math.hypot(x - a.lx, y - a.ly) > dt * 8; a.lx = x; a.ly = y; if (!mv || (a.step = (a.step || 0) - dt) > 0) return;
+  if (kind === 'h_tide') { a.step = 0.12; decal(x, y, 13, 0x3fa8e8, 0.9); trail({ x: toX(x), y: 0.15, z: toZ(y) }, WATER, 2); }          // glides on a trail of water
+  else if (kind === 'h_ember') { a.step = 0.16; decal(x, y, 9, 0x1a0805, 2.5, true); decal(x, y, 7, 0xff5a1a, 0.7); trail({ x: toX(x), y: 0.2, z: toZ(y) }, [0xffcf6b, 0xff5a1a], 2); } // burning footprints
+  else if (kind === 'h_dawn') { a.step = 0.14; decal(x, y, 12, 0xffd870, 0.8); trail({ x: toX(x), y: 0.3, z: toZ(y) }, [0xfff3c4, 0xffd98a, 0xffffff], 2); }   // light blooms where she walks
+  else if (kind === 'h_warden') { a.step = 0.38; burst(x, y, [0x8a8070, 0x6a6050, 0xb0a890], 8, 1.3, 0.6, -0.6); decal(x, y, 10, 0x15120e, 1.2, true); } // heavy steps raise dust
 }
 function updateAuras(t) {
   const dt = Math.min(0.1, Math.max(0, t - auraT)); auraT = t;
   if (state === 'prep' && !armyView) equipped().forEach(k => { const q = drag && drag.hero === k ? drag : heroXY(k); aura('h' + k, q.x, q.y, t, dt, 'h_' + k); });
   else if (B) for (const u of B.units) if (!u.dead && (u.isHero || u.t === 'boss')) aura(u, u.x, u.y, t, dt, u.t === 'boss' ? 'boss' : 'h_' + u.heroKey);
-  for (const [k, a] of auras) if (a.seen !== t) { for (const m of [a.disc, ...a.orbs]) { scene.remove(m); m.material.dispose(); } auras.delete(k); }
+  for (const [k, a] of auras) if (a.seen !== t) { for (const m of [a.disc, ...a.orbs]) { scene.remove(m); m.material.dispose(); }
+    if (a.water) { for (const m of a.water.children) { m.geometry.dispose(); m.material.dispose(); } scene.remove(a.water); }
+    if (a.held) { a.held.traverse(o => { if (o.geometry && !o.isSprite) o.geometry.dispose(); if (o.material) o.material.dispose(); }); scene.remove(a.held); }
+    if (a.gear) { a.gear.traverse(o => { if (o.geometry) o.geometry.dispose(); }); scene.remove(a.gear); } auras.delete(k); } // its materials are shared
 }
 function updateFx(dt, t) {
   let n = 0;
@@ -2717,7 +3244,8 @@ function updateFx(dt, t) {
   for (let i = rings.length - 1; i >= 0; i--) { const r = rings[i]; r.life -= dt; r.r += (r.max - r.r) * Math.min(1, dt * 12); r.m.scale.setScalar(r.r); r.m.material.opacity = Math.max(0, r.life * 2.2); if (r.life <= 0) { scene.remove(r.m); r.m.material.dispose(); rings.splice(i, 1); } }
   if (texts.length > TEXT_MAX) texts.splice(0, texts.length - TEXT_MAX);
   for (let i = texts.length - 1; i >= 0; i--) { texts[i].life -= dt; texts[i].h += dt * 1.4; if (texts[i].life <= 0) texts.splice(i, 1); }
-  for (let i = bolts3d.length - 1; i >= 0; i--) { const b = bolts3d[i]; b.life -= dt; const k = Math.max(0, b.life / b.max), fl = k > 0.4 ? 0.55 + Math.random() * 0.45 : 1; for (const o of b.objs) o.material.opacity = (o.userData.op || 1) * k * fl; if (b.life <= 0) { for (const o of b.objs) { scene.remove(o); o.material.dispose(); if (o.geometry && !o.isSprite) o.geometry.dispose(); } bolts3d.splice(i, 1); } }
+  for (let i = bolts3d.length - 1; i >= 0; i--) { const b = bolts3d[i]; b.life -= dt; const k = Math.max(0, b.life / b.max), fl = k > 0.4 ? 0.55 + Math.random() * 0.45 : 1, g = b.grow ? Math.min(1, (b.max - b.life) / b.grow) : 1;
+    for (const o of b.objs) { if (b.grow) { o.visible = g >= (o.userData.f0 || 0); if (o.userData.main) { const n = o.geometry.index.count; o.geometry.setDrawRange(0, Math.ceil(n * g / 3) * 3); } } o.material.opacity = (o.userData.op || 1) * (b.grow ? Math.min(1, k * 1.6) : k) * fl; } if (b.life <= 0) { for (const o of b.objs) { scene.remove(o); o.material.dispose(); if (o.geometry && !o.isSprite) o.geometry.dispose(); } bolts3d.splice(i, 1); } }
   for (let i = fxObjs.length - 1; i >= 0; i--) { const o = fxObjs[i]; o.life -= dt; if (o.life <= 0) { scene.remove(o.m); o.m.material.dispose(); fxObjs.splice(i, 1); continue; } o.upd(o, o.life / o.max); }
   flashI = Math.max(0, flashI - dt * flashI * 5 - dt * 4); flashLight.intensity = flashI;
   waterTex.offset.y -= dt * 0.05;
@@ -2792,6 +3320,7 @@ function placeCamera(t, dt) {
   camCur.L += (L - camCur.L) * k; camCur.el += (el - camCur.el) * k; camCur.tz += (tz - camCur.tz) * k; camCur.tx += (tx - camCur.tx) * k;
   camera.position.set(camCur.tx, Math.sin(camCur.el) * camCur.L, camCur.tz + Math.cos(camCur.el) * camCur.L);
   if (shake > 0 && S.meta?.settings?.shake !== false) { const k = shake * shake * 0.6, tt = performance.now() / 1000 * 30; camera.position.add(_v.set(k * Math.sin(tt * 1.7), k * Math.sin(tt * 2.3) * 0.7, 0)); } // trauma^2 and summed sines: light hits barely move, heavy ones punch, no per-frame buzz
+  if (camPunch > 0) { camera.position.lerp(punchAt, camPunch * 0.1); camPunch = Math.max(0, camPunch - (dt || 0.016) * 3.5); }
   camera.lookAt(camCur.tx, 0, camCur.tz); updateShafts(t);
 }
 
@@ -2928,10 +3457,11 @@ function renderHeroes() {
     return `<div class="hcard${eq ? ' eq' : ''}${un ? '' : ' locked'}"><img src="${ICONS['h_' + k]}" alt="">
       <div style="flex:1;min-width:0"><div class="hn">${H.name} <span style="color:#d8d0ee;font-size:13px">Lv ${st.l}</span>${un ? ` <span style="color:#9cff8a;font-size:12px">+${st.l * TUNE.hbn}% army</span>` : ''}</div>${st.l < HERO_MAX ? `<div class="hcards"><i style="width:${Math.min(100, cd / need * 100)}%"></i><span>${cd}/${need} cards</span></div>` : ''}<div class="ht">${H.title}</div>
       <div class="hs">HP ${fmt(H.hp * m)} · ATK ${fmt(H.dmg * m)}${H.range > 50 ? ' · ranged' : ' · melee'}</div>
-      <div class="hk"><b>${H.skill.name}</b> (${H.skill.cd}s): ${H.skill.desc}</div>
+      <div class="hk"><b>${H.skill.name}</b> (${H.skill.cd}s): ${H.skill.desc}</div>${COMBO_LINE[k] ? `<div class="hk cb">⚡ ${COMBO_LINE[k]}</div>` : ''}
       <div class="row">${un ? (st.l < HERO_MAX && !cardsOk ? `<button class="gold${S.gems < (need - cd) * CARD_GEMS ? ' dis' : ''}" data-cards="${k}">+${need - cd} CARDS <span class="gem"></span>${(need - cd) * CARD_GEMS}</button>` : `<button class="gold" data-up="${k}" ${st.l >= HERO_MAX ? 'disabled' : ''}>${st.l >= HERO_MAX ? 'MAX' : `LEVEL UP <span class="coin"></span>${fmt(c)}`}</button>`) + `
       <button class="gold ${eq ? 'red' : ''}" data-eq="${k}">${eq ? 'REMOVE' : 'EQUIP'}</button>` : `${heroForSale(k) ? `<button class="gold${S.coins < H.price ? ' dis' : ''}" data-buy="${k}">RECRUIT HERO <span class="coin"></span>${fmt(H.price)}</button>` : `<span style="color:#9b97a8;font-weight:700">🔒 Available at level ${H.unlock}</span>`}`}</div></div></div>`;
   }).join('') + `<p style="font-size:12px;margin:4px 0 14px">${heroCap()} hero${heroCap() > 1 ? 'es' : ''} can fight (${eqN}/${heroCap()} equipped)${heroCap() < 2 ? ' · a second slot opens after level ' + HERO_SLOT2_LV : ''}. Hero cards come from boss wins, chests, the Battle Pass, or straight from here for gems.</p>`;
+  if (comboOn()) $('heroList').insertAdjacentHTML('afterbegin', COMBO_NOTE);
   $('heroList').insertAdjacentHTML('afterbegin', `<div class="hbonus">HERO BONUS <b>+${Math.round(heroBonus() * 100)}%</b><small>every owned hero adds ${TUNE.hbn}% per level to all your troops</small></div>`);
   for (const b of $('heroList').querySelectorAll('[data-up]')) b.onclick = () => { const r = heroLevelUp(b.dataset.up); if (r === 'gold') { toast('Not enough gold'); return; } if (r) return; sfx('merge'); save(); renderHeroes(); refreshUI(); };
   for (const b of $('heroList').querySelectorAll('[data-cards]')) b.onclick = () => { const st = S.heroes[b.dataset.cards], n = heroCardNeed(st.l) - (st.cards || 0), g = n * CARD_GEMS;
@@ -2939,7 +3469,7 @@ function renderHeroes() {
   for (const b of $('heroList').querySelectorAll('[data-buy]')) b.onclick = () => { const k = b.dataset.buy, H = HEROES[k]; if (!heroForSale(k)) return; if (S.coins < H.price) { toast('Not enough gold'); return; } S.coins -= H.price; S.heroes[k].own = true; S.heroes[k].eq = equipped().length < heroCap(); sfx('merge'); MT('hero'); toast(H.name + ' joined your army!'); save(); renderHeroes(); refreshUI(); runTips(500); };
   for (const b of $('heroList').querySelectorAll('[data-eq]')) b.onclick = () => { const k = b.dataset.eq, st = S.heroes[k], on = equipped().includes(k);
     if (!on) { const eqd = equipped(); if (eqd.length >= heroCap()) { if (heroCap() > 1) { toast('Only 2 heroes can fight'); return; } for (const h of eqd) { S.heroes[h].eq = false; S.heroes[h].pos = null; } } for (const h of HKEYS) if (h !== k && !eqd.includes(h)) S.heroes[h].eq = false; } // one slot: equipping swaps
-    st.eq = !on; st.pos = null; sfx('buy'); save(); renderHeroes(); refreshUI(); };
+    st.eq = !on; st.pos = null; sfx('buy'); save(); renderHeroes(); refreshUI(); if (!on && comboOn()) toast('Combo! Tidal Lash soaks the enemy, Chain Lightning hits the wet ones harder'); };
 }
 $('heroBtn').addEventListener('click', () => { if (state !== 'prep') return; renderHeroes(); $('heroModal').style.display = 'flex'; });
 // Banner March and the Forge open from the lobby; closing returns there
@@ -3278,21 +3808,23 @@ function buildFrame(t) {
       const pt = pops[i] != null ? Math.max(0, 1 - (t - pops[i]) / 0.3) : 0;
       pushSquad(g.t, g.l, 0, X, Z, Math.PI, { s: (1 + pt * 0.3) * PREP_S, Y: drag && drag.i === i ? 0.6 : 0, walk: drag && drag.i === i ? t * 8 : 0 });
     });
-    equipped().forEach((k, i) => { const hd = drag && drag.hero === k, hq = hd ? drag : heroXY(k), X = toX(hq.x), Z = toZ(hq.y); pushSquad('h_' + k, S.heroes[k].l, 0, X, Z, Math.PI + Math.sin(t * 0.6 + i) * 0.15, { Y: hd ? 0.6 : Math.sin(t * 1.5 + i) * 0.04, walk: hd ? t * 8 : 0 }); });
+    equipped().forEach((k, i) => { const hd = drag && drag.hero === k, hq = hd ? drag : heroXY(k), X = toX(hq.x), Z = toZ(hq.y); pushSquad('h_' + k, S.heroes[k].l, 0, X, Z, Math.PI + Math.sin(t * 0.6 + i) * 0.15, { Y: hd ? 0.6 : Math.sin(t * 1.5 + i) * 0.04, walk: hd ? t * 8 : 0, hu: PREP_HU[k] || (PREP_HU[k] = { prep: 1 }) }); });
   } else if (B) {
     for (const u of B.units) { if (u.solDone) continue; pushSquadDyn(u, rdt); }
   }
   updateAuras(t);
   pushSkirmish(t);
-  flushSoldiers(); flushProj();
+  flushSoldiers(); placeHeld(); flushProj();
 }
 let last = performance.now(), uiT = 0;
 function frame() {
   adaptRes();
   const nowMs = performance.now(), dt = Math.min(0.05, Math.max(0, (nowMs - last) / 1000)); last = nowMs; const t = nowMs / 1000;
   const held = state === 'battle' && $('setModal').style.display === 'flex'; // settings open mid-fight: the battle waits (it used to run on, and could end, behind the window)
-  if (state === 'battle' && !held) { for (let i = 0; i < speedMul; i++) updateBattle(dt); }
-  updateFx(held ? 0 : dt * (state === 'battle' ? speedMul : 1), t); updateSkillBar();
+  const stop = state === 'battle' && hitStop > 0; if (hitStop > 0) hitStop -= dt;
+  if (state === 'battle' && !held && !stop) { for (let i = 0; i < speedMul; i++) updateBattle(dt); }
+  if (!held && !stop) updateGround(dt * speedMul);
+  updateFx(held || stop ? 0 : dt * (state === 'battle' ? speedMul : 1), t); updateSkillBar();
   if (revealT > 0) { revealT -= dt; if (revealT <= 0) $('reveal').style.display = 'none'; }
   bedTick(dt); musicTick(); uiT += dt; if (uiT > 1) { uiT = 0; if (state === 'prep') refit(); /* bars change size with the screen and the mode */ if (state === 'prep' && S.chests.some(c => c && c.unlockAt)) renderChests(); if (state === 'prep') { $('campAmt').textContent = fmt(idleGold() + onlineH() * ONLINE_GOLD); renderSupply(); }
     if ($('campModal').style.display === 'flex') renderCamp();
@@ -3320,8 +3852,8 @@ if (window.Meta && window.Meta.init) try {
 } catch (err) { console.warn('meta-ui init failed', err); }
 if (window.Meta && window.Meta.showLobby) { const sl = window.Meta.showLobby; window.Meta.showLobby = () => { sl(); runTips(); }; } // camp opened by the game: show the next feature tip, if one is due
 Promise.race([animReady, new Promise(r => setTimeout(r, 8000))]).then(() => window.LOAD ? LOAD.done() : $('loading').remove());
-renderer.setAnimationLoop(frame);
-if (DEV) window.dbg = { get S() { return S; }, get E() { return E; }, set E(v) { E = v; }, buildFrame, get state() { return state; }, get B() { return B; }, startBattle, updateBattle, recruit, withdrawAll, openChest, tapChest, genEnemy, migrate, castSkill, continueAfter, frame, get fx() { return { fxObjs: fxObjs.length, pData: pData.length, flashI }; }, setState: s => { state = s; refreshUI(); } };
+scatterPebbles(); renderer.setAnimationLoop(frame);
+if (DEV) window.dbg = { mkUnit, get S() { return S; }, get auras() { return auras; }, get ANIM() { return ANIM; }, ANIM_HAND, renderer, scene, camera, get E() { return E; }, set E(v) { E = v; }, buildFrame, get state() { return state; }, get B() { return B; }, startBattle, updateBattle, recruit, withdrawAll, openChest, tapChest, genEnemy, migrate, castSkill, continueAfter, frame, get fx() { return { fxObjs: fxObjs.length, pData: pData.length, flashI }; }, setState: s => { state = s; refreshUI(); } };
 // review hook: index.html#view=prep|army|recruit|battle opens that screen directly (used for headless screenshots).
 // Local copies only (DEV): on the published site a shared link like #view=recruit or #army=... could rewrite a player's save.
 { const vm = DEV && location.hash.match(/view=(\w+)/); if (vm) setTimeout(() => { if (window.Meta && Meta.hideLobby) Meta.hideLobby(); state = 'prep'; refreshUI();
