@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="color-scheme" content="dark">
-<meta name="ib-build" content="2026-12-12 00:29">
+<meta name="ib-build" content="2026-12-12 00:38">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Iron Banners</title>
 <style>
@@ -1748,7 +1748,11 @@ function heroAttack(u, tg) {
   const k = u.heroKey;
   if (k === 'warden') { // the blow itself goes through the normal melee code; this adds the bash
     // the swing starts now; the blow lands when the shield or the sword visibly connects (it used to hit as the swing began, ~0.4 s early)
-    const HC = HERO_CLIP.h_warden; u.lunge = 1; u.blow = { tg, at: B.time + (willAlt(u) ? HC.segs[((u.seg == null ? -1 : u.seg) + 1) % 3][2] : HC.release) * HC.dur }; return true;
+    const HC = HERO_CLIP.h_warden; u.lunge = 1;
+    if (willAlt(u)) { const cyc = HC.dur2 + 0.15; u.timer = Math.max(u.timer, cyc); /* the combo takes longer than his cooldown: the next blow waits, and the three hits carry the damage of that whole time, so his damage per second stays the same */
+      u.blows = HC.hits.map(f => ({ tg, at: B.time + f * HC.dur2, m: cyc / u.cd / HC.hits.length })); }
+    else u.blows = [{ tg, at: B.time + HC.release * HC.dur, m: 1 }];
+    return true;
   }
   const SH = HERO_SHOT[k]; if (!SH) return false;
   const d0 = Math.hypot(tg.x - u.x, tg.y - u.y) || 1;
@@ -1810,9 +1814,10 @@ function updateBattle(dt) {
   for (const u of alive) if (u.target && !u.target.dead) busy.set(u.target, (busy.get(u.target) || 0) + 1);
   for (const u of alive) {
     u.hit = Math.max(0, u.hit - dt * 5); u.lunge = Math.max(0, u.lunge - dt * 5); u.retg -= dt; if (u.slowT) u.slowT = Math.max(0, u.slowT - dt);
-    if (u.blow && B.time >= u.blow.at) { const tg = u.blow.tg; u.blow = null;
-      if (!tg.dead && Math.hypot(tg.x - u.x, tg.y - u.y) < u.range + tg.r + u.r + 30) { if (tg.t !== 'boss' && !tg.isHero) { const d = Math.hypot(tg.x - u.x, tg.y - u.y) || 1; tg.x += (tg.x - u.x) / d * 9; tg.y += (tg.y - u.y) / d * 9; }
-        damage(tg, u.dmg, u); ring(tg.x, tg.y, 30, 0x9fc4ff); burst(tg.x, tg.y, [0x8a8070, 0x6a6050, 0xb0a890], 10, 2.2, 0.7, -0.6); addShake(0.08); sfx('hit'); } }
+    if (u.blows && u.blows.length && B.time >= u.blows[0].at) { const b = u.blows.shift(), near = v => v && !v.dead && Math.hypot(v.x - u.x, v.y - u.y) < u.range + v.r + u.r + 30;
+      const tg = near(b.tg) ? b.tg : enemiesOf(u.team).find(near); // the target fell mid-combo: the next blow takes whoever stands in reach
+      if (tg) { if (tg.t !== 'boss' && !tg.isHero) { const d = Math.hypot(tg.x - u.x, tg.y - u.y) || 1; tg.x += (tg.x - u.x) / d * 9; tg.y += (tg.y - u.y) / d * 9; }
+        damage(tg, u.dmg * b.m, u); ring(tg.x, tg.y, 30, 0x9fc4ff); burst(tg.x, tg.y, [0x8a8070, 0x6a6050, 0xb0a890], 10, 2.2, 0.7, -0.6); addShake(0.08); sfx('hit'); } }
     if (u.slam && B.time >= u.slam.at) { const S = u.slam, sp = TYPES[u.t].splash; u.slam = null; aoe(S.x, S.y, sp, u.dmg, u.team, u); ring(S.x, S.y, sp, 0xffe8c0); burst(S.x, S.y, [0xffe8c0, 0x8a7a6a], 20, 4); addShake(0.2); sfx('boom'); }
     if (u.wetT) { u.wetT = Math.max(0, u.wetT - dt); if (Math.random() < dt * (u.isHero || u.t === 'boss' ? 10 : 6) && pData.length < PMAX - 80) { const a = Math.random() * 6.283, r = Math.random() * (u.r || 12);
       pData.push({ x: toX(u.x + Math.cos(a) * r), y: 0.9 + Math.random() * 0.9, z: toZ(u.y + Math.sin(a) * r), vx: 0, vy: -0.5, vz: 0, g: 14, life: 0.45, c: new THREE.Color(Math.random() < 0.5 ? 0xbff4ff : 0x4fb8ff) }); } } // wet squads drip
@@ -2605,10 +2610,10 @@ for (const t in SPR_SIZE) for (const team of [0, 1]) {
 const HEAVY = t => t === 'golem' || t === 'boss';
 // heroes with a real baked attack (Blender, Quaternius UAL clip, 12 poses): played straight through at this length, the shot leaves the hand at 'release'
 const HERO_CLIP = { h_storm: { dur: 0.8, release: 0.32 }, // Sword_Attack: wind-up, low sweeping strike, recovery
-  h_ember: { dur: 0.8, release: 0.27 }, h_tide: { dur: 0.9, release: 0.71, rand: 1, segs: [[0, 10, 0.5], [0, 10, 0.5], [0, 10, 0.5]] } /* Spell_Simple_Enter cast, then Sword_Regular_C as an overhead water slam */, h_dawn: { dur: 0.8, release: 0.32 } /* Sword_Attack, the same strike as Stormcaller */, h_warden: { dur: 0.8, release: 0.12, segs: [[0, 7, 0.5], [8, 15, 0.5], [16, 31, 0.3]] } /* each sword blow is its own run of poses that starts and ends on the idle pose, so he never snaps out of mid-combo */ /* he alternates Shield_Dash (attack: the shield is furthest out 12% in) with the next blow of Sword_Regular_Combo (attack2: three blows, poses [from, to, where the blade lands]) */ };
+  h_ember: { dur: 0.8, release: 0.27 }, h_tide: { dur: 0.9, release: 0.71, rand: 1, segs: [[0, 10, 0.5], [0, 10, 0.5], [0, 10, 0.5]] } /* Spell_Simple_Enter cast, then Sword_Regular_C as an overhead water slam */, h_dawn: { dur: 0.8, release: 0.32 } /* Sword_Attack, the same strike as Stormcaller */, h_warden: { dur: 0.8, release: 0.12, dur2: 1.6, hits: [0.16, 0.32, 0.64], segs: [[0, 25, 0.16]] } /* Shield_Dash, then the whole Sword_Regular_Combo (idle, three blows, back to idle) as one 1.6 s turn: three hits, at the three contacts */ /* he alternates Shield_Dash (attack: the shield is furthest out 12% in) with the next blow of Sword_Regular_Combo (attack2: three blows, poses [from, to, where the blade lands]) */ };
 // the next blow is picked one blow ahead (u.na), so the wind-up timing below already knows it; Tide picks hers at random
 const willAlt = u => { const HC = HERO_CLIP[u.t]; if (u.na == null) u.na = HC && HC.rand ? Math.random() < 0.5 : !u.alt; return u.na; };
-const nextBlow = u => { u.alt = willAlt(u); u.na = null; if (u.alt) u.seg = ((u.seg == null ? -1 : u.seg) + 1) % 3; }; // shield, sword blow 1, shield, sword blow 2, ... // Punch_Cross (standing pose added at both ends): guard up, drive the rear hand out, back
+const nextBlow = u => { const HC = HERO_CLIP[u.t]; u.alt = willAlt(u); u.na = null; if (u.alt) u.seg = ((u.seg == null ? -1 : u.seg) + 1) % (HC && HC.segs ? HC.segs.length : 1); }; // shield, sword blow 1, shield, sword blow 2, ... // Punch_Cross (standing pose added at both ends): guard up, drive the rear hand out, back
 // how far each model's walk cycle carries it, in model units (measured from the baked clips: how fast a planted foot slides back, times the frames)
 // the old rule assumed 1.0 for every model: the Warlord's legs cycled 44% faster than he moved, so he skated
 const STRIDE = { boss: 1.44, golem: 1.29, h_storm: 1.44, h_dawn: 1.24, h_ember: 1.26, h_tide: 1.26, h_warden: 1.24 }; // the Warden walks Walk_Loop like Dawn
@@ -2632,9 +2637,10 @@ function pushSquadDyn(u, dt) {
   const tg = u.target, near = u.lunge > 0 || (tg && !tg.dead && Math.hypot(tg.x - u.x, tg.y - u.y) < u.range + tg.r + u.r + 10);
   u.fT = near ? 0.9 : Math.max(0, (u.fT || 0) - dt); // stays 'in the fight' a moment after a foe falls: no flicker between ranks and melee
   const fighting = u.fT > 0, spread = 1 + (u.fSp = (u.fSp || 0) + ((fighting ? 0.15 : 0) - (u.fSp || 0)) * Math.min(1, dt * 2)); // ranks loosen a little, smoothly
-  const HC = HERO_CLIP[u.t], rel = HC ? (HC.segs && willAlt(u) ? HC.segs[((u.seg == null ? -1 : u.seg) + 1) % 3][2] : HC.release) * HC.dur : 0.17; // the next blow's release: with two attacks, the one that comes next
+  const HC = HERO_CLIP[u.t], rel = HC ? (HC.segs && willAlt(u) ? HC.segs[((u.seg == null ? -1 : u.seg) + 1) % HC.segs.length][2] * (HC.dur2 || HC.dur) : HC.release * HC.dur) : 0.17; // the next blow's release: with two attacks, the one that comes next
   if (u.isHero && u.range >= 60 && near && u.timer > 0 && u.timer < rel && !u._pre && !(u.lunge > 0)) { u._pre = 1; if (HC && HC.segs) nextBlow(u); for (const s of u.sol) if (!s.dead) s.lgD = 0; } // anticipation: the wind-up starts before the shot, so it leaves his hand at the clip's release
-  if (u.lunge > 0.9 && !u._lg) { u._lg = 1; if (u._pre) u._pre = 0; else { if (HC && HC.segs) nextBlow(u); for (const s of u.sol) if (!s.dead) s.lgD = n === 1 ? 0 : Math.random() * (MELEE(u.t) ? 0.35 : 0.06); /* archers loose together with the arrow and its sound */ } } if (u.lunge < 0.5) u._lg = 0;
+  const rose = u.lunge > (u._pl || 0) + 0.01; u._pl = u.lunge; // a new blow: lunge jumps back up (the old test, lunge > 0.9, missed blows when a slow frame came after the hit)
+  if (rose) { if (u._pre) u._pre = 0; else { if (HC && HC.segs) nextBlow(u); for (const s of u.sol) if (!s.dead) s.lgD = n === 1 ? 0 : Math.random() * (MELEE(u.t) ? 0.35 : 0.06); /* archers loose together with the arrow and its sound */ } }
   let any = false;
   u.sol.forEach((s, i) => {
     if (i >= alive && !s.dead) s.dead = 0.0001;
@@ -2667,7 +2673,7 @@ function pushSquadDyn(u, dt) {
     if (u.marching) sw = Math.atan2(u.vx, u.vy); else if (fighting && tg && !tg.dead) sw = Math.atan2(toX(tg.x) - s.x, toZ(tg.y) - s.z);
     let dy2 = sw - s.yaw; while (dy2 > Math.PI) dy2 -= 2 * Math.PI; while (dy2 < -Math.PI) dy2 += 2 * Math.PI; const sTurn = solo ? turnRate(u) * 1.2 : 4; s.yaw += Math.max(-dt * sTurn, Math.min(dt * sTurn, dy2 * Math.min(1, dt * 6)));
     if (s.lgD >= 0) { s.lgD -= dt; if (s.lgD < 0) s.lg = 1; }
-    s.lg = Math.max(0, s.lg - dt * (HEAVY(t) ? 2.2 : HERO_CLIP[t] ? 1 / HERO_CLIP[t].dur : u.isHero && u.range >= 60 ? 2.4 : 4)); // timing: a golem or Warlord takes almost twice as long over a blow
+    s.lg = Math.max(0, s.lg - dt * (HEAVY(t) ? 2.2 : HERO_CLIP[t] ? 1 / (u.alt && HERO_CLIP[t].dur2 || HERO_CLIP[t].dur) : u.isHero && u.range >= 60 ? 2.4 : 4)); // timing: a golem or Warlord takes almost twice as long over a blow
     if ((s.plg || 0) > SWING_HIT && s.lg <= SWING_HIT && tg && !tg.dead && MELEE(t) && !TYPES[t].splash) swingContact(u, s, tg);
     if ((s.plg || 0) > SWING_HIT && s.lg <= SWING_HIT && HEAVY(t)) s.sq = 1; s.sq = Math.max(0, (s.sq || 0) - dt * 5);
     s.plg = s.lg;
@@ -2800,7 +2806,7 @@ const ATK_EASE = t => t < 0.4 ? 0.4 * Math.pow(t / 0.4, 2.2) : 0.4 + 0.6 * (1 - 
 function clipAt(L, p, loop) { const n = L.length; p = loop ? ((p % n) + n) % n : Math.max(0, Math.min(n - 1, p)); const i = Math.floor(p); _af = loop || i < n - 1 ? p - i : 0; return L[Math.min(i, n - 1)]; }
 function animFrame(A, s) {
   if (s.fall) return clipAt(A.death, Math.pow(s.fall, 1.6) * (A.death.length - 1)); // falls slowly at first, then drops: gravity
-  if (s.lunge > 0 && !A.n.layer) { const sg = s.alt && A.attack2 && HERO_CLIP[s.t] && HERO_CLIP[s.t].segs; if (sg) { const [a, b] = sg[s.seg]; return clipAt(A.attack2, a + (1 - s.lunge) * (b - a)); } const L = A.attack; return clipAt(L, (HERO_CLIP[s.t] ? 1 - s.lunge : ATK_EASE(1 - s.lunge)) * (L.length - 1)); } // a real clip carries its own timing; a hero with two attacks alternates them
+  if (s.lunge > 0 && !A.n.layer) { const sg = s.alt && A.attack2 && HERO_CLIP[s.t] && HERO_CLIP[s.t].segs; if (sg) { const [a, b] = sg[s.seg % sg.length]; return clipAt(A.attack2, a + (1 - s.lunge) * (b - a)); } const L = A.attack; return clipAt(L, (HERO_CLIP[s.t] ? 1 - s.lunge : ATK_EASE(1 - s.lunge)) * (L.length - 1)); } // a real clip carries its own timing; a hero with two attacks alternates them
   if (s.mv) return clipAt(A.walk, s.walk / (Math.PI * 2) * A.walk.length, 1);
   return clipAt(A.idle, now() * 3 + s.walk * 7, 1);
 }
