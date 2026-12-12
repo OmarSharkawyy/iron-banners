@@ -278,5 +278,5 @@ function updateFx(dt, t) {
   flames.forEach((f, i) => { const k = 0.85 + Math.sin(t * 9 + i * 2) * 0.1 + Math.sin(t * 23 + i) * 0.06; f.scale.y = (i % 2 ? 0.7 : 1.9) * k; });
   torchLights.forEach((l, i) => l.intensity = 22 + Math.sin(t * 9 + i * 2) * 4 + Math.sin(t * 21 + i) * 2);
   arenaTick(dt, t);
-  pulses.forEach((p, i) => { const v = p.base + Math.sin(t * p.sp + i * 1.7) * p.amp + Math.sin(t * p.sp * 2.3 + i) * p.amp * 0.4; if (p.op) p.o.opacity = v; else if (p.sc) p.o.scale.set(v, v, 1); else p.o.intensity = v; });
+  pulses.forEach((p, i) => { const v = p.base + Math.sin(t * p.sp + i * 1.7) * p.amp + Math.sin(t * p.sp * 2.3 + i) * p.amp * 0.4; if (p.op) p.o.opacity = v; else if (p.sc) p.o.scale.set(v, v * (p.ar || 1), 1); else p.o.intensity = v; });
 }

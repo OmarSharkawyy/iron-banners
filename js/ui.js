@@ -54,7 +54,7 @@ function renderHeroes() {
 $('heroBtn').addEventListener('click', () => { if (state !== 'prep') return; renderHeroes(); $('heroModal').style.display = 'flex'; });
 // Banner March and the Forge open from the lobby; closing returns there
 let backToLobby = false;
-window.openGlory = lobby => { if (state === 'battle') return; backToLobby = !!lobby; renderGlory(); $('gloryModal').style.display = 'flex'; requestAnimationFrame(() => { const m = $('gloryList').querySelector('.bm-flag.ready') || $('gloryList').querySelector('.bm-flag.here'); if (m) m.scrollIntoView({ inline: 'center', block: 'nearest' }); }); };
+window.openGlory = lobby => { if (state === 'battle') return; backToLobby = !!lobby; renderGlory(); $('gloryModal').style.display = 'flex'; requestAnimationFrame(() => { const P = $('gloryList').querySelector('.bm-pole:not(.bm-lvpole)'), m = P && (P.querySelector('.bm-flag.ready') || P.querySelector('.bm-flag.here')); if (m) m.scrollIntoView({ inline: 'center', block: 'nearest' }); }); };
 window.openFusion = lobby => { if (state === 'battle') return; backToLobby = !!lobby; fuseSel = [];
   if (S.tips && S.tips.forge && !S.tips.forgepick && !S.bench.length) { const l = Math.max(1, recruitLvl() - 1); S.bench.push({ t: 'pike', l }, { t: 'archer', l }); save(); toast('Two spare squads to try the Forge'); } // free trial
   renderFusion(); $('fusionModal').style.display = 'flex'; runTips(); };

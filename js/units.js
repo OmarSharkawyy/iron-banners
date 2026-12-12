@@ -211,7 +211,7 @@ function pushSquadDyn(u, dt) {
     s.plg = s.lg;
     if (u.isHero) { u.fx = s.x; u.fz = s.z; u.fyaw = s.yaw; }
     const cast = u.castT != null && B ? Math.max(0, 1 - (B.time - u.castT) / 0.32) : 0;
-    soldiers.push({ sk: u.skin, hu: u.isHero ? u : null, alt: !!u.alt, seg: u.seg | 0, ap: u.isHero && u.range >= 60 && !HERO_CLIP[t] && s.lg > 0 ? 1 - s.lg : -1, atk: u.isHero && !HERO_CLIP[t] && s.lg > 0 ? ATK_W(1 - s.lg) : 0, sq: s.sq, cast, t, l: u.l, team: u.team, X: s.x, Z: s.z, yaw: s.yaw, walk: s.ph, lunge: s.lg, hit: u.hit, sc, Y: 0, mv: s.mv, wet: Math.min(1, (u.wetT || 0) / 0.6) });
+    soldiers.push({ sk: u.skin, hu: u.isHero ? u : null, alt: !!u.alt, seg: u.seg | 0, ap: u.isHero && u.range >= 60 && !HERO_CLIP[t] && s.lg > 0 ? 1 - s.lg : -1, atk: u.isHero && !HERO_CLIP[t] && s.lg > 0 ? ATK_W(1 - s.lg) : 0, sq: s.sq, cast, t, l: u.l, team: u.team, X: s.x, Z: s.z, yaw: s.yaw, walk: s.ph, lunge: s.lg, hit: u.hit, sc, Y: 0, mv: s.mv, wet: Math.min(1, (u.wetT || 0) / 0.6), frz: Math.min(1, (u.slowT || 0) / 0.4) });
   });
   if (!any) u.solDone = true;
 }
@@ -234,23 +234,6 @@ function smoothNormals(pos, ix) { // area-weighted normals shared by every verte
   }
   for (let i = 0; i < pos.length; i += 3) { const a = acc.get(key(i)); if (!a) continue; const l = Math.hypot(a[0], a[1], a[2]) || 1; n[i] = a[0] / l; n[i + 1] = a[1] / l; n[i + 2] = a[2] / l; }
   return new THREE.BufferAttribute(n, 3);
-}
-// archer hair: light grey like the Stormcaller hero. The atlas is too scattered to paint, so the shader greys the brown
-// texels that sit high on the model (the head), and leaves skin (brighter) and the team cloth (blue/red) alone.
-function archerHair(mat) {
-  mat.onBeforeCompile = sh => {
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vLocY;').replace('#include <begin_vertex>', '#include <begin_vertex>\n  vLocY = position.y;');
-    const grey = `
-  if (vLocY > 1.68) { vec3 c = diffuseColor.rgb; float L = dot(c, vec3(.3, .59, .11));
-    if (c.r > c.b + .02 && c.r < c.g * 1.9 && L < .3) diffuseColor.rgb = vec3(min(.72, .08 + L * 2.6)) * vec3(.96, .98, 1.); }`; // grey that keeps the strands' light and dark
-    const greyE = `
-  if (vLocY > 1.68) { vec3 c = totalEmissiveRadiance; float L = dot(c, vec3(.3, .59, .11));
-    if (c.r > c.b + .01 && L < .3 * emissiveIntensityRef) totalEmissiveRadiance = vec3(min(.72 * emissiveIntensityRef, .08 * emissiveIntensityRef + L * 2.6)) * vec3(.96, .98, 1.); }`;
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vLocY;\nconst float emissiveIntensityRef = ' + mat.emissiveIntensity.toFixed(2) + ';')
-      .replace('#include <map_fragment>', '#include <map_fragment>' + grey)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>' + greyE);
-  };
-  mat.customProgramCacheKey = () => 'archerHair'; return mat;
 }
 // full ground shadow for every animated unit and hero: the same instances drawn again, flattened onto the ground along the key light.
 // Starts at the feet and follows every pose; cheaper than a live shadow map on phones, and the stencil keeps overlaps one even shade.
@@ -309,7 +292,6 @@ function loadAnim(t) {
       mats = ['blue', 'red'].map(tn => { const tex = j.sameTex && tex1 ? tex1 : (tex1 = animTexLoader.load('assets/models/' + t + '_' + tn + '.webp')); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
         return new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0.22, roughness: 0.75, metalness: 0.05, side: j.tex ? THREE.DoubleSide : THREE.FrontSide }); });
     }
-    if (t === 'archer' && uva) mats.forEach(archerHair);
     const A = { n: {} };
     for (const k in j.anims) { A[k] = []; for (const s of j.anims[k]) { await slice(); A[k].push((() => {
       const raw = b64(s, 3, Int16Array), i16 = new Int16Array(raw.buffer, raw.byteOffset, raw.byteLength / 2), pos = new Float32Array(i16.length);
@@ -407,7 +389,8 @@ function flushSoldiers() {
         if (ANIM_HANDL[s.t]) { at(ANIM_HANDL[s.t], s.hu.handLW || (s.hu.handLW = new THREE.Vector3())); at(ANIM_ARML[s.t], s.hu.armLW || (s.hu.armLW = new THREE.Vector3())); } // the other hand: the Warden's shield arm
         s.hu.hsz = size; if (s.hu.prep) { s.hu.fyaw = s.yaw; s.hu.fx = s.X; s.hu.fz = s.Z; } } // the middle of the hand in the pose drawn this frame
       const dk = (s.fall ? 1 - s.fall * 0.35 : 1) * (ANIM_LIFT[s.t] || UNIT_LIFT), h = 1 + s.hit * 1.2;
-      if (s.wet) { const w = s.wet, sh = 1 + w * 0.25 * Math.max(0, Math.sin(now() * 7 + s.X * 1.3 + s.Z)); im.setColorAt(k, _c.setRGB(dk * h * (1 - 0.45 * w) * sh, dk * h * (1 - 0.08 * w) * sh, dk * h * (1 + 0.6 * w) * sh)); } // wet: blue, with a shine that runs over them
+      if (s.frz) { const f = s.frz, gl = 1 + f * 0.18 * Math.max(0, Math.sin(now() * 3 + s.X * 2.1 + s.Z * 1.3)); im.setColorAt(k, _c.setRGB(dk * h * (1 - 0.82 * f) * gl, dk * h * (1 + 0.35 * f) * gl, dk * h * (1 + 1.2 * f) * gl)); } // chilled by Frost Mages: pale ice blue with a cold glint
+      else if (s.wet) { const w = s.wet, sh = 1 + w * 0.25 * Math.max(0, Math.sin(now() * 7 + s.X * 1.3 + s.Z)); im.setColorAt(k, _c.setRGB(dk * h * (1 - 0.45 * w) * sh, dk * h * (1 - 0.08 * w) * sh, dk * h * (1 + 0.6 * w) * sh)); } // wet: blue, with a shine that runs over them
       else im.setColorAt(k, _c.setRGB(dk * h, dk * h, dk * h));
       im.count++; used.add(im);
       if (bn < 2400) { const f = 1 - s.fall * 0.5; blobs.setMatrixAt(bn++, _m.compose(_v.set(s.X, 0.03, s.Z), _q.setFromAxisAngle(_up, s.yaw), _s.set(size * 0.34 * f, 1, size * 0.3 * f))); } // dark contact right under the feet

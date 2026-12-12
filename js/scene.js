@@ -45,7 +45,7 @@ function adaptRes() {
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = GFX === 'low' ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap; if (LITE) renderer.shadowMap.autoUpdate = false;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(42, 1, 2, 400);   // near 2 (not 0.5): 4x more depth precision, phones flickered on the flat ground layers
+const camera = new THREE.PerspectiveCamera(50, 1, 2, 400);   // lens 50: a little perspective, near soldiers bigger than far ones   // near 2 (not 0.5): 4x more depth precision, phones flickered on the flat ground layers
 const hemi = new THREE.HemisphereLight(0x8fa4d8, 0x1a1410, 1.6); scene.add(hemi);
 const key = new THREE.DirectionalLight(0xbfd0ff, 2.6); key.position.set(-14, 30, 12); key.castShadow = true;
 const SHADOW_RES = GFX === 'low' || PHONE ? 2048 : 4096; // low quality gets a lighter shadow map
@@ -61,7 +61,7 @@ const glowTex = canvasTex(64, 64, (g) => { const r = g.createRadialGradient(32, 
 const DECO_TEX = {}; for (const n of ['tree', 'rock', 'wall', 'dais']) new THREE.TextureLoader().load('assets/env/' + n + '.webp', t => { t.colorSpace = THREE.SRGBColorSpace; DECO_TEX[n] = t; envKey = -1; }, undefined, () => {});
 let groundTex = null; new THREE.TextureLoader().load('assets/env/ground.webp', t => { t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; groundTex = t; envKey = -1; }, undefined, () => {});
 let env = null, envKey = -1, torchLights = [], flames = [], pulses = [];
-const RUINS_TEX = {}; for (const n of ['ruins_ground', 'ruins_ground_n']) new THREE.TextureLoader().load('assets/env/' + n + '.webp', t => { if (n === 'ruins_ground') t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; RUINS_TEX[n] = t; envKey = -1; }, undefined, () => {});
+const RUINS_TEX = {}; for (const n of ['ruins_ground', 'ruins_ground_n']) new THREE.TextureLoader().load('assets/env/' + n + '.webp', t => { if (n !== 'ruins_ground_n') t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; RUINS_TEX[n] = t; envKey = -1; }, undefined, () => {});
 const FORCE_THEME = (location.hash.match(/theme=(\w+)/) || [])[1];
 // ---- battlefield props modelled in Blender (assets/models/props.json) ----
 const DESERT_TEX = {}; for (const n of ['desert_ground', 'desert_ground_n', 'desert_map']) new THREE.TextureLoader().load('assets/env/' + n + '.webp', t => { if (n !== 'desert_ground_n') t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.userData = { keep: 1 }; DESERT_TEX[n] = t; envKey = -1; });
@@ -83,12 +83,12 @@ function propParts(name) { // geometry + material per part, built once and share
   }
   return (propCache[name] = out);
 }
-function addProps(group, name, list, shadow) { // list of [x, z, rotY, scale]
+function addProps(group, name, list, shadow) { // list of [x, z, rotY, scale, y]
   if (!PROPS || !PROPS[name] || !list.length) return;
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3();
   for (const { g, mat } of propParts(name)) {
     const im = new THREE.InstancedMesh(g, mat, list.length); im.userData.keep = true;
-    list.forEach(([x, z, ry, s], i) => im.setMatrixAt(i, m4.compose(v.set(x, 0, z), q.setFromEuler(e.set(0, ry || 0, 0)), sc.setScalar(s || 1))));
+    list.forEach(([x, z, ry, s, y], i) => im.setMatrixAt(i, m4.compose(v.set(x, y || 0, z), q.setFromEuler(e.set(0, ry || 0, 0)), sc.setScalar(s || 1))));
     im.castShadow = !!shadow; im.receiveShadow = true; group.add(im);
   }
 }
@@ -326,7 +326,7 @@ function buildDesert(grp, R) { // sun-baked desert: painted map in the middle, s
   addProps(grp, 'banner', off([[-6, -44, 0, 1.1], [6, -44, 0, 1.1]]), true);
   addProps(grp, 'catapult', off([[-24, -32, 0.5, 1], [26, -28, -0.5, 1]]), true);
   const rocks = [[], [], []], trees = [[], [], []];
-  for (let i = 0; i < 400 && rocks[0].length + rocks[1].length + rocks[2].length < 26; i++) { const x = (R() - .5) * 100, z = -65 + R() * 115; if (clear(x, z) || Math.abs(x) < 18) continue; rocks[Math.floor(R() * 3)].push([x, z, R() * 6, 0.6 + R() * 0.9]); }
+  for (let i = 0; i < 400 && rocks[0].length + rocks[1].length + rocks[2].length < 26; i++) { const x = (R() - .5) * 100, z = -65 + R() * 115; if (clear(x, z) || Math.abs(x) < 18 || nearCastle(x, z)) continue; rocks[Math.floor(R() * 3)].push([x, z, R() * 6, 0.6 + R() * 0.9]); }
   for (let i = 0; i < 300 && trees[0].length + trees[1].length + trees[2].length < 9; i++) { const x = (R() - .5) * 100, z = -60 + R() * 110; if (clear(x, z) || Math.abs(x) < 20) continue; trees[Math.floor(R() * 3)].push([x, z, R() * 6, 0.7 + R() * 0.4]); }
   rocks.forEach((l, i) => addSand('rock' + i, l, true)); trees.forEach((l, i) => addProps(grp, 'deadtree' + i, off(l), true));
   // saguaro cacti: ribbed trunks with arms, one instanced mesh per part
@@ -353,18 +353,69 @@ function buildDesert(grp, R) { // sun-baked desert: painted map in the middle, s
   for (let i = 0; i < 12; i++) { const x = (R() - .5) * 80, z = -55 + R() * 95; if (clear(x, z)) continue;
     const ds = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xf3d6a0, transparent: true, opacity: 0.16, depthWrite: false })); ds.position.set(x, 1.4, z); ds.scale.set(20, 5, 1); grp.add(ds); }
 }
+// the enemy stronghold behind the red line: curtain wall, towers and a gate from the stone kit, burning in places.
+// One instanced mesh per stone part; fire is a few additive sprites that flicker through pulses, only two real lights.
+let flameTex = null;
+const CASTLE_Z = -38; const nearCastle = (x, z) => z < CASTLE_Z + 8 && z > CASTLE_Z - 16 && Math.abs(x) < 66; // keep trees and graves out of the wall
+function fireTex() {
+  if (flameTex) return flameTex;
+  flameTex = canvasTex(64, 128, (g) => {
+    const gr = g.createRadialGradient(32, 96, 2, 32, 84, 60); gr.addColorStop(0, 'rgba(255,250,215,1)'); gr.addColorStop(0.25, 'rgba(255,190,80,.95)'); gr.addColorStop(0.55, 'rgba(255,90,20,.55)'); gr.addColorStop(1, 'rgba(200,30,0,0)');
+    g.fillStyle = gr; g.beginPath(); g.moveTo(32, 2); g.bezierCurveTo(46, 40, 62, 70, 56, 100); g.bezierCurveTo(50, 124, 14, 124, 8, 100); g.bezierCurveTo(2, 70, 18, 40, 32, 2); g.fill(); });
+  flameTex.userData = { keep: 1 }; return flameTex;
+}
+function addFire(grp, x, y, z, s, light) { // a flame (tall, flickering), a hot core, a glow on the ground and a dark smoke plume
+  const ft = fireTex();
+  const fl = new THREE.Sprite(new THREE.SpriteMaterial({ map: ft, color: 0xffa060, blending: THREE.AdditiveBlending, depthWrite: false })); fl.center.set(0.5, 0.1); fl.position.set(x, y, z); grp.add(fl);
+  const f2 = new THREE.Sprite(new THREE.SpriteMaterial({ map: ft, color: 0xff6a20, blending: THREE.AdditiveBlending, depthWrite: false })); f2.center.set(0.5, 0.1); f2.position.set(x + 0.3 * s, y, z + 0.2); grp.add(f2);
+  const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xff5a18, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.55 })); gl.position.set(x, y + 0.4 * s, z); gl.scale.set(5 * s, 4 * s, 1); grp.add(gl);
+  const sm = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0x140c08, transparent: true, opacity: 0.45, depthWrite: false })); sm.position.set(x - 0.6 * s, y + 4.2 * s, z - 0.5); sm.scale.set(4.5 * s, 7 * s, 1); grp.add(sm);
+  pulses.push({ o: fl, base: 1.3 * s, amp: 0.18 * s, sp: 9, sc: 1, ar: 2 }, { o: f2, base: 0.9 * s, amp: 0.16 * s, sp: 12, sc: 1, ar: 1.8 }, { o: gl.material, base: 0.5, amp: 0.12, sp: 7, op: 1 }, { o: sm.material, base: 0.4, amp: 0.08, sp: 1.1, op: 1 });
+  if (light) { const pl = new THREE.PointLight(0xff7a30, 30 * s, 16 * s, 2); pl.position.set(x, y + 1.6, z + 1); grp.add(pl); pulses.push({ o: pl, base: 30 * s, amp: 6 * s, sp: 8 }); }
+}
+function buildCastle(grp, R) {
+  // the enemy stronghold from the stone kit, about a third bigger than the field props: a gatehouse, two lines of curtain wall
+  // with towers, and a tall keep with two flanking towers behind it for a skyline. Every stone part is one instanced mesh.
+  const Z = CASTLE_Z, W = 1.3;
+  addProps(grp, 'gate', [[0, Z, 0, 1.35]], true);
+  addProps(grp, 'wall', [-15.4, 15.4, -31, 31, -46.6, 46.6].map(x => [x, Z - 0.4, 0, W]), true);
+  const TW = [[-23.2, 1.4], [23.2, 1.4], [-38.8, 1.25], [38.8, 1.25], [-54.4, 1.3], [54.4, 1.3]];
+  addProps(grp, 'tower', TW.map(([x, s]) => [x, Z, 0, s]).concat([[0, Z - 12, 0, 1.8], [-13, Z - 8.5, 0.3, 1.45], [13, Z - 8.5, -0.3, 1.45]]), true);
+  addProps(grp, 'banner', [[-23.2, Z + 1.5, 0, 1.5, 17.8], [23.2, Z + 1.5, 0, 1.5, 17.8], [0, Z - 12, 0, 2, 29.6], [-38.8, Z + 1, 0, 1.3, 15.9], [38.8, Z + 1, 0, 1.3, 15.9]], false);
+  // rocks and broken stone heaped at the foot of the wall
+  const rocks = [[], [], []];
+  for (const [x, dz, k, s] of [[-8.5, 4.5, 2, 0.9], [9, 5, 0, 1], [-17, 4, 1, 1.1], [17.5, 4.2, 2, 1], [-28, 4.5, 0, 1.2], [29, 4, 1, 1.2], [-34, 5.5, 2, 0.9], [35, 6, 0, 1], [-46, 4.5, 1, 1.3], [47, 4.5, 2, 1.2]]) rocks[k].push([x, Z + dz, R() * 6, s]);
+  rocks.forEach((l, i) => addProps(grp, 'rock' + i, l, true));
+  addProps(grp, 'rubble', [[-12, Z + 6, 0.5, 1.1], [13, Z + 6.5, 2.4, 1.2], [-25, Z + 6.5, 1.2, 1], [26, Z + 7, 4, 1]], true);
+  // fire: braziers at the gate (the only two real lights), a hot glow in the arch, burning rubble, torches on the gatehouse towers
+  // and a few fires on the battlements. Glows and smoke are sprites; torches are two sprites each.
+  const arch = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xff6a20, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.6 })); arch.position.set(0, 3.2, Z + 3.4); arch.scale.set(6, 7, 1); grp.add(arch);
+  pulses.push({ o: arch.material, base: 0.55, amp: 0.15, sp: 3, op: 1 });
+  addFire(grp, -5.8, 0.3, Z + 5, 1.15, true); addFire(grp, 5.8, 0.3, Z + 5, 1.15, true);
+  for (const [x, dz, sc] of [[-12, 6, 1.2], [13, 6.5, 1.3], [-25, 6.5, 1], [26, 7, 1.1]]) addFire(grp, x, 0.5, Z + dz, sc, false);
+  for (const [x, y, dz, sc] of [[-31, 10.4, 0.6, 0.9], [46.6, 10.4, 0.6, 1], [-38.8, 16, 0, 1.1], [13, 18.6, -8.5, 1]]) addFire(grp, x, y, Z + dz, sc, false);
+  for (const x of [-23.2, 23.2]) addTorch(grp, x - 2.2, 6.5, Z + 5.1);
+  for (const x of [-23.2, 23.2]) addTorch(grp, x + 2.2, 6.5, Z + 5.1);
+  // scorched ground in front of the wall
+  const scorch = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: glowTex, color: 0x000000, transparent: true, opacity: 0.55, depthWrite: false }));
+  scorch.scale.set(100, 1, 18); scorch.position.set(0, 0.03, Z + 5); grp.add(scorch);
+}
+function addTorch(grp, x, y, z) { // a small wall torch: flame and glow, no light
+  const fl = new THREE.Sprite(new THREE.SpriteMaterial({ map: fireTex(), color: 0xffa060, blending: THREE.AdditiveBlending, depthWrite: false })); fl.center.set(0.5, 0.1); fl.position.set(x, y, z); grp.add(fl);
+  const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xff6a20, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.6 })); gl.position.set(x, y + 0.5, z); gl.scale.set(2.6, 2.6, 1); grp.add(gl);
+  pulses.push({ o: fl, base: 0.75, amp: 0.12, sp: 11, sc: 1, ar: 2 }, { o: gl.material, base: 0.55, amp: 0.12, sp: 8, op: 1 });
+}
 function buildRuins(grp, R) { // moonlit graveyard ruins around the open stone field
   const clear = (x, z) => Math.abs(x) < 15.5 && z > -31 && z < 31;   // keep the battle field free
   // big set pieces beyond the enemy line
-  addProps(grp, 'crypt', [[0, -42, 0, 1.25]], true);
-  const PORTALS = [[-12.5, -35, 0.3, 1.05], [14, -40, -0.3, 0.9]];
-  addProps(grp, 'portal', PORTALS, true);
-  addProps(grp, 'ruinwall', [[-23, -36, 0.15, 1], [25, -33, -0.2, 1], [-19.5, -16, Math.PI / 2 + 0.08, 1], [19.8, 2, -Math.PI / 2, 1], [-19.5, 22, Math.PI / 2, 0.9], [33, -24, 0.5, 1], [-36, 4, 1.2, 1]], true);
+  buildCastle(grp, R);
+  const PORTALS = [];
+  addProps(grp, 'ruinwall', [[-19.5, -16, Math.PI / 2 + 0.08, 1], [19.8, 2, -Math.PI / 2, 1], [-19.5, 22, Math.PI / 2, 0.9], [33, -24, 0.5, 1], [-36, 4, 1.2, 1]], true);
   addProps(grp, 'pillar0', [[16.5, -29, 0.4, 1], [-17, 3, 1, 1.1], [27, 24, 2, 1], [-31, -26, 0.3, 1]], true);
   addProps(grp, 'pillar1', [[18, -13, 2.2, 1], [-16.5, 33, 0.6, 1], [-17, -27, 1.4, 0.9], [30, -8, 0.2, 1]], true);
-  addProps(grp, 'ironfence', [[-8, -32.5, 0, 1], [8, -32.5, 0, 1], [-17.8, -8, Math.PI / 2, 1], [17.8, -20, Math.PI / 2, 1], [17.8, 20, Math.PI / 2, 1], [-17.8, 17, Math.PI / 2, 1]], true);
+  addProps(grp, 'ironfence', [[-17.8, -8, Math.PI / 2, 1], [17.8, -20, Math.PI / 2, 1], [17.8, 20, Math.PI / 2, 1], [-17.8, 17, Math.PI / 2, 1]], true);
   // lamps along the field edges, each with a cold flame
-  const lamps = [[-15.2, -22], [15.2, -24], [-15.2, -3], [15.2, 0], [-15.2, 16], [15.2, 20], [-6, -33], [6, -33]];
+  const lamps = [[-15.2, -22], [15.2, -24], [-15.2, -3], [15.2, 0], [-15.2, 16], [15.2, 20]];
   addProps(grp, 'lamppost', lamps.map(([x, z]) => [x, z, 0, 1]), true);
   for (const [x, z] of lamps) {
     const fl = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0x6fe6ff, blending: THREE.AdditiveBlending, depthWrite: false })); fl.position.set(x, 3.7, z); fl.scale.set(1.6, 1.6, 1); grp.add(fl);
@@ -384,18 +435,18 @@ function buildRuins(grp, R) { // moonlit graveyard ruins around the open stone f
   // dead trees, graves and rubble on the flanks
   const trees = [[], [], []], graves = [[], [], []], rubble = [], rocks = [[], [], []];
   for (let i = 0; i < 600 && trees[0].length + trees[1].length + trees[2].length < 34; i++) {
-    const x = (R() - .5) * 110, z = -70 + R() * 125; if (Math.abs(x) < 17 || (z < -36 && Math.abs(x) < 8)) continue;
+    const x = (R() - .5) * 110, z = -70 + R() * 125; if (Math.abs(x) < 17 || nearCastle(x, z)) continue;
     trees[Math.floor(R() * 3)].push([x, z, R() * 6.3, 0.9 + R() * 0.7]);
   }
-  for (const [x, z, k] of [[-15.2, 27, 2], [15.6, 31, 2], [-15.5, -21, 1], [18.5, -35, 2], [15.4, -8, 0], [-15.3, 6, 0], [15.6, 18, 1], [-20, -30, 1]]) trees[k].push([x, z, R() * 6, 1.25 + R() * 0.3]);
-  for (const [x, z, k] of [[-15.6, -11, 0], [15.9, -26, 1], [-15.8, 13, 2], [15.9, 25, 0], [-9, -36, 1], [9, -37, 2]]) graves[k].push([x, z, (R() - .5) * 0.6, 0.8]);
+  for (const [x, z, k] of [[-15.2, 27, 2], [15.6, 31, 2], [-15.5, -21, 1], [15.4, -8, 0], [-15.3, 6, 0], [15.6, 18, 1]]) trees[k].push([x, z, R() * 6, 1.25 + R() * 0.3]);
+  for (const [x, z, k] of [[-15.6, -11, 0], [15.9, -26, 1], [-15.8, 13, 2], [15.9, 25, 0]]) graves[k].push([x, z, (R() - .5) * 0.6, 0.8]);
   for (const [x, z] of [[-15, -16], [15.1, 4], [-14.9, 24], [14.8, -30], [-15.1, -30], [15, 14]]) rubble.push([x, z, R() * 6, 0.8]);
   for (let i = 0; i < 400 && graves[0].length + graves[1].length + graves[2].length < 16; i++) {
-    const x = (R() - .5) * 70, z = -55 + R() * 100; if (clear(x, z) || Math.abs(x) < 18) continue;
+    const x = (R() - .5) * 70, z = -55 + R() * 100; if (clear(x, z) || Math.abs(x) < 18 || nearCastle(x, z)) continue;
     graves[Math.floor(R() * 3)].push([x, z, (R() - .5) * 0.6, 0.9 + R() * 0.3]);
   }
-  for (let i = 0; i < 300 && rubble.length < 22; i++) { const x = (R() - .5) * 60, z = -50 + R() * 95; if (clear(x, z)) continue; rubble.push([x, z, R() * 6, 0.7 + R() * 0.6]); }
-  for (let i = 0; i < 300 && rocks[0].length + rocks[1].length + rocks[2].length < 14; i++) { const x = (R() - .5) * 90, z = -60 + R() * 110; if (Math.abs(x) < 19) continue; rocks[Math.floor(R() * 3)].push([x, z, R() * 6, 0.5 + R() * 0.5]); }
+  for (let i = 0; i < 300 && rubble.length < 22; i++) { const x = (R() - .5) * 60, z = -50 + R() * 95; if (clear(x, z) || nearCastle(x, z)) continue; rubble.push([x, z, R() * 6, 0.7 + R() * 0.6]); }
+  for (let i = 0; i < 300 && rocks[0].length + rocks[1].length + rocks[2].length < 14; i++) { const x = (R() - .5) * 90, z = -60 + R() * 110; if (Math.abs(x) < 19 || nearCastle(x, z)) continue; rocks[Math.floor(R() * 3)].push([x, z, R() * 6, 0.5 + R() * 0.5]); }
   trees.forEach((l, i) => addProps(grp, 'deadtree' + i, l, true)); graves.forEach((l, i) => addProps(grp, 'graves' + i, l, true));
   addProps(grp, 'rubble', rubble, true); rocks.forEach((l, i) => addProps(grp, 'rock' + i, l, true));
   // dark blotches and moss so the tiled stone does not repeat visibly

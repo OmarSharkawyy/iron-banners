@@ -218,6 +218,8 @@ function updateLash(L, dt) {
   if (L.hit && !L.parts.length) L.done = true;
   if (L.t > LASH_CH + LASH_END + 1) { lashClear(L); L.done = true; }
 }
+// Frost Mages' chill: foes move and strike at 40% speed; it lasts 1 s from a level-1 squad, +0.1 s a level (about 3.4 s at level 25)
+const FROST_SLOW = 0.4, frostTime = src => 1 + 0.1 * Math.max(0, ((src && src.l) || 1) - 1);
 const isBig = v => v.isHero || v.t === 'boss' || !!(TYPES[v.t] && TYPES[v.t].big);
 function attack(u, tg) {
   if (u.blindT > 0 && Math.random() < 0.5) { u.lunge = 1; return; } // blinded by steam: half the blows miss
@@ -235,7 +237,7 @@ function attack(u, tg) {
   }
   if (T.proj) {
     const d0 = Math.hypot(tg.x - u.x, tg.y - u.y) || 1;
-    B.proj.push({ kind: T.proj, sx: u.x + (Math.random() - .5) * 24, sy: u.y + (Math.random() - .5) * 16, ex: tg.x, ey: tg.y, tg, p: 0, d0, spd: T.proj === 'bomb' ? 300 : 560, dmg: u.dmg, splash: T.splash || 0, team: u.team, src: u, color: T.color, pierce: T.pierce, slow: T.slow });
+    B.proj.push({ kind: T.proj, sx: u.x + (Math.random() - .5) * 24, sy: u.y + (Math.random() - .5) * 16, ex: tg.x, ey: tg.y, tg, p: 0, d0, spd: T.proj === 'bomb' ? 300 : 560, dmg: u.dmg, splash: T.splash || 0, team: u.team, src: u, color: T.color, pierce: T.pierce, slow: T.slow, bane: T.bane });
     sfx(T.proj === 'bomb' ? 'throw' : T.proj === 'arrow' ? 'bow' : T.slow ? 'frost' : 'zap'); u.lunge = 1; if (B.abyss && u.team === 0) abyssShot(u, tg, T);
   } else {
     u.lunge = 1;
@@ -253,13 +255,13 @@ function impact(p) {
   else if (p.tg && !p.tg.dead) {
     if (p.wet) soak(p.tg);
     if (p.src && p.src.heroKey === 'storm' && p.tg.wetT > 0) shockWet(p.tg, p.src, p.dmg * 0.6, 2);
-    if (p.slow) { p.tg.slowT = 1.5; ring(p.ex, p.ey, 22, 0x9fe8ff); burst(p.ex, p.ey, [0xdff8ff, 0x9fe8ff, 0xffffff], 10, 3, 0.7); }
+    if (p.slow) { for (const v of B.units) if (!v.dead && v.team !== p.team && Math.hypot(v.x - p.ex, v.y - p.ey) < 45 + (v.r || 0)) v.slowT = Math.max(v.slowT || 0, frostTime(p.src)); ring(p.ex, p.ey, 45, 0x9fe8ff); burst(p.ex, p.ey, [0xdff8ff, 0x9fe8ff, 0xffffff], 10, 3, 0.7); }
     hitSpark(p.ex, p.ey, p.color || (p.kind === 'arrow' ? 0xfff0c0 : 0xffffff), p.kind === 'arrow' ? 0.7 : 1.2);
     if (p.pierce) { // the bolt carries on into the next enemy behind the target
       let nx = null, nd = 70; for (const v of B.units) if (!v.dead && v !== p.tg && v.team !== p.team) { const d = Math.hypot(v.x - p.ex, v.y - p.ey); if (d < nd) { nd = d; nx = v; } }
       if (nx) damage(nx, p.dmg, p.src);
     }
-    damage(p.tg, p.dmg, p.src);
+    damage(p.tg, p.dmg * (p.bane && isBig(p.tg) ? p.bane : 1), p.src); // bane: Crossbowmen bolts hit bosses, heroes and big troops harder
   }
 }
 // water + lightning: a wet squad hit by Stormcaller lights up, and the current runs through the water to wet squads nearby
@@ -339,31 +341,36 @@ function updateBattle(dt) {
   const alive = B.units.filter(u => !u.dead), busy = new Map(); // how many squads already go for each foe
   for (const u of alive) if (u.target && !u.target.dead) busy.set(u.target, (busy.get(u.target) || 0) + 1);
   for (const u of alive) {
-    u.hit = Math.max(0, u.hit - dt * 5); u.lunge = Math.max(0, u.lunge - dt * 5); u.retg -= dt; if (u.slowT) u.slowT = Math.max(0, u.slowT - dt);
+    u.hit = Math.max(0, u.hit - dt * 5); u.lunge = Math.max(0, u.lunge - dt * 5 * (u.slowT > 0 ? 0.45 : 1)); // chilled: the swing plays in slow motion u.retg -= dt; if (u.slowT) u.slowT = Math.max(0, u.slowT - dt);
     unitTick(u, dt); if (u.dead) continue; // blindness, shields, burning (js/combos.js)
     if (u.blows && u.blows.length && B.time >= u.blows[0].at) { const b = u.blows.shift(), near = v => v && !v.dead && Math.hypot(v.x - u.x, v.y - u.y) < u.range + v.r + u.r + 30;
       const tg = near(b.tg) ? b.tg : enemiesOf(u.team).find(near); // the target fell mid-combo: the next blow takes whoever stands in reach
       if (tg) { if (tg.t !== 'boss' && !tg.isHero) { const d = Math.hypot(tg.x - u.x, tg.y - u.y) || 1; tg.x += (tg.x - u.x) / d * 9; tg.y += (tg.y - u.y) / d * 9; }
         damage(tg, u.dmg * b.m, u); ring(tg.x, tg.y, 30, 0x9fc4ff); burst(tg.x, tg.y, [0x8a8070, 0x6a6050, 0xb0a890], 10, 2.2, 0.7, -0.6); addShake(0.08); sfx('hit'); } }
     if (u.slam && B.time >= u.slam.at) { const S = u.slam, sp = TYPES[u.t].splash; u.slam = null; aoe(S.x, S.y, sp, u.dmg, u.team, u); ring(S.x, S.y, sp, 0xffe8c0); burst(S.x, S.y, [0xffe8c0, 0x8a7a6a], 20, 4); addShake(0.2); sfx('boom'); }
+    if (u.slowT > 0 && Math.random() < dt * (u.isHero || u.t === 'boss' ? 12 : 5) && pData.length < PMAX - 80) { const a = Math.random() * 6.283, r = Math.random() * (u.r || 12); // chilled: frost flakes drift off them
+      pData.push({ x: toX(u.x + Math.cos(a) * r), y: 0.6 + Math.random() * 1.4, z: toZ(u.y + Math.sin(a) * r), vx: 0, vy: 0.4, vz: 0, g: -0.6, life: 0.7, c: new THREE.Color(Math.random() < 0.5 ? 0xffffff : 0xbfeaff) }); }
     if (u.wetT) { u.wetT = Math.max(0, u.wetT - dt); if (Math.random() < dt * (u.isHero || u.t === 'boss' ? 10 : 6) && pData.length < PMAX - 80) { const a = Math.random() * 6.283, r = Math.random() * (u.r || 12);
       pData.push({ x: toX(u.x + Math.cos(a) * r), y: 0.9 + Math.random() * 0.9, z: toZ(u.y + Math.sin(a) * r), vx: 0, vy: -0.5, vz: 0, g: 14, life: 0.45, c: new THREE.Color(Math.random() < 0.5 ? 0xbff4ff : 0x4fb8ff) }); } } // wet squads drip
     if (!u.target || u.target.dead || u.retg <= 0) {
       let best = null, bd = 1e9;
       // pick by distance, but prefer the foe in your own lane and one not already swamped: squads spread over the front instead of queueing at the middle
       const cost = u.isHero ? v => Math.hypot(v.x - u.x, v.y - u.y) + ((busy.get(v) || 0) - (u.target === v ? 1 : 0)) * 8 // heroes wade into the nearest fight (lane and crowd rules sent the Warden round the edge to the back line)
-        : v => Math.hypot(v.x - u.x, v.y - u.y) + Math.abs(v.x - u.x) * 0.6 + ((busy.get(v) || 0) - (u.target === v ? 1 : 0)) * 35;
+        : v => (Math.hypot(v.x - u.x, v.y - u.y) + Math.abs(v.x - u.x) * 0.6 + ((busy.get(v) || 0) - (u.target === v ? 1 : 0)) * 35)
+          * (TYPES[u.t].bane && isBig(v) ? (v.t === 'boss' || v.isHero ? 0.15 : 0.4) : 1); // Crossbowmen hunt the Warlord and heroes first, then big troops
       for (const v of alive) { if (v.team === u.team || v.dead) continue; const d = cost(v); if (d < bd) { bd = d; best = v; } }
+      if (TYPES[u.t] && TYPES[u.t].bane) { const lord = alive.find(v => v.team !== u.team && !v.dead && v.t === 'boss'); if (lord) { best = lord; bd = 0; } } // Crossbowmen lock on the Warlord while he stands, whatever is in front of them
       const cur = u.target && !u.target.dead ? cost(u.target) : 1e9;
       // a squad already trading blows with its foe stays on it: switching mid-melee spun whole squads (and the Warlord) round and back
-      const engaged = u.target && !u.target.dead && Math.hypot(u.target.x - u.x, u.target.y - u.y) < u.range + u.target.r + u.r * 0.5 + 8;
+      const engaged = u.target && !u.target.dead && Math.hypot(u.target.x - u.x, u.target.y - u.y) < u.range + u.target.r + u.r * 0.5 + 8
+        && !(TYPES[u.t] && TYPES[u.t].bane && u.target.t !== 'boss' && !u.target.isHero); // Crossbowmen drop a lesser foe the moment the Warlord or a hero is worth more
       if (!u.target || u.target.dead || (!engaged && bd < cur * 0.75)) { if (u.target && !u.target.dead) busy.set(u.target, (busy.get(u.target) || 1) - 1); u.target = best; if (best) busy.set(best, (busy.get(best) || 0) + 1); } // no flip-flopping between two foes at the same distance
       u.retg = 0.6 + Math.random() * 0.3;
     }
     const tg = u.target; if (!tg) continue;
     const dx = tg.x - u.x, dy = tg.y - u.y, d = Math.hypot(dx, dy) || 1;
-    u.timer -= dt;
-    const reach = u.range + tg.r + u.r * 0.5, vmax = u.speed * u.spdVar * RUN * (u.slowT > 0 ? 0.7 : 1);
+    u.timer -= dt * (u.slowT > 0 ? FROST_SLOW : 1); // chilled by Frost Mages: slower blows too
+    const reach = u.range * (TYPES[u.t] && TYPES[u.t].bane && (tg.t === 'boss' || tg.isHero) ? 1.6 : 1) + tg.r + u.r * 0.5, vmax = u.speed * u.spdVar * RUN * (u.slowT > 0 ? FROST_SLOW : 1); // bane range x1.6: Crossbowmen reach the Warlord from far back, over their own front line
     u.vx = u.vx || 0; u.vy = u.vy || 0;
     if (u.slot == null) u.slot = (Math.random() - .5) * 2; // this squad's own side of a crowded foe (-1 left .. 1 right)
     if (d > reach && u.delay > 0) u.delay -= dt;
@@ -459,7 +466,7 @@ function finishBattle() {
   if (win) { B.reward = Math.round(rb * (B.lvl % 5 === 0 ? 1.5 : 1)); S.level++; S.recruits = 0; S.loss = 0; S.lossL = 0; } else { B.reward = 0; if (S.lossL === B.lvl) S.loss = (S.loss || 0) + 1; else { S.lossL = B.lvl; S.loss = 1; } } // a loss pays nothing, but wears the enemy down
   S.coins += B.reward; B.gems = 0; B.chest = null;
   if (win) {
-    const boss = B.lvl % 5 === 0; B.gems = boss ? 3 : 0; S.gems += B.gems; B.cards = boss ? giveHeroCards(1) : null;
+    const boss = B.lvl % 5 === 0; B.gems = boss ? 3 : 0; S.gems += B.gems; B.cards = boss && Math.random() < 0.5 ? giveHeroCards(1) : null; // hero cards are rare: half the boss wins
     B.chest = boss ? 'boss' : 'wood';
     if (boss) S.bossQ = (S.bossQ || []).concat([{ type: 'boss', lvl: B.lvl }]); else { const c0 = S.coins; giveChest({ type: 'wood', lvl: B.lvl }, true); B.chestGold = S.coins - c0; } // wooden chest opens straight into the win (its gold is shown with it)
   }

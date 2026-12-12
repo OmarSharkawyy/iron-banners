@@ -74,10 +74,10 @@ function tapChest(i) {
 function openChest(i) { const c = S.chests[i]; if (!c) return; S.chests[i] = null; giveChest(c); }
 // what each chest holds: wood (normal win), gold (daily), boss (every boss kill, never lost to full slots), supply (free every 8 hours)
 const CHEST_LOOT = {
-  wood: { gold: 0.8, gems: [0, 1], cards: [[['common', 0.75], ['rare', 0.25]]], lv: -1, hero: 0.1 },
-  gold: { gold: 3, gems: [5, 10], cards: [[['rare', 1]], [['rare', 0.6], ['epic', 0.4]]], lv: 0, hero: 1 },
-  boss: { gold: 4, gems: [4, 8], cards: [[['rare', 0.5], ['epic', 0.5]], [['rare', 0.6], ['epic', 0.4]]], lv: 0, hero: 1 },
-  supply: { gold: 2, gems: [3, 5], cards: [[['rare', 0.7], ['epic', 0.3]]], lv: 0, hero: 0.35 },
+  wood: { gold: 0.8, gems: [0, 1], cards: [[['common', 0.75], ['rare', 0.25]]], lv: -1, hero: 0.05 }, // hero: chance of one hero card (halved: hero cards are rare)
+  gold: { gold: 3, gems: [5, 10], cards: [[['rare', 1]], [['rare', 0.6], ['epic', 0.4]]], lv: 0, hero: 0.5 },
+  boss: { gold: 4, gems: [4, 8], cards: [[['rare', 0.5], ['epic', 0.5]], [['rare', 0.6], ['epic', 0.4]]], lv: 0, hero: 0.5 },
+  supply: { gold: 2, gems: [3, 5], cards: [[['rare', 0.7], ['epic', 0.3]]], lv: 0, hero: 0.17 },
 };
 function giveChest(c, quiet) {
   const L = CHEST_LOOT[c.type] || CHEST_LOOT.wood, p = rewardBase(c.lvl || S.level), gold = Math.round(p * L.gold);

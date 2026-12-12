@@ -1,8 +1,8 @@
 'use strict'; // part of the game script: the js/*.js files run in order and share one scope (see index.html)
 // ---------- camera ----------
 let W = 1, H = 1;
-const camTarget = new THREE.Vector3(0, 0, 0), CAM_EL = THREE.MathUtils.degToRad(60);
-let camEl = CAM_EL;   // prep camera angle: 60 deg, steeper on tall phones (fitCamera)
+const camTarget = new THREE.Vector3(0, 0, 0), CAM_EL = THREE.MathUtils.degToRad(47); // one angle for prep and battle (tuned live on a phone)
+let camEl = CAM_EL;   // prep camera angle: the battle's 47 deg (fitCamera only picks the distance and aim)
 let camL = 60;
 // find the closest camera (fixed elevation) that fits the whole field between the top HUD + chest bar and the bottom bar
 const PADZ = toZ(HERO_SQ[0].y), FIT_PTS = [[-13.4, 0, -25.2], [13.4, 0, -25.2], [-13.4, 0, 21.6], [13.4, 0, 21.6], [-12, 2.6, -24], [12, 2.6, -24], [-6, 0, PADZ + 1.9], [6, 0, PADZ + 1.9], [-3.75, 4.2, PADZ], [3.75, 4.2, PADZ]];
@@ -34,8 +34,8 @@ function fitsBand(pts, L, el, tz, tx, band, f) {
 // tall phones may go steeper (to 70) when that shows the board bigger
 function fitCamera(band) {
   band = band || fitBand(); const f = camF(); let best = null;
-  for (let deg = 56; deg <= 70; deg += 2) {
-    const el = THREE.MathUtils.degToRad(deg);
+  for (const el of [CAM_EL]) { // the same angle and lens as the battle; only the distance and aim change
+    const deg = 56;
     for (let tz = -8; tz <= 14; tz += 0.5) {
       let lo = 20, hi = 300;
       for (let it = 0; it < 22; it++) { const L = (lo + hi) / 2; if (fitsBand(FIT_PTS, L, el, tz, 0, band, f)) hi = L; else lo = L; }
@@ -55,15 +55,17 @@ addEventListener('resize', onResize); if (window.visualViewport) visualViewport.
 addEventListener('orientationchange', () => { for (const ms of [120, 400, 900]) setTimeout(onResize, ms); }); // some phones and WebViews report the new size late
 resize(); fitCamera();
 const camCur = { L: null, el: CAM_EL, tz: 0, tx: 0 };
-// battle camera: one steady 53 deg view. It aims at the middle of the two armies (each army's median squad, so one flanking
-// hero does not drag it), puts that point a little below the middle of the free band, then backs off only as far as needed
-// to keep every living body inside the band. Worked out 10 times a second, eased every frame on real time (so x2 and x3 do not shake it).
-const BATTLE_EL = THREE.MathUtils.degToRad(53), camGoal = { at: -1, L: 0, tz: 0, tx: 0 };
+// battle camera: it starts exactly where prep left it (same angle, distance and aim, so nothing jumps at the start) and only
+// ever closes in: as the armies meet and thin out it zooms toward the fight, never farther out than the prep shot.
+// Fit: every living body inside the free band; aim: the middle of the two armies' median squads, eased in as the camera closes.
+// Worked out 10 times a second, eased every frame on real time (so x2 and x3 do not shake it).
+const BATTLE_EL = CAM_EL, camGoal = { at: -1, L: 0, tz: 0, tx: 0 };
 const bodyTop = u => u.isHero ? 4.4 : u.t === 'boss' ? (u.wb && u.skin === 'wb_yeti' ? 11 : 8) : u.t === 'golem' ? 3.6 : u.t === 'cavalry' ? 2.8 : 2.3;
 function battleGoal(band) {
+  if (B.time < 3) return { L: camL, tz: camTarget.z, tx: 0 }; // the opening seconds keep the prep shot: the armies march in first
   const f = camF(), el = BATTLE_EL, sides = [[[], []], [[], []]], pts = [];
   for (const u of B.units) {
-    if (u.dead) continue; const X = toX(u.x), Z = toZ(u.y), r = u.isHero ? 1 : u.t === 'boss' ? 3 : 0.9; // sideways: the squad's middle and a little of its men (an edge man may lean out of the frame)
+    if (u.dead) continue; const X = toX(u.x), Z = toZ(u.y), r = u.isHero ? 1 : u.t === 'boss' ? 3 : 0.9;
     if (!u.isHero) { sides[u.team][0].push(X); sides[u.team][1].push(Z); }
     pts.push([X - r, 0, Z + 1.4], [X + r, 0, Z + 1.4], [X, bodyTop(u), Z - 0.8]);
   }
@@ -71,11 +73,12 @@ function battleGoal(band) {
   for (const u of B.units) if (!u.dead && u.isHero && !sides[u.team][0].length) { sides[u.team][0].push(toX(u.x)); sides[u.team][1].push(toZ(u.y)); }
   const med = a => { const b = a.slice().sort((p, q) => p - q); return b[b.length >> 1]; }, cen = sides.filter(sd => sd[0].length).map(sd => [med(sd[0]), med(sd[1])]);
   const fx = cen.reduce((a, c) => a + c[0], 0) / cen.length, fz = cen.reduce((a, c) => a + c[1], 0) / cen.length;
-  const yWant = band.topPx + 0.52 * (H - band.botPx - band.topPx), v = (yWant - H / 2) / f, s = Math.sin(el), c = Math.cos(el);
-  const tx = THREE.MathUtils.clamp(fx * 0.35, -3, 3), tzAt = L => fz - v * L / (s + c * v);
-  let lo = camL * 0.6, hi = camL * 2.2;
-  if (!fitsBand(pts, lo, el, tzAt(lo), tx, band, f)) { for (let it = 0; it < 14; it++) { const L = (lo + hi) / 2; if (fitsBand(pts, L, el, tzAt(L), tx, band, f)) hi = L; else lo = L; } lo = hi; }
-  return { L: lo, tz: tzAt(lo), tx };
+  const yWant = band.topPx + 0.55 * (H - band.botPx - band.topPx), v = (yWant - H / 2) / f, s = Math.sin(el), c = Math.cos(el);
+  const L0 = camL, z0 = camTarget.z, lo0 = L0 * 0.55;
+  const at = L => { const k = THREE.MathUtils.clamp((L0 - L) / (L0 - lo0), 0, 1); return { tz: z0 + (fz - v * L / (s + c * v) - z0) * k, tx: THREE.MathUtils.clamp(fx * 0.35, -3, 3) * k }; };
+  let lo = lo0, hi = L0;
+  if (!fitsBand(pts, lo, el, at(lo).tz, at(lo).tx, band, f)) { for (let it = 0; it < 14; it++) { const L = (lo + hi) / 2, p = at(L); if (fitsBand(pts, L, el, p.tz, p.tx, band, f)) hi = L; else lo = L; } lo = hi; }
+  const p = at(lo); return { L: lo, tz: p.tz, tx: p.tx };
 }
 function placeCamera(t, dt) {
   if (state === 'title') {
@@ -85,7 +88,7 @@ function placeCamera(t, dt) {
   let L = camL, el = camEl, tz = camTarget.z, tx = 0, tau = 0.4, tauIn = 0.4;
   if ((state === 'battle' || state === 'result') && B) {
     if (state === 'battle' && !paused && (t - camGoal.at > 0.1 || camGoal.at < 0 || t < camGoal.at)) { const g = battleGoal(fitBand()); camGoal.at = t; if (g) Object.assign(camGoal, g); } // results hold the last shot
-    if (camGoal.L) { L = camGoal.L; tz = camGoal.tz; tx = camGoal.tx; } el = BATTLE_EL; tau = 0.3; tauIn = 0.65;
+    if (camGoal.L) { L = camGoal.L; tz = camGoal.tz; tx = camGoal.tx; } el = BATTLE_EL; tau = 1.2; tauIn = 1.6; // slow and steady: the camera drifts in with the fight, it never snaps
   } else { camGoal.at = -1; camGoal.L = 0; if (state === 'prep' && armyView) { armyFitStep(); L = armyFit.L; el = THREE.MathUtils.degToRad(74); tz = armyFit.tz; } }
   if (camCur.L == null) Object.assign(camCur, { L, el, tz, tx });
   const rd = Math.min(0.1, dt || 0.016), ease = tt => 1 - Math.exp(-rd / tt);

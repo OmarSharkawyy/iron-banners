@@ -14,22 +14,28 @@ const toX = x => (x - 270) / 20, toZ = y => (y - 600) / 20;
 const TYPES = {
   // brace: x1.5 damage against big targets (Guardians, Cavalry, Golems, bosses, heroes)
   pike:   { name: 'Pikemen',     hp: 175, dmg: 25, range: 35,  speed: 46, cd: 0.9, base: 10, rar: 'common', pts: 1.5, brace: 1.5 },
-  archer: { name: 'Archers',     hp: 65,  dmg: 16, range: 220, speed: 38, cd: 1.0, base: 9,  rar: 'common', pts: 1, proj: 'arrow' },
-  bomber: { name: 'Bombers',     hp: 110, dmg: 24, range: 190, speed: 34, cd: 1.8, base: 14, rar: 'rare',   pts: 1.5, proj: 'bomb', splash: 55 },
+  archer: { name: 'Archers',     hp: 80,  dmg: 16, range: 220, speed: 38, cd: 1.0, base: 9,  rar: 'common', pts: 1, proj: 'arrow' },
+  bomber: { name: 'Bombers',     hp: 130, dmg: 24, range: 190, speed: 34, cd: 1.8, base: 14, rar: 'rare',   pts: 1.5, proj: 'bomb', splash: 55 },
   guard:  { name: 'Guardians',   hp: 420, dmg: 16, range: 14,  speed: 30, cd: 1.0, base: 16, rar: 'rare',   pts: 1.5, big: 1 },
   golem:  { name: 'Stone Golem', hp: 850, dmg: 52, range: 20,  speed: 24, cd: 1.5, base: 45, rar: 'epic',   pts: 4, splash: 45, big: 1 },
   // unlocked by campaign level (UNLOCK below)
-  cavalry: { name: 'Cavalry',      hp: 230, dmg: 34, range: 30,  speed: 75, cd: 1.0, base: 22, rar: 'rare', pts: 2,   charge: 1.5, big: 1 },
-  medic:   { name: 'Medics',       hp: 110, dmg: 8,  range: 150, speed: 35, cd: 1.0, base: 22, rar: 'rare', pts: 2,   heal: 28, proj: 'bolt', color: 0x9cff8a },
-  xbow:    { name: 'Crossbowmen',  hp: 75,  dmg: 34, range: 250, speed: 36, cd: 1.5, base: 26, rar: 'epic', pts: 2.5, proj: 'arrow', pierce: 1 },
-  frost:   { name: 'Frost Mages',  hp: 100, dmg: 44, range: 210, speed: 34, cd: 1.4, base: 28, rar: 'epic', pts: 2.5, proj: 'bolt', color: 0x9fe8ff, slow: 0.3 },
+  // each one that opens is a step above the troops before it; the last (Frost, level 160) hits hardest, its health was halved (280 -> 140) so it can fall
+  cavalry: { name: 'Cavalry',      hp: 260, dmg: 38, range: 30,  speed: 75, cd: 1.0, base: 22, rar: 'rare', pts: 2,   charge: 1.5, big: 1 },
+  medic:   { name: 'Medics',       hp: 140, dmg: 8,  range: 150, speed: 35, cd: 1.0, base: 22, rar: 'rare', pts: 2,   heal: 36, proj: 'bolt', color: 0x9cff8a },
+  // Crossbowmen: boss hunters. While the Warlord stands they shoot only him, from 1.6x their range (over the front line); then heroes and big troops.
+  // Bosses, heroes and big troops take x10 from them (100 a bolt); a plain squad only 10, less than an archer's blow
+  xbow:    { name: 'Crossbowmen',  hp: 95,  dmg: 10, range: 250, speed: 36, cd: 1.5, base: 26, rar: 'epic', pts: 2.5, proj: 'arrow', pierce: 1, bane: 10 },
+  // Frost Mages: each bolt chills every foe round the hit, the Warlord too: they move and strike at 40% speed, for 1 s at level 1 and longer each level
+  frost:   { name: 'Frost Mages',  hp: 140, dmg: 50, range: 210, speed: 34, cd: 1.4, base: 28, rar: 'epic', pts: 2.5, proj: 'bolt', color: 0x9fe8ff, slow: 0.3 },
   boss:   { name: 'Warlord',     hp: 0,   dmg: 0,  range: 26,  speed: 26, cd: 1.3, splash: 60 }
 };
 const UNITS = ['pike', 'archer', 'bomber', 'guard', 'golem', 'cavalry', 'medic', 'xbow', 'frost'];
 const RARITY = { common: { label: 'COMMON', color: '#b9c0cc', units: ['pike', 'archer'] }, rare: { label: 'RARE', color: '#4fb8ff', units: ['bomber', 'guard', 'cavalry', 'medic'] }, epic: { label: 'EPIC', color: '#c27bff', units: ['golem', 'xbow', 'frost'] } };
-// a new troop joins every 25 campaign levels; locked troops are never recruited or met in battle
-const UNLOCK = { cavalry: 25, medic: 50, xbow: 75, frost: 100 };
-const unlocked = (t, L) => (L == null ? S.level : L) >= (UNLOCK[t] || 0);
+// a new troop joins every 40 campaign levels, and only from Banner March: at its level it waits there to be claimed.
+// Until then it is in no chest, recruit or shop pull (0%). Enemies (L given) bring it from its level on.
+const UNLOCK = { cavalry: 40, medic: 80, xbow: 120, frost: 160 };
+const unlocked = (t, L) => L != null ? L >= (UNLOCK[t] || 0) : !UNLOCK[t] || (S.level >= UNLOCK[t] && !!(S.troops || {})[t]);
+const troopReady = () => Object.keys(UNLOCK).filter(t => S.level >= UNLOCK[t] && !(S.troops || {})[t]).length; // waiting in Banner March
 const RUN = 1.7; // battlefield speed multiplier: squads run instead of marching
 const MELEE = t => t === 'pike' || t === 'guard' || t === 'boss' || t === 'golem' || t === 'cavalry';
 const SQ = { pike: 9, archer: 9, bomber: 6, guard: 4, golem: 1, boss: 1, cavalry: 4, medic: 4, xbow: 6, frost: 4 };
@@ -66,8 +72,8 @@ const HEROES = {
   ember:  { name: 'Ember Witch',    title: 'Mistress of Flame',     unlock: 90, price: 100 * GOLD, hp: 280, dmg: 26, range: 240, speed: 30, cd: 1.4, proj: 'bolt', color: 0xff7a2a,
             skill: { name: 'Meteor',          cd: 14, desc: 'A meteor strikes the densest enemy group (x5 damage, wide area).' } }
 };
-const HKEYS = Object.keys(HEROES), HERO_MAX = 15, HERO_SLOT2_LV = 300;
-// two hero squares beside the player grid (left, right); the second opens at level 300 (Banner March)
+const HKEYS = Object.keys(HEROES), HERO_MAX = 15, HERO_SLOT2_LV = 150;
+// two hero squares beside the player grid (left, right); the second opens at level 150 (Banner March)
 const HERO_SQ = [{ x: 195, y: PY + 7 * CH + 46 }, { x: 345, y: PY + 7 * CH + 46 }]; // hero pads behind the player grid: on a phone the old side squares sat half off screen
 const heroCap = () => ownRun() ? abyssRun.heroes.length : S.level >= HERO_SLOT2_LV || S.slot2 ? 2 : 1;
 for (const k of HKEYS) { const h = HEROES[k]; TYPES['h_' + k] = { name: h.name, range: h.range, speed: h.speed, cd: h.cd, proj: h.proj, color: h.color }; }
@@ -171,7 +177,7 @@ function hornState() {
 const hornLeft = () => Math.max(0, HORN_H * 3600 - (Date.now() - hornState().at) / 1000);
 const hm = s => Math.floor(s / 3600) + 'h ' + String(Math.floor(s % 3600 / 60)).padStart(2, '0') + 'm';
 // milestone track: every wave you clear counts forever; passing a mark pays once
-const HM_REW = [['gems', 15], ['gold', 2], ['supply', 1], ['gems', 25], ['cards', 2], ['boss', 1]];
+const HM_REW = [['gems', 15], ['gold', 2], ['supply', 1], ['gems', 25], ['cards', 1], ['boss', 1]]; // hero cards are rare: 1 here (was 2)
 const hmNeed = i => 5 * (i + 1) + 5 * Math.floor(i * i / 6);   // 5, 10, 15, 20, 30, 35, 45 …
 const hmRew = i => HM_REW[i % HM_REW.length];
 function hmClaim(i) {
@@ -224,7 +230,7 @@ function finishHorn() {
   const win = B.result === 'win', h = hornState(), w = B.raid;
   h.left = Math.max(0, h.left - 1);
   B.reward = Math.round(B.loot / 100) * 100; B.gems = 0; B.chest = null; B.cards = null;
-  if (win) { B.gems = hornGems(w); S.gems += B.gems; h.wave = w + 1; h.total = (h.total || 0) + 1; if (w === HORN_N) { B.chest = 'boss'; S.bossQ = (S.bossQ || []).concat([{ type: 'boss', lvl: S.level }]); B.cards = giveHeroCards(1); } }
+  if (win) { B.gems = hornGems(w); S.gems += B.gems; h.wave = w + 1; h.total = (h.total || 0) + 1; if (w === HORN_N) { B.chest = 'boss'; S.bossQ = (S.bossQ || []).concat([{ type: 'boss', lvl: S.level }]); B.cards = Math.random() < 0.5 ? giveHeroCards(1) : null; } } // hero cards are rare: half the time
   S.coins += B.reward; MT('battle'); if (win) MT('win');
   save(); if (!win) sfx('lose'); renderResult(win);
   $('modal').style.display = 'flex'; refreshUI(); if (B.reward > 0) setTimeout(() => coinFly($('rsRew').querySelector('.coin')), 260);
@@ -267,16 +273,20 @@ function forge(t) {
   S.heat -= need; const l = forgeLvl(); S.bench.push({ t, l });
   sfx('merge'); MT('merge'); save(); refreshUI(); renderFusion(); reveal([{ t, l, rar: TYPES[t].rar, stars: 1 }], false);
 }
-// ---- Banner March: rewards for raising army power, plus two level milestones (x2 speed at 100, x3 at 200, second hero at 300) ----
+// ---- Banner March: rewards for raising army power, plus level milestones (new troops at 40/80/120/160, x2 speed at 100, x3 at 200, second hero at 150) ----
 const armyPower = () => S.grid.reduce((a, g) => a + (g ? unitPts(g) : 0), 0) * (1 + heroBonus()) + heroPts();
-const GLORY_REW = [['gold', 1.5], ['gems', 10], ['cards', 2], ['gold', 2.5], ['gems', 15], ['cards', 3]];
+const GLORY_REW = [['gold', 1.5], ['gems', 10], ['cards', 1], ['gold', 2.5], ['gems', 15], ['cards', 2]]; // hero cards are rare: about half of what they were
 const gloryNeed = i => Math.round(25 * Math.pow(1.6, i));                // power for power step i (25, 40, 64 ... ~10^12 at step 60)
 const GLORY_N = 60;
 function gloryRows() {
-  const rows = []; for (let i = 0; i < GLORY_N; i++) { const [kind, n] = GLORY_REW[i % GLORY_REW.length]; rows.push({ i, pow: gloryNeed(i), kind, n: kind === 'gold' ? n : n + Math.floor(i / 12) * (kind === 'gems' ? 5 : 1) }); }
+  const rows = []; for (let i = 0; i < GLORY_N; i++) { const [kind, n] = GLORY_REW[i % GLORY_REW.length]; rows.push({ i, pow: gloryNeed(i), kind, n: kind === 'gold' ? n : n + Math.floor(i / (kind === 'gems' ? 12 : 24)) * (kind === 'gems' ? 5 : 1) }); }
   return rows;
 }
-const gloryReady = () => { const p = armyPower(); return gloryRows().filter(r => p >= r.pow && !(S.glory || {})[r.i]).length; };
+const gloryReady = () => { const p = armyPower(); return troopReady() + gloryRows().filter(r => p >= r.pow && !(S.glory || {})[r.i]).length; };
+function troopClaim(t) { // a new troop joins from Banner March: from now on chests, recruits and the shop can bring it
+  if (S.level < (UNLOCK[t] || 0)) return; S.troops = S.troops || {}; if (S.troops[t]) return; S.troops[t] = 1;
+  sfx('merge'); toast(TYPES[t].name + ' join your army!'); save(); renderGlory(); refreshUI();
+}
 function gloryClaimAll() { // every banner already reached, in one tap
   const p = armyPower(), cl = S.glory || {}, ready = gloryRows().filter(r => !cl[r.i] && p >= r.pow); if (!ready.length) return;
   const c0 = S.coins, g0 = S.gems, got = {}; let cards = 0;
@@ -295,20 +305,27 @@ function gloryClaim(i, quiet) {
 function renderGlory() { // a horizontal line of war banners on one pole: reached banners hang in gold, claimed ones in your blue
   const p = armyPower(), cl = S.glory || {}, rows = gloryRows();
   const ico = { gold: '<span class="coin"></span>', gems: '<span class="gem"></span>', cards: '<span class="bm-card"><img src="assets/ui/heroes.webp" alt="hero cards" style="width:1.6em;height:1.6em;object-fit:contain;vertical-align:middle"></span>' };
-  const pole = $('gloryList').querySelector('.bm-pole'), keepX = pole ? pole.scrollLeft : null, nReady = rows.filter(r => !cl[r.i] && p >= r.pow).length;
+  const pole = $('gloryList').querySelector('.bm-pole:not(.bm-lvpole)'), keepX = pole ? pole.scrollLeft : null, nReady = rows.filter(r => !cl[r.i] && p >= r.pow).length;
   const lab = r => r.kind === 'gold' ? fmt(Math.round(rewardBase(S.level) * r.n)) : r.kind === 'gems' ? r.n : r.n + ' cards'; // 'x3' under the helmet read as nothing; say what it is
   const next = rows.findIndex(r => p < r.pow), shown = rows.slice(0, Math.min(rows.length, (next < 0 ? rows.length : next) + 6));
   const html = shown.map(r => { const done = cl[r.i], ready = !done && p >= r.pow, here = r.i === next;
     return `<div class="bm-flag${done ? ' done' : ready ? ' ready' : ' lock'}${here ? ' here' : ''}"><span class="bm-pow">${fmt(r.pow)}</span>
       <button class="bm-cloth" ${ready ? `data-gc="${r.i}"` : 'disabled'}>${ico[r.kind]}<b>${lab(r)}</b>${done ? '<em>✓</em>' : ready ? '<em class="go">CLAIM</em>' : ''}</button></div>`; }).join('');
-  const lv = (n, txt) => `<div class="gr-lv${S.level >= n ? ' done' : ''}"><b>Level ${n}</b><span>${txt}</span>${S.level >= n ? '<em>✓</em>' : `<small>${n - S.level} levels to go</small>`}</div>`;
+  // level rewards on their own row of banners above the army-score ones: new troops (claimed here), battle speed, second hero slot
+  const lvRows = Object.keys(UNLOCK).map(t => ({ n: UNLOCK[t], t, ico: `<img src="${ICONS[t]}" alt="">`, txt: TYPES[t].name }))
+    .concat([{ n: S.level >= SPEED_LV ? SPEED3_LV : SPEED_LV, ico: S.level >= SPEED_LV ? '<span class="bm-x">x3</span>' : '<img src="assets/ui/speed_x2.webp" alt="x2">', txt: S.level >= SPEED_LV ? 'Speed' : 'x2 Speed' },
+             { n: HERO_SLOT2_LV, ico: '<img src="assets/ui/hero_slot.webp" alt="">', txt: 'Hero slot' }]).sort((a, b) => a.n - b.n);
+  const lvFlag = r => { const ok = S.level >= r.n, done = r.t ? !!(S.troops || {})[r.t] : ok, ready = r.t && ok && !done;
+    return `<div class="bm-flag${done ? ' done' : ready ? ' ready' : ' lock'}"><span class="bm-pow">Level ${r.n}</span>
+      <button class="bm-cloth bm-lv" ${ready ? `data-tc="${r.t}"` : 'disabled'}>${r.ico}<b>${r.txt}</b>${done ? '<em>✓</em>' : ready ? '<em class="go">CLAIM</em>' : ''}</button></div>`; };
   $('gloryList').innerHTML = `<div class="bm-now">Army score <b>${fmt(Math.round(p))}</b>${next >= 0 ? ` · next banner at ${fmt(rows[next].pow)}` : ''}${nReady > 1 ? `<button class="bm-all" id="bmAll">Claim all (${nReady})</button>` : ''}</div>
+    <div class="bm-pole bm-lvpole"><div class="bm-row">${lvRows.map(lvFlag).join('')}</div></div>
     <div class="bm-pole"><div class="bm-row">${html}</div></div>
-    <div class="gr-lvs">${S.level >= SPEED_LV ? lv(SPEED3_LV, 'x3 battle speed') : lv(SPEED_LV, 'x2 battle speed')}${lv(HERO_SLOT2_LV, 'Second hero slot')}</div>
     <p style="font-size:12px;margin:10px 0 14px;text-align:center">Army score grows with every squad level and hero. Every banner you reach pays out once.</p>`;
   for (const b of $('gloryList').querySelectorAll('[data-gc]')) b.onclick = () => gloryClaim(+b.dataset.gc);
+  for (const b of $('gloryList').querySelectorAll('[data-tc]')) b.onclick = () => troopClaim(b.dataset.tc);
   if ($('bmAll')) $('bmAll').onclick = gloryClaimAll;
-  if (keepX != null) $('gloryList').querySelector('.bm-pole').scrollLeft = keepX; // claiming does not jump back to the first banner
+  if (keepX != null) $('gloryList').querySelector('.bm-pole:not(.bm-lvpole)').scrollLeft = keepX; // claiming does not jump back to the first banner
 }
 
 const heroUnlocked = k => !!(S.heroes[k] && S.heroes[k].own);            // owned heroes only

@@ -32,7 +32,7 @@ function wbClaim() {
   while (n-- > 0) { const [k, v] = WB_REW[s.claimed]; s.claimed++;
     if (k === 'gems') { S.gems += v; toast('+' + v + ' gems'); } else if (k === 'gold') { const g = Math.round(rewardBase(S.level) * v); S.coins += g; toast('+' + fmt(g) + ' gold'); }
     else { save(); giveChest({ type: k, lvl: S.level }); } }
-  if (s.claimed >= WB_MARK.length) showHeroCards(giveHeroCards(2)); // the whole track: two hero cards on top
+  if (s.claimed >= WB_MARK.length) showHeroCards(giveHeroCards(1)); // the whole track: a hero card on top (hero cards are rare)
   sfx('buy'); save(); refreshUI(); openWorldBoss();
 }
 function openWorldBoss() {

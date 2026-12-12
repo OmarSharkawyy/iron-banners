@@ -326,7 +326,7 @@
   // tiers pay in 'gem worth' of gold (1 gem = one 1-star recruit), so gold keeps its value at any level.
   // Premium (500 gems) holds 84 hero cards, 10 Epic squads, 150 gems and gold.
   const passReward = (tier, track) => { const gk = Math.max(1, Math.round((call('gemGold') || 15000) / GOLD)), big = tier % 10 === 0;
-    return track === 'free' ? [gk * (1 + (tier - 1) % 3), tier % 5 ? 0 : 5, 0, tier % 5 ? 0 : 1, 0] // gold 1x, 2x, 3x (it fell back on every third tier)
+    return track === 'free' ? [gk * (1 + (tier - 1) % 3), tier % 5 ? 0 : 5, 0, tier % 10 ? 0 : 1, 0] /* free hero card every 10 tiers: hero cards are rare */ // gold 1x, 2x, 3x (it fell back on every third tier)
       : [gk * 3, big ? 50 : 0, 0, big ? 10 : 2, tier % 3 ? 0 : 1]; };
   const premSum = k => Array.from({ length: 30 }, (_, i) => passReward(i + 1, 'premium')[k]).reduce((a, b) => a + b, 0); // the premium promise, counted from the rewards themselves
   const tierReady = (tier, lane) => M().pass.xp >= tier * 100 && !M().pass[lane][tier] && (lane === 'free' || M().pass.unlocked);
