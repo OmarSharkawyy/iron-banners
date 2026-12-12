@@ -11,13 +11,15 @@ const PHONE = matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|Mob
 const GPU = (() => { try { const gl = renderer.getContext(), x = gl.getExtension('WEBGL_debug_renderer_info'); return String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); } catch (e) { return ''; } })();
 const STRONG = /Adreno[^0-9]*(6[4-9]\d|7\d\d|8\d\d)|Immortalis|Mali-G(7[1-9]|[89]\d|6[1-9]\d|7\d\d)|Xclipse|Apple GPU/i.test(GPU) || (navigator.hardwareConcurrency || 4) >= 8 && (navigator.deviceMemory || 4) >= 6;
 const GFX_SET = (() => { try { return localStorage.getItem('ib_gfx') || 'auto'; } catch (e) { return 'auto'; } })();
-const GFX = ['low', 'high', 'ultra'].includes(GFX_SET) ? GFX_SET : PHONE ? (STRONG ? 'high' : 'low') : 'ultra';
-window.IB_GFX = { set: GFX_SET, now: GFX, pick: v => { try { localStorage.setItem('ib_gfx', v); } catch (e) {} location.reload(); } }; // the settings screen switches it (applies on reload)
+const WEAK = (navigator.deviceMemory || 4) <= 3 || (navigator.hardwareConcurrency || 8) <= 4; // only clearly old phones start on low
+const GFX = ['low', 'high', 'ultra'].includes(GFX_SET) ? GFX_SET : PHONE ? (STRONG || !WEAK ? 'high' : 'low') : 'ultra';
+window.IB_GFX = { set: GFX_SET, now: GFX, info: () => (p => p[p.length > 2 ? 1 : 0])(GPU.replace(/^ANGLE \(|\)$/g, '').split(',')).replace(/\(0x.*$/, '').trim().slice(0, 32) + ' · x' + (+prNow).toFixed(2) + ' / ' + (+window.devicePixelRatio).toFixed(2), pick: v => { try { localStorage.setItem('ib_gfx', v); } catch (e) {} location.reload(); } }; // the settings screen switches it (applies on reload)
 const LITE = /[?&]lite=0/.test(location.search) ? false : /[?&]lite=1/.test(location.search) || GFX !== 'ultra';
 // render resolution adapts to the device: starts sharp, steps down 0.25 when the frame rate drops under ~42 fps, back up when it holds 57+.
 // A fixed 1.3 looked soft on phones with 3x screens; the level that worked is remembered for the next launch.
-const PR_MAX = Math.min(window.devicePixelRatio, GFX === 'low' ? 2 : 2.5), PR_MIN = Math.min(window.devicePixelRatio, GFX === 'low' ? 1 : 1.5), PR_KEY = 'ib_pr_' + GFX; // each quality remembers its own level
-let prNow = Math.max(PR_MIN, Math.min(PR_MAX, +localStorage.getItem(PR_KEY) || (GFX === 'low' ? 1.75 : 2.25)));
+// floor 1.5 (was 1 on low): at x1 a phone's 3x screen showed the board at a third of its pixels and everything read blurry
+const PR_MAX = Math.min(window.devicePixelRatio, GFX === 'low' ? 2 : 2.5), PR_MIN = Math.min(window.devicePixelRatio, GFX === 'low' ? 1.5 : 1.75), PR_KEY = 'ib_pr2_' + GFX; // each quality remembers its own level (new key: old saves had stepped down to x1)
+let prNow = Math.max(PR_MIN, Math.min(PR_MAX, +localStorage.getItem(PR_KEY) || (GFX === 'low' ? 2 : 2.25)));
 renderer.setPixelRatio(prNow);
 let prAcc = 0, prN = 0, prHold = 0, prLast = 0;
 function adaptRes() {

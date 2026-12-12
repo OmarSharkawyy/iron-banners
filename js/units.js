@@ -320,7 +320,7 @@ function loadAnim(t) {
         if (uva) { g.setAttribute('uv', uva); g.setAttribute('normal', na); } else { g.setAttribute('color', cols[k2]); g.computeVertexNormals(); }
         const im = new THREE.InstancedMesh(g, mats[k2], CAP[t] || 100); im.count = 0; im.frustumCulled = false; im.castShadow = (t.startsWith('h_') || t === 'boss') && !LITE; // heroes and the Warlord cast a real shadow (few of them, cheap); soldiers keep the blob
         im.setColorAt(0, _c.set(0xffffff)); scene.add(im);
-        const sh = new THREE.InstancedMesh(g, unitShadowMat, CAP[t] || 100); sh.instanceMatrix = im.instanceMatrix; sh.count = 0; sh.frustumCulled = false; sh.renderOrder = 0.5; scene.add(sh); unitShadows.push([sh, im]); // fixed order 0.5: always under the grid squares (the same order made them swap and flicker)
+        const sh = new THREE.InstancedMesh(g, unitShadowMat, CAP[t] || 100); sh.instanceMatrix = im.instanceMatrix; sh.count = 0; sh.frustumCulled = false; sh.renderOrder = 0.5; scene.add(sh); unitShadows.push([sh, im, !LITE || t.startsWith('h_') || t === 'boss' || t.startsWith('wb_')]); // fixed order 0.5: always under the grid squares (the same order made them swap and flicker)
         return im;
       });
     })()); } }
@@ -447,7 +447,7 @@ function flushSoldiers() {
   }
   for (const key in SPR) { const im = SPR[key]; im.count = Math.min(scnt[key] || 0, im.instanceMatrix.count); im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
   blobs.count = bn; blobs.instanceMatrix.needsUpdate = true;
-  for (const [sh, im] of unitShadows) sh.count = im.count; updateShadowLight();
+  for (const [sh, im, on] of unitShadows) sh.count = on ? im.count : 0; // Low/High: ordinary soldiers keep only the blob under their feet. The flattened copy drew every soldier a second time (half the triangles of a frame) updateShadowLight();
   for (const t in inst) for (const im of inst[t]) { im.count = Math.min(cnt[t], CAP[t]); im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
   for (const im of used) { im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
   soldiers.length = 0;

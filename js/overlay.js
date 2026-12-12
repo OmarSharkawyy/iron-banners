@@ -101,15 +101,15 @@ function placeCamera(t, dt) {
 const fx = $('fx'), g2 = fx.getContext('2d'), LVC = ['#d9dde6', '#8fdc6a', '#4fb8ff', '#b27bff', '#ffb43d', '#ff6060', '#ffd84a', '#ff5fe0', '#5fffd0', '#ffffff'];
 function toScreen(X, Y, Z) { _v.set(X, Y, Z).project(camera); return { x: (_v.x + 1) / 2 * W, y: (1 - _v.y) / 2 * H, ok: _v.z < 1 }; }
 function starBadge(X, Z, l, h, big) {
-  const p = toScreen(X, h || 2.2, Z); if (!p.ok) return; const R1 = big ? 9 : 7.5, R2 = big ? 5 : 4.2;   // about 30% smaller than before: 40 squads made the board a field of stars; the number stays readable
+  const p = toScreen(X, h || 2.2, Z); if (!p.ok) return; const R1 = big ? 7.2 : 6.5, R2 = big ? 4 : 3.6;   // about 30% smaller than before: 40 squads made the board a field of stars; the number stays readable
   g2.fillStyle = 'rgba(0,0,0,.55)'; g2.beginPath(); g2.arc(p.x, p.y + 2, R1 * 0.78, 0, 7); g2.fill();
   g2.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, r = k % 2 ? R2 : R1; g2.lineTo(p.x + Math.cos(a) * r, p.y + Math.sin(a) * r); } g2.closePath();
   g2.fillStyle = STAR_COL[l - 1] || '#6a7cff'; g2.fill(); g2.lineWidth = 1.2; g2.strokeStyle = 'rgba(255,255,255,.85)'; g2.stroke();
-  g2.fillStyle = '#fff'; g2.font = (big ? '900 10px' : '900 8px') + ' Georgia,serif'; g2.textAlign = 'center'; g2.textBaseline = 'middle'; g2.lineWidth = 2; g2.strokeStyle = 'rgba(0,0,0,.6)'; g2.strokeText(l, p.x, p.y + 1); g2.fillText(l, p.x, p.y + 1);
+  g2.fillStyle = '#fff'; g2.font = (big ? '900 9px' : '900 8px') + ' Georgia,serif'; g2.textAlign = 'center'; g2.textBaseline = 'middle'; g2.lineWidth = 2; g2.strokeStyle = 'rgba(0,0,0,.6)'; g2.strokeText(l, p.x, p.y + 1); g2.fillText(l, p.x, p.y + 1);
 }
 function badge(X, Z, l, h) {
   if (armyView && state === 'prep') return starBadge(X, Z, l);
-  return starBadge(X + 1.45, Z + 1.05, l, h || 0.25, true); // cell corner: on top of the squad it hid a 1-star squad (only a few soldiers)
+  return starBadge(X + 1.55, Z + 1.2, l, h || 0.1, true); // cell corner: on top of the squad it hid a 1-star squad (only a few soldiers)
   const p = toScreen(X + 1.5, h || 1.6, Z); if (!p.ok) return; const r = 9, c = LVC[(l - 1) % LVC.length];
   g2.fillStyle = '#120f1a'; g2.beginPath(); g2.moveTo(p.x - r, p.y - r); g2.lineTo(p.x + r, p.y - r); g2.lineTo(p.x + r, p.y + r * 0.3); g2.lineTo(p.x, p.y + r * 1.2); g2.lineTo(p.x - r, p.y + r * 0.3); g2.closePath(); g2.fill();
   g2.strokeStyle = c; g2.lineWidth = 2; g2.stroke(); g2.fillStyle = c; g2.font = '900 12px Georgia,serif'; g2.textAlign = 'center'; g2.textBaseline = 'middle'; g2.fillText(l, p.x, p.y - 0.5);
