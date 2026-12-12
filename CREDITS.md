@@ -33,3 +33,5 @@ Licence: CC0 1.0 (`assets/sfx/LICENSE_kenney_CC0.txt`).
 
 ## AI-generated content notice
 Some art and the 3D models were made with AI tools (Gemini, ChatGPT, TRELLIS). Stores such as Steam ask you to declare this when you publish. On itch.io, add the AI tag.
+
+- World Boss giants (Frost Yeti): "Ultimate Monsters" by Quaternius, CC0 1.0 (https://quaternius.com/packs/ultimatemonsters.html). Source files in assets/source/quaternius_monsters; baked with tools/bake_gltf.py.

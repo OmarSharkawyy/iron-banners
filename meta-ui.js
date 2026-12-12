@@ -2,7 +2,7 @@
 (() => {
   'use strict';
 
-  const tabs = ['modes', 'army', 'battle', 'heroes', 'shop'];
+  const tabs = ['camp', 'army', 'battle', 'heroes', 'shop']; // Battle is the War Table (every fight); Camp holds Banner March, the Forge and events
   const events = ['battle', 'win', 'recruit', 'merge', 'chest', 'skill', 'boss'];
   const lands = ['Ashgrave Fields', 'Duskhollow Ruins', 'Frostmere Pass', 'Emberfall Ridge']; // same order as MAPS in index.html
   const units = [
@@ -147,6 +147,7 @@
 .mu-gold{min-height:36px;background:linear-gradient(#fff0b1 0%,#eac16a 43%,#dba94f 48%,#be8938 100%);color:#30200f;border-color:#f3d18a #92692d #805722;box-shadow:inset 0 0 0 1px #ffde8a70,0 2px 5px #03050a66;text-shadow:0 1px #fbe1a0;font:700 13px Georgia,serif!important}
 .mu-tool{height:38px;width:36px;padding:0;color:#e3c991;background:transparent;border-color:transparent}
 .mu-dot{position:absolute;right:1px;top:1px;z-index:2;width:9px;height:9px;background:radial-gradient(circle at 35% 25%,#ff9e75,#d93935 65%);border:1px solid #ffb59a;border-radius:50%;box-shadow:0 1px 2px #21070a}
+#mu-root .mu-dot.mu-cnt{width:auto;min-width:17px;height:17px;padding:0 4px;right:-8px;top:-6px;border-radius:9px;font:800 11px/17px system-ui,sans-serif;color:#fff;text-align:center;box-sizing:border-box;font-style:normal}
 .mu-main,.mu-dialog-body,.mu-tiers{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#786546 transparent}
 .mu-main{flex:1;min-height:0;padding:16px;touch-action:pan-y}
 .mu-main[data-mu-tab=battle]{padding:0}
@@ -339,13 +340,13 @@
     switch (key) {
       case 'mail': return !M().welcome;
       case 'shop': return !M().daily.deals[0];
-      case 'modes': return !!(call('modeInfo') || {}).any;
+      case 'camp': return !!((call('modeInfo') || {}).campClaims);
       case 'wheel': return !M().daily.spin;
       case 'missions': return missions.some(missionReady) || chestReady();
       case 'quests': return Object.values(quests).some(list => list.some(questReady));
       case 'pass': return Array.from({length: Math.min(30, Math.floor(M().pass.xp / 100))},
         (_, i) => tierReady(i + 1, 'free') || tierReady(i + 1, 'premium')).some(Boolean);
-      case 'battle': return ['missions', 'quests', 'pass', 'wheel'].some(ready);
+      case 'battle': return ['missions', 'quests', 'pass', 'wheel'].some(ready) || !!((call('modeInfo') || {}).tableClaims);
       default: return false;
     }
   }
@@ -363,6 +364,10 @@
   // All artwork is made of CSS geometry. Decorative icons carry no text.
   const icon = (name, large = false) => `<i aria-hidden="true" class="mu-icon mu-i-${name}${large ? ' mu-large' : ''}"></i>`;
   const dot = on => on ? '<i class="mu-dot" aria-label="Reward available"></i>' : '';
+  // fight prediction from the power ratio (yours / enemy). Thresholds from a 168-level playthrough: above 1.0 the first try
+  // nearly always won; 0.8-1.0 went either way; under 0.8 it took several tries (the enemy wears down after repeated defeats).
+  const odds = r => r >= 1.2 ? 'Your army is stronger' : r >= 1 ? 'You are favoured' : r >= 0.85 ? 'Close fight: it could go either way'
+    : r >= 0.7 ? 'Risky: expect a few tries' : 'Very hard: merge, recruit or level a hero first';
   const btn = (action, label, cls = '', disabled = false, attrs = '') =>
     `<button type="button" class="mu-btn ${cls}" data-mu="${action}" ${disabled ? 'disabled' : ''} ${attrs}>${label}</button>`;
   const bar = (value, max, label) => `<div class="mu-bar" role="progressbar" aria-label="${label}" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${Math.min(value, max)}"><i style="width:${Math.min(100, 100 * value / max)}%"></i></div>`;
@@ -377,27 +382,32 @@
       ${btn('open-settings', icon('gear'), 'mu-tool', false, 'aria-label="Settings"')}
       ${btn('open-mail', icon('mail') + dot(ready('mail')), 'mu-tool', false, 'aria-label="Royal mail"')}`;
   }
-  const tabIcons = ['modes', 'shield', 'sword', 'helm', 'bag'];
+  const tabIcons = ['modes', 'shield', 'sword', 'helm', 'bag']; // camp keeps the old modes icon
   function navigation() {
-    return tabs.map((t, i) => btn('tab-' + t, `<span>${icon(tabIcons[i])}${dot(ready(t))}</span><b>${t}</b>`,
-      'mu-tab mu-tab-' + t + (tab === t ? ' mu-active' : ''), false, tab === t ? 'aria-current="page"' : '')).join('');
+    const mi = call('modeInfo') || {}, cnt = { camp: mi.campClaims || 0, battle: mi.tableClaims || 0 }; // rewards to collect: a number, not just a dot (Camp: Banner March; War Table: War Horn and World Boss marks)
+    return tabs.map((t, i) => { const claims = cnt[t] || 0; return btn('tab-' + t, `<span>${icon(tabIcons[i])}${claims ? `<i class="mu-dot mu-cnt" aria-label="${claims} rewards to claim">${claims}</i>` : dot(ready(t))}</span><b>${t}</b>`,
+      'mu-tab mu-tab-' + t + (tab === t ? ' mu-active' : ''), false, tab === t ? 'aria-current="page"' : ''); }).join('');
   }
   const pw = n => n >= 1e6 ? +(n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? Math.round(n / 1e3) + 'k' : Math.round(n).toLocaleString();
   const hang = (key, ico, label) => btn('open-' + key, stamp(ico) + '<b>' + label + '</b>' + dot(ready(key)), 'mu-hang');
-  function battle() { // night camp: the live battlefield shows through; banners hang on top, the next fight sits above the button
+  function battle() { // the War Table: the home screen. Campaign on top (next fight, odds, BATTLE), every other mode under it,
+    // the most recent saved run above all of it. The camp banners (Pass, Missions, Quests, Wheel) stay on top.
     const level = Math.max(1, integer(S().level)), ch = Math.floor((level - 1) / 10), nb = call('nextBattle') || { mine: 0, enemy: 0, boss: false };
-    const share = Math.round(100 * nb.mine / Math.max(1, nb.mine + nb.enemy)), sp = call('supplyInfo');
-    return `<div class="mu-camp">
+    const share = Math.round(100 * nb.mine / Math.max(1, nb.mine + nb.enemy)), sp = call('supplyInfo'), info = call('modeInfo') || {}, run = (info.runs || [])[0];
+    return `<div class="mu-camp mu-home">
       <div class="mu-hangs">${hang('pass','flag','Pass')}${hang('missions','scroll','Missions')}${hang('quests','book','Quests')}${hang('wheel','wheel','Wheel')}</div>
-      <div class="mu-camp-low">
-      ${sp ? `<button class="mu-supply${sp.ready ? ' mu-rdy' : ''}" data-mu="supply" aria-label="Supply chest"><i></i><span class="mu-sbar"><i style="width:${sp.k * 100}%"></i></span><b>${sp.label}</b></button>` : ''}
-      <section class="mu-next"><small>Chapter ${ch + 1} · ${lands[ch % lands.length]}</small>
+      <div class="mu-home-list">
+      ${run ? `<button class="mu-wt-resume" data-mu="mode-${run.k}" style="--ac:${run.k === 'rabyss' ? '#ad80fa' : '#e4b85d'}"><span>▶</span>${run.txt}</button>` : ''}
+      <section class="mu-wt wide mu-wt-camp" style="--ac:#c8583e"><i class="mu-wt-art" style="background-image:url(assets/ui/mode_campaign.webp)"></i>
+        ${sp ? `<button class="mu-supply${sp.ready ? ' mu-rdy' : ''}" data-mu="supply" aria-label="Supply chest"><i></i><span class="mu-sbar"><i style="width:${sp.k * 100}%"></i></span><b>${sp.label}</b></button>` : ''}
+        <div class="mu-next"><small>Campaign · Chapter ${ch + 1} · ${lands[ch % lands.length]}</small>
         <h2>${nb.boss ? 'Boss battle · ' : ''}Level ${level}</h2>
         <div class="mu-route" aria-hidden="true">${Array.from({length:10}, (_, i) => `<i class="${i < (level - 1) % 10 ? 'mu-lit' : i === (level - 1) % 10 ? 'mu-now' : ''}${(i + 1) % 5 ? '' : ' mu-boss'}"></i>`).join('')}</div>
         <div class="mu-vs"><span>Your army ⚔ ${pw(nb.mine)}</span><span>Enemy ⚔ ${pw(nb.enemy)}</span></div>
         <div class="mu-vsbar"><i style="width:${share}%"></i></div>
-        <p class="mu-odds">${share >= 57 ? 'Your army is stronger' : share <= 43 ? 'The enemy is stronger: merge or recruit first' : 'Even fight: it could go either way'}</p>
-        ${btn('fight', 'Battle', 'mu-gold mu-fight')}</section></div></div>`;
+        <p class="mu-odds">${odds(nb.mine / Math.max(1, nb.enemy))}</p>
+        ${btn('fight', 'Battle', 'mu-gold mu-fight')}</div></section>
+      ${tableGrid(info)}</div></div>`;
   }
   function shopRows(list, daily) {
     return list.map(([title, ico, r, currency, cost], i) => {
@@ -414,11 +424,20 @@
       `<div class="mu-row">${t.img ? `<img class="mu-unit" src="${t.img}" alt="" style="object-fit:contain;border:0">` : stamp(t.icon)}<div class="mu-grow"><b>${t.name} <span style="color:#ffd84a">${'★'.repeat(t.stars)}</span></b><p>${t.desc}</p></div>
         ${btn('troop-' + i, t.left === 0 ? 'Sold out' : t.cost + ' gems', 'mu-gold', t.left === 0 || integer(S().gems) < t.cost)}</div>`).join('')}</section>`;
   }
-  function modes() {
+  function tableGrid(info) { // the four modes under Campaign; the art is a crop of each mode's own arena
+    const lk = info.lock || {}, tile = (key, img, title, sub, ac, o) => `<button class="mu-wt${lk[key] ? ' lock' : ''}" data-mu="mode-${key}" style="--ac:${ac}">
+      <i class="mu-wt-art" style="background-image:url(assets/ui/${img}.webp)"></i><span class="mu-wt-txt"><b>${title}</b><small>${sub}</small></span>
+      ${o && o.label ? `<em>${lk[key] ? '🔒 ' : ''}${o.label}</em>` : ''}${lk[key] ? '' : dot(!!(o && o.claim))}</button>`;
+    return `<div class="mu-wt-grid">` +
+      tile('horn', 'mode_horn', 'War Horn', 'Ten raider waves every 8 h', '#45b7af', info.horn) +
+      tile('boss', info.bossArt || 'mode_boss0', 'World Boss', (info.bossName || 'A new giant each week') + ' · 45 s', '#f08a44', info.boss) +
+      tile('abyss', 'mode_abyss', 'The Abyss', '15 waves · a boon after each', '#ad80fa', info.abyss) +
+      tile('endless', 'mode_endless', 'Endless Survival', 'Losses carry over · a choice every 5 waves', '#e4b85d', info.endless) + `</div>`;
+  }
+  function camp() {
     const info = call('modeInfo') || {};
-    const card = (key, img, title, text, badge) => `<button class="mu-mode" data-mu="mode-${key}" style="--mi:url(assets/ui/${img}.png)"><i class="mu-mode-art"></i><div class="mu-grow"><b>${title}</b><p>${text}</p></div>${badge ? `<em>${badge}</em>` : ''}${dot(!!(info[key] && info[key].ready))}</button>`;
-    return head('Campaign', 'Modes') +
-      card('horn', 'horn', 'War Horn', 'Ten waves of raiders every 8 hours. Kills drop gold.', info.horn && info.horn.label) +
+    const card = (key, img, title, text, badge) => `<button class="mu-mode" data-mu="mode-${key}" ><i class="mu-mode-art" style="background-image:url(assets/ui/${img}.webp)"></i><div class="mu-grow"><b>${title}</b><p>${text}</p></div>${badge ? `<em>${badge}</em>` : ''}${dot(!!(info[key] && info[key].ready))}</button>`;
+    return head('Between battles', 'Camp') +
       card('glory', 'glory', 'Banner March', 'A banner of rewards for every step your army power climbs.', info.glory && info.glory.label) +
       card('temple', 'temple', 'The Forge', 'Burn spare squads into heat, then forge the troop you choose.', '') +
       `<div style="margin-top:22px">${eventPage()}</div>`;
@@ -432,7 +451,7 @@
     const list = squads();
     return head('Unit collection','Army') + `<section class="mu-card"><h3>Deployed squads</h3>${units.map(([id, label, rarity, ico]) => {
       const group = list.filter(u => u.t === id);
-      return `<div class="mu-row"><img class="mu-unit" src="assets/cards/${id}.png" alt=""><div class="mu-grow"><b>${label}</b><p>${rarity}${group.length ? ' · Highest level ' + Math.max(...group.map(u => integer(u.l))) : ''}</p></div><strong>× ${group.length}</strong></div>`;
+      return `<div class="mu-row"><img class="mu-unit" src="assets/cards/${id}.webp" alt=""><div class="mu-grow"><b>${label}</b><p>${rarity}${group.length ? ' · Highest level ' + Math.max(...group.map(u => integer(u.l))) : ''}</p></div><strong>× ${group.length}</strong></div>`;
     }).join('')}</section><section class="mu-card mu-feature">${stamp('army')}<h3>War Camp</h3><p>Inspect every squad, merge and upgrade your troops.</p>${btn('armyview','Open War Camp','mu-gold')}</section>`;
   }
   function heroes() {
@@ -448,7 +467,7 @@
     return head('Campaign calendar','Events') + `<section class="mu-card mu-feature">${stamp('flag')}<small>Weekend event</small><h3>Rally of the Banners</h3>
       <p>Earn double Battle Pass XP from battles and victories every Saturday and Sunday.</p><b>${active ? 'Ends' : 'Begins'} in ${clock('weekend')}</b></section>`;
   }
-  const LOOT_IMG = ['assets/ui/gold.png', 'assets/ui/gem.png', '', 'assets/ui/heroes.png', 'assets/ui/chest_gold.png']; // hero cards used the wooden chest picture: 'x2' read as two chests
+  const LOOT_IMG = ['assets/ui/gold.webp', 'assets/ui/gem.webp', '', 'assets/ui/heroes.webp', 'assets/ui/chest_gold.webp']; // hero cards used the wooden chest picture: 'x2' read as two chests
   const LOOT_TIP = ['gold', 'gems', '', 'hero cards', 'Epic squad, 4 stars'];
   const lootPics = r => r.map((v, k) => v && LOOT_IMG[k] ? `<span class="mu-li" title="${LOOT_TIP[k]}"><img src="${LOOT_IMG[k]}" alt="${LOOT_TIP[k]}"><b>${k === 0 ? kg(v) : k === 4 ? '★4' : (k === 3 ? '×' : '') + v}</b></span>` : '').join('');
   function passPage() { // a vertical track: free rewards on the left, premium on the right, tier number in the middle
@@ -509,7 +528,7 @@
       <section class="mu-card"><h3>Gold</h3><p>Trade gems for gold, each pack once a day. The packs grow with your campaign level.</p>${gp.map((g, i) =>
       `<div class="mu-row">${icon('coin', true)}<b class="mu-grow">${kg(Math.round(g.gold / GOLD))} gold</b>${btn('goldpack-' + i, M().daily.goldp[i] ? 'Sold' : g.gems + ' gems', 'mu-gold', !!M().daily.goldp[i] || integer(S().gems) < g.gems)}</div>`).join('')}</section>`;
   }
-  const pages = { battle, modes, army, heroes, shop };
+  const pages = { battle, camp, army, heroes, shop };
   const dialogs = { topup: topupPage, pass: passPage, missions: missionPage, quests: questPage, wheel: wheelPage, settings, mail };
 
   const find = selector => root.querySelector(selector);
@@ -639,7 +658,7 @@
       case 'close': modal = ''; render(); break;
       case 'fight': hideLobby(); call('onBattle'); break;
       case 'heroes': showHeroes(); break;
-      case 'mode': hideLobby(); call('openMode', id); break;
+      case 'mode': if (el.classList.contains('lock')) { el.classList.remove('mu-wt-no'); void el.offsetWidth; el.classList.add('mu-wt-no'); break; } hideLobby(); call('openMode', id); break; // a locked card says why in place
       case 'supply': hideLobby(); call('openMode', 'supply'); break;
       case 'glory': hideLobby(); window.openGlory?.(true); break;
       case 'fusion': hideLobby(); window.openFusion?.(true); break;
