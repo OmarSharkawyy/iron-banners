@@ -5,65 +5,95 @@ const camTarget = new THREE.Vector3(0, 0, 0), CAM_EL = THREE.MathUtils.degToRad(
 let camEl = CAM_EL;   // prep camera angle: 60 deg, steeper on tall phones (fitCamera)
 let camL = 60;
 // find the closest camera (fixed elevation) that fits the whole field between the top HUD + chest bar and the bottom bar
-const HQZ = (PY + 3.5 * CH - 600) / 20; // hero squares row
-const FIT_PTS = [[-13.4, 0, -26.4], [13.4, 0, -26.4], [-13.4, 0, 22], [13.4, 0, 22], [-12, 3.2, -25], [12, 3.2, -25], [-17, 0, HQZ], [17, 0, HQZ], [-15.5, 4.5, HQZ], [15.5, 4.5, HQZ]];
-// the free band between the bars, measured on the real page: notches, safe areas, landscape phones and tablets all differ
+const PADZ = toZ(HERO_SQ[0].y), FIT_PTS = [[-13.4, 0, -25.2], [13.4, 0, -25.2], [-13.4, 0, 21.6], [13.4, 0, 21.6], [-12, 2.6, -24], [12, 2.6, -24], [-6, 0, PADZ + 1.9], [6, 0, PADZ + 1.9], [-3.75, 4.2, PADZ], [3.75, 4.2, PADZ]];
+// the free band between the HUD pieces, measured on the real page: every visible bar in the top half pushes the band down,
+// every one in the bottom half pushes it up (notches, safe areas, run bars and the boss meter all differ by mode and phone)
+const BAND_IDS = ['top', 'bottom', 'campBtn', 'bhud', 'raidBar', 'skills', 'wbHud'];
 function fitBand() {
-  const tb = $('top').getBoundingClientRect(), bb = $('bottom').getBoundingClientRect(), port = W <= H * 1.05;
-  const top = tb.height > 0 ? tb.bottom + (port ? 74 : 12) : 128;            // portrait: room for the CAMP button and level line under the bar
-  const bot = bb.height > 0 ? Math.max(40, H - bb.top - 8) : 104;
-  return { topPx: Math.min(top, H * 0.3), botPx: Math.min(bot, H * 0.3) };
+  let top = 0, bot = H, any = false;
+  for (const id of BAND_IDS) {
+    const el = $(id); if (!el || el.offsetParent === null && getComputedStyle(el).position !== 'fixed') continue;
+    const r = el.getBoundingClientRect(); if (r.height <= 0 || r.width <= 0 || r.bottom <= 0 || r.top >= H) continue; any = true;
+    if ((r.top + r.bottom) / 2 < H / 2) top = Math.max(top, r.bottom); else bot = Math.min(bot, r.top);
+  }
+  if (!any) { top = 128; bot = H - 104; }
+  if (state === 'battle' && $('bhud').getBoundingClientRect().height > 0) top = Math.max(top, $('bhud').getBoundingClientRect().bottom + 50); // the boss meter is drawn on the canvas under it
+  top += 12; bot -= 12;
+  return { topPx: Math.min(top, H * 0.32), botPx: Math.min(H - bot, H * 0.32) };
 }
 let fitKey = '';
 function refit() { const b = fitBand(), k = W + 'x' + H + ':' + Math.round(b.topPx) + ':' + Math.round(b.botPx); if (k === fitKey) return; fitKey = k; fitCamera(b); }
+// camera math for a camera at (tx, L sin el, tz + L cos el) looking at (tx, 0, tz): screen position of a world point
+const camF = () => H / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
+function projPt(X, Y, Z, L, el, tz, tx, f) { const s = Math.sin(el), c = Math.cos(el), d = L - c * (Z - tz) - s * Y; return d <= 1 ? null : [W / 2 + f * (X - tx) / d, H / 2 + f * (s * (Z - tz) - c * Y) / d]; }
+function fitsBand(pts, L, el, tz, tx, band, f) {
+  for (const q of pts) { const p = projPt(q[0], q[1], q[2], L, el, tz, tx, f), px = q[3] || 0; if (!p || p[0] < 4 + px || p[0] > W - 4 - px || p[1] < band.topPx || p[1] > H - band.botPx) return false; }
+  return true;
+}
+// prep: the closest camera that shows both grids and the hero pads between the bars. 56 deg reads the soldiers' faces and torsos;
+// tall phones may go steeper (to 70) when that shows the board bigger
 function fitCamera(band) {
-  const { topPx, botPx } = band || fitBand(), c = new THREE.PerspectiveCamera(camera.fov, W / H, 0.5, 400), v = new THREE.Vector3();
-  const place = (el, L, tz) => { c.position.set(0, Math.sin(el) * L, tz + Math.cos(el) * L); c.lookAt(0, 0, tz); c.updateMatrixWorld(); c.updateProjectionMatrix(); };
-  const box = () => { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const q of FIT_PTS) { v.set(q[0], q[1], q[2]).project(c); const x = (v.x + 1) / 2 * W, y = (1 - v.y) / 2 * H; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } return { x0, x1, y0, y1, ok: x0 >= 4 && x1 <= W - 4 && y0 >= topPx && y1 <= H - botPx }; };
-  // tall phones: the field fits the width first and left a dark gap above the buttons. A steeper camera (up to 72 deg)
-  // shows the field less foreshortened, so it also fills the height. Pick the angle that shows the field biggest.
-  let best = null;
-  for (let deg = 60; deg <= 72; deg += 2) {
+  band = band || fitBand(); const f = camF(); let best = null;
+  for (let deg = 56; deg <= 70; deg += 2) {
     const el = THREE.MathUtils.degToRad(deg);
-    for (let tz = -10; tz <= 12; tz += 0.5) {
-      let lo = 20, hi = 260;
-      for (let it = 0; it < 22; it++) { const L = (lo + hi) / 2; place(el, L, tz); if (box().ok) hi = L; else lo = L; }
-      place(el, hi * 1.01, tz); const b = box(); if (!b.ok) continue;
-      const area = (b.x1 - b.x0) * (b.y1 - b.y0) - (deg - 60) * 40;   // a small bias keeps 60 deg where it already fills the screen
-      if (!best || area > best.area + 1) best = { area, L: hi * 1.01, tz, el, bottom: b.y1 };
+    for (let tz = -8; tz <= 14; tz += 0.5) {
+      let lo = 20, hi = 300;
+      for (let it = 0; it < 22; it++) { const L = (lo + hi) / 2; if (fitsBand(FIT_PTS, L, el, tz, 0, band, f)) hi = L; else lo = L; }
+      if (!fitsBand(FIT_PTS, hi, el, tz, 0, band, f)) continue;
+      const score = -hi - (deg - 56) * 0.6; // closer is better; a small bias keeps 56 deg
+      if (!best || score > best.score) best = { score, L: hi * 1.01, tz, el };
     }
   }
-  camL = best.L; camTarget.z = best.tz; camEl = best.el;
+  if (best) { camL = best.L; camTarget.z = best.tz; camEl = best.el; }
 }
 function resize() {
   W = innerWidth; H = innerHeight; renderer.setSize(W, H, false); camera.aspect = W / H; camera.updateProjectionMatrix();
   const fx = $('fx'); fx.width = W * Math.min(devicePixelRatio, 2); fx.height = H * Math.min(devicePixelRatio, 2);
 }
-const onResize = () => { if (innerWidth === W && innerHeight === H) return; resize(); refit(); if (scene.fog) scene.fog.density = Math.min(ARENA ? A_FOG : 0.014, 0.55 / camL); };
+const onResize = () => { if (innerWidth === W && innerHeight === H) return; resize(); refit(); if (scene.fog) scene.fog.density = LIGHT_FOG; };
 addEventListener('resize', onResize); if (window.visualViewport) visualViewport.addEventListener('resize', onResize);
 addEventListener('orientationchange', () => { for (const ms of [120, 400, 900]) setTimeout(onResize, ms); }); // some phones and WebViews report the new size late
 resize(); fitCamera();
 const camCur = { L: null, el: CAM_EL, tz: 0, tx: 0 };
+// battle camera: one steady 53 deg view. It aims at the middle of the two armies (each army's median squad, so one flanking
+// hero does not drag it), puts that point a little below the middle of the free band, then backs off only as far as needed
+// to keep every living body inside the band. Worked out 10 times a second, eased every frame on real time (so x2 and x3 do not shake it).
+const BATTLE_EL = THREE.MathUtils.degToRad(53), camGoal = { at: -1, L: 0, tz: 0, tx: 0 };
+const bodyTop = u => u.isHero ? 4.4 : u.t === 'boss' ? (u.wb && u.skin === 'wb_yeti' ? 11 : 8) : u.t === 'golem' ? 3.6 : u.t === 'cavalry' ? 2.8 : 2.3;
+function battleGoal(band) {
+  const f = camF(), el = BATTLE_EL, sides = [[[], []], [[], []]], pts = [];
+  for (const u of B.units) {
+    if (u.dead) continue; const X = toX(u.x), Z = toZ(u.y), r = u.isHero ? 1 : u.t === 'boss' ? 3 : 0.9; // sideways: the squad's middle and a little of its men (an edge man may lean out of the frame)
+    if (!u.isHero) { sides[u.team][0].push(X); sides[u.team][1].push(Z); }
+    pts.push([X - r, 0, Z + 1.4], [X + r, 0, Z + 1.4], [X, bodyTop(u), Z - 0.8]);
+  }
+  if (!pts.length) return null;
+  for (const u of B.units) if (!u.dead && u.isHero && !sides[u.team][0].length) { sides[u.team][0].push(toX(u.x)); sides[u.team][1].push(toZ(u.y)); }
+  const med = a => { const b = a.slice().sort((p, q) => p - q); return b[b.length >> 1]; }, cen = sides.filter(sd => sd[0].length).map(sd => [med(sd[0]), med(sd[1])]);
+  const fx = cen.reduce((a, c) => a + c[0], 0) / cen.length, fz = cen.reduce((a, c) => a + c[1], 0) / cen.length;
+  const yWant = band.topPx + 0.52 * (H - band.botPx - band.topPx), v = (yWant - H / 2) / f, s = Math.sin(el), c = Math.cos(el);
+  const tx = THREE.MathUtils.clamp(fx * 0.35, -3, 3), tzAt = L => fz - v * L / (s + c * v);
+  let lo = camL * 0.6, hi = camL * 2.2;
+  if (!fitsBand(pts, lo, el, tzAt(lo), tx, band, f)) { for (let it = 0; it < 14; it++) { const L = (lo + hi) / 2; if (fitsBand(pts, L, el, tzAt(L), tx, band, f)) hi = L; else lo = L; } lo = hi; }
+  return { L: lo, tz: tzAt(lo), tx };
+}
 function placeCamera(t, dt) {
   if (state === 'title') {
     const az = t * 0.08, el = THREE.MathUtils.degToRad(30), L = Math.max(camL * 0.75, 40);
     camera.position.set(Math.sin(az) * Math.cos(el) * L, Math.sin(el) * L, camTarget.z + Math.cos(az) * Math.cos(el) * L); camera.lookAt(0, 2, camTarget.z); camCur.L = null; updateShafts(t); return;
   }
-  let L = camL, el = camEl, tz = camTarget.z, tx = 0;
-  if ((state === 'battle' || state === 'result') && B) { // battle cam: lower, closer, follows the clash
-    let sx = 0, sz = 0, n = 0; for (const u of B.units) if (!u.dead) { sx += toX(u.x); sz += toZ(u.y); n++; }
-    if (n) { tz = THREE.MathUtils.clamp(sz / n, -12, 14); tx = THREE.MathUtils.clamp(sx / n * 0.5, -4, 4); }
-    L = camL * 0.8; el = THREE.MathUtils.degToRad(42); tz -= 4;
-    // narrow phones: the closer battle cam cut off heroes standing beside the board. Back off just enough that every living unit stays inside the width.
-    const th = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) * camera.aspect * 0.9, ce = Math.cos(el);
-    for (const u of B.units) if (!u.dead) L = Math.max(L, (Math.abs(toX(u.x) - tx) + (u.isHero ? 4 : 1.5)) / th + ce * (toZ(u.y) - tz)); // + body and name-plate room
-  } else if (state === 'prep' && armyView) { armyFitStep(); L = armyFit.L; el = THREE.MathUtils.degToRad(74); tz = armyFit.tz; }
+  let L = camL, el = camEl, tz = camTarget.z, tx = 0, tau = 0.4, tauIn = 0.4;
+  if ((state === 'battle' || state === 'result') && B) {
+    if (state === 'battle' && !paused && (t - camGoal.at > 0.1 || camGoal.at < 0 || t < camGoal.at)) { const g = battleGoal(fitBand()); camGoal.at = t; if (g) Object.assign(camGoal, g); } // results hold the last shot
+    if (camGoal.L) { L = camGoal.L; tz = camGoal.tz; tx = camGoal.tx; } el = BATTLE_EL; tau = 0.3; tauIn = 0.65;
+  } else { camGoal.at = -1; camGoal.L = 0; if (state === 'prep' && armyView) { armyFitStep(); L = armyFit.L; el = THREE.MathUtils.degToRad(74); tz = armyFit.tz; } }
   if (camCur.L == null) Object.assign(camCur, { L, el, tz, tx });
-  const k = Math.min(1, (dt || 0.016) * 2.4);
-  camCur.L += (L - camCur.L) * k; camCur.el += (el - camCur.el) * k; camCur.tz += (tz - camCur.tz) * k; camCur.tx += (tx - camCur.tx) * k;
+  const rd = Math.min(0.1, dt || 0.016), ease = tt => 1 - Math.exp(-rd / tt);
+  camCur.L += (L - camCur.L) * ease(L > camCur.L ? 0.14 : tauIn); // pull out fast (nobody leaves the screen), close in slowly
+  camCur.el += (el - camCur.el) * ease(0.45); camCur.tz += (tz - camCur.tz) * ease(tau); camCur.tx += (tx - camCur.tx) * ease(tau);
   camera.position.set(camCur.tx, Math.sin(camCur.el) * camCur.L, camCur.tz + Math.cos(camCur.el) * camCur.L);
-  if (shake > 0 && S.meta?.settings?.shake !== false) { const k = shake * shake * 0.6, tt = performance.now() / 1000 * 30; camera.position.add(_v.set(k * Math.sin(tt * 1.7), k * Math.sin(tt * 2.3) * 0.7, 0)); } // trauma^2 and summed sines: light hits barely move, heavy ones punch, no per-frame buzz
-  if (camPunch > 0) { camera.position.lerp(punchAt, camPunch * 0.1); camPunch = Math.max(0, camPunch - (dt || 0.016) * 3.5); }
+  if (shake > 0 && S.meta?.settings?.shake !== false) { const k = shake * shake * 0.35, tt = performance.now() / 1000 * 30; camera.position.add(_v.set(k * Math.sin(tt * 1.7), k * Math.sin(tt * 2.3) * 0.7, 0)); } // trauma^2 and summed sines: light hits barely move, heavy ones punch, no per-frame buzz
+  if (camPunch > 0) { camera.position.lerp(punchAt, camPunch * 0.05); camPunch = Math.max(0, camPunch - (dt || 0.016) * 5); }
   camera.lookAt(camCur.tx, 0, camCur.tz); updateShafts(t);
 }
 
@@ -114,18 +144,19 @@ function drawOverlay() {
     g2.textAlign = 'center'; g2.textBaseline = 'middle';
     equipped().forEach((k, i) => { const hq = drag && drag.hero === k ? drag : heroXY(k), p = toScreen(toX(hq.x), 5.4, toZ(hq.y)); if (!p.ok) return; g2.font = '900 13px Georgia,serif'; g2.lineWidth = 4; g2.strokeStyle = 'rgba(0,0,0,.85)'; const s = 'Lv ' + S.heroes[k].l, x = Math.max(22, Math.min(W - 22, p.x)); g2.strokeText(s, x, p.y); g2.fillStyle = '#ffe08a'; g2.fillText(s, x, p.y); });
     if (heroCap() < 2 && !armyView) { const q = HERO_SQ[1], p = toScreen(toX(q.x), 0.3, toZ(q.y)); if (p.ok) { g2.font = '900 11px Georgia,serif'; g2.lineWidth = 3; g2.strokeStyle = 'rgba(0,0,0,.85)'; const x = Math.max(28, Math.min(W - 28, p.x)); for (const [s, dy] of [['LOCKED', -7], ['Lv ' + HERO_SLOT2_LV, 7]]) { g2.strokeText(s, x, p.y + dy); g2.fillStyle = '#ffb0a0'; g2.fillText(s, x, p.y + dy); } } }
-  } else if (B) {
+  } else if (B && false) { // no bars, level numbers or hero names over the units in battle: they hid the soldiers (the boss keeps its big bar at the top)
     for (const u of B.units) {
-      if (u.dead) continue; const p = toScreen(toX(u.x), u.t === 'boss' ? 6.4 : u.isHero ? 5.6 : u.t === 'golem' ? 4.4 : (u.t === 'guard' ? 3.2 : 2.9), toZ(u.y)); if (!p.ok) continue;
+      if (u.dead) continue; if (!u.isHero && u.t !== 'boss' && u.hp >= u.maxhp) continue; // a squad at full health shows no bar: forty bars hid the fight
+      const p = toScreen(toX(u.x), u.t === 'boss' ? 6.4 : u.isHero ? 6.2 : u.t === 'golem' ? 4.8 : (u.t === 'guard' ? 3.9 : 3.6), toZ(u.y)); if (!p.ok) continue;
       if (u.t === 'boss') continue; // the warlord's health is the big bar at the top
       if (u.isHero) { // name plate + a thicker gold bar with a frame
         const w = 70; g2.textAlign = 'center'; g2.textBaseline = 'bottom'; g2.font = '900 12px Georgia,serif'; g2.lineWidth = 3.5; g2.strokeStyle = 'rgba(0,0,0,.85)';
         const nm = HEROES[u.heroKey].name, hw = g2.measureText(nm).width / 2 + 4, nx = Math.max(hw, Math.min(W - hw, p.x)); // keep the name on screen when the hero stands at the edge
-        g2.strokeText(nm, nx, p.y - 3); g2.fillStyle = '#ffe08a'; g2.fillText(nm, nx, p.y - 3);
+        if (B.time < 2.5) { g2.strokeText(nm, nx, p.y - 3); g2.fillStyle = '#ffe08a'; g2.fillText(nm, nx, p.y - 3); } // the name shows as the battle opens, then only the gold bar
         g2.fillStyle = 'rgba(0,0,0,.8)'; g2.fillRect(p.x - w / 2 - 2, p.y - 1, w + 4, 9); g2.fillStyle = '#ffc23a'; g2.fillRect(p.x - w / 2, p.y + 1, w * Math.max(0, u.hp / u.maxhp), 5);
         g2.strokeStyle = '#ffe08a'; g2.lineWidth = 1; g2.strokeRect(p.x - w / 2 - 1.5, p.y - 0.5, w + 3, 8); continue;
       }
-      const w = u.t === 'golem' ? 44 : 30; g2.fillStyle = 'rgba(0,0,0,.7)'; g2.fillRect(p.x - w / 2 - 1, p.y - 1, w + 2, 6);
+      const w = u.t === 'golem' ? 36 : 24; g2.fillStyle = 'rgba(0,0,0,.7)'; g2.fillRect(p.x - w / 2 - 1, p.y - 1, w + 2, 6);
       g2.fillStyle = u.isHero ? '#ffd24a' : u.team === 0 ? '#5fd36e' : '#ef4f4f'; g2.fillRect(p.x - w / 2, p.y, w * Math.max(0, u.hp / u.maxhp), 4);
       if (u.l > 1 && u.t !== 'boss') { g2.fillStyle = LVC[(u.l - 1) % LVC.length]; g2.font = '900 10px Georgia,serif'; g2.textAlign = 'right'; g2.fillText(u.l, p.x - w / 2 - 3, p.y + 3); }
     }

@@ -68,7 +68,7 @@ const HEROES = {
 };
 const HKEYS = Object.keys(HEROES), HERO_MAX = 15, HERO_SLOT2_LV = 300;
 // two hero squares beside the player grid (left, right); the second opens at level 300 (Banner March)
-const HERO_SQ = [{ x: -26, y: PY + 3.5 * CH }, { x: 566, y: PY + 3.5 * CH }];
+const HERO_SQ = [{ x: 195, y: PY + 7 * CH + 46 }, { x: 345, y: PY + 7 * CH + 46 }]; // hero pads behind the player grid: on a phone the old side squares sat half off screen
 const heroCap = () => ownRun() ? abyssRun.heroes.length : S.level >= HERO_SLOT2_LV || S.slot2 ? 2 : 1;
 for (const k of HKEYS) { const h = HEROES[k]; TYPES['h_' + k] = { name: h.name, range: h.range, speed: h.speed, cd: h.cd, proj: h.proj, color: h.color }; }
 // balance knobs (tools/sim.js can override them with #view=sim&eb=..&eg=..&bs=..&bh=..&bd=..&hf=..)
@@ -321,4 +321,9 @@ function heroXY(k) { // a hero stands on its own square beside the grid, or on a
   const p = abyssRun ? null : S.heroes[k].pos; if (p != null && p >= 0) return cellCenter(p, false); // in the Abyss heroes keep to their side squares
   const off = equipped().filter(h => abyssRun || S.heroes[h].pos == null), j = Math.max(0, off.indexOf(k));
   return HERO_SQ[j % HERO_SQ.length];
+}
+function heroSpawn(k) { // where a hero enters the battle: its grid cell if placed there, else inside the army (not on the pad behind it, which would make the Warden march through seven rows)
+  const p = abyssRun ? null : S.heroes[k].pos; if (p != null && p >= 0) return cellCenter(p, false);
+  const q = heroXY(k), left = q.x < 270, melee = (HEROES[k].range || 0) < 60;
+  return { x: left ? 157.5 : 382.5, y: melee ? 656 : 780 }; // between four cell centers: no squad slot is lost
 }

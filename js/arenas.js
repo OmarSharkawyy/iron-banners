@@ -5,7 +5,28 @@
 // with the fight (the boss clock, the Abyss wave, the Endless wave) through arenaTick, called from updateFx.
 let ARENA = null; // the arena being shown: { kind, upd(dt, t), ev(name) } or null on campaign maps
 const WB_MI = 6, ENDLESS_ARENA_MI = 10;
-const heroZone = (x, z) => Math.abs(x) > 12 && Math.abs(x) < 18.5 && z > 6 && z < 15; // the two hero squares and their nameplates
+const heroZone = (x, z) => Math.abs(x) < 8 && z > 21 && z < 27; // the two hero pads behind the player grid
+// one light profile per map: [exposure, key color, key, key position, sky, ground, hemi, rim color, rim, fog color, fog density, unit lift]
+// the key comes from the camera side, above left, so faces and armor read; a cool or warm rim outlines the backs of figures
+const LIGHTS = {
+  ruins:  [1.17, 0xfff1db, 3.05, [-18, 34, 14], 0xd7e5f8, 0x787483, 1.65, 0xa7dfff, 0.80, 0x273044, 0.0033, 1.20],
+  desert: [0.94, 0xffe5c3, 2.30, [-26, 35, 10], 0xdae9ff, 0x9b8069, 1.08, 0xc5e4ff, 0.55, 0xd4b58f, 0.0024, 1.10],
+  crown0: [1.10, 0xffe7cb, 3.00, [-20, 34, 14], 0xd1deed, 0x806c65, 1.42, 0xffa36a, 0.74, 0x494452, 0.0032, 1.14],
+  crown1: [1.06, 0xfff0d9, 2.85, [-20, 34, 14], 0xd4e3ef, 0x756e77, 1.40, 0xa5e9ff, 0.60, 0x454b5b, 0.0030, 1.14],
+  crown2: [1.10, 0xffe9d4, 3.00, [-20, 34, 14], 0xd5deed, 0x786b70, 1.42, 0xc5eb88, 0.56, 0x464452, 0.0032, 1.14],
+  crown3: [1.09, 0xffedd8, 2.95, [-20, 34, 14], 0xd6def1, 0x726e80, 1.45, 0xc4bcff, 0.68, 0x414657, 0.0032, 1.14],
+  abyss:  [1.18, 0xfff0df, 3.00, [-16, 35, 15], 0xd8dcf5, 0x756d87, 1.62, 0xd6aeff, 0.78, 0x302344, 0.0035, 1.20],
+  pass:   [0.98, 0xffdeaf, 2.72, [-27, 32, 8], 0xd6e6f6, 0x937964, 1.25, 0xffe0a6, 0.62, 0xb69d82, 0.0027, 1.10]
+};
+let LIGHT_FOG = 0.0033, UNIT_LIFT = 1.12;
+function applyLight(mi) {
+  const m = MAPS[mi], k = m.arena === 'crown' ? 'crown' + (m.v || 0) : m.arena === 'abyss' ? 'abyss' : m.arena === 'pass' ? 'pass' : m.theme === 'desert' ? 'desert' : 'ruins', L = LIGHTS[k];
+  renderer.toneMappingExposure = L[0]; key.color.set(L[1]); key.intensity = L[2]; key.position.set(L[3][0], L[3][1], L[3][2]); key.shadow.camera.updateProjectionMatrix();
+  hemi.color.set(L[4]); hemi.groundColor.set(L[5]); hemi.intensity = L[6];
+  rim.color.set(L[7]); rim.intensity = L[8]; rim.position.set(16, 12, -30);
+  if (scene.fog) { scene.fog.color.set(L[9]); scene.fog.density = L[10]; } LIGHT_FOG = A_FOG = L[10]; UNIT_LIFT = L[11];
+  if (typeof updateShadowLight === 'function') updateShadowLight();
+}
 let A_FOG = 0.01;
 function mapNow(L) { // which map the scene shows right now
   if (B && B.wboss) return WB_MI + Math.max(0, WB_BOSSES.indexOf(B.wboss.b));
@@ -198,10 +219,9 @@ function buildStair(g, R) {
   GROUND_DUST = [0x5a5670, 0x7a7690, 0x3c3a4e]; pebbleColor(0x55526a);
   // the deck: 29 wide, flat slate top, a broken underside 3 to 5 deep
   const top = stairTex.clone(); top.needsUpdate = true; top.wrapS = top.wrapT = THREE.RepeatWrapping; top.repeat.set(3.6, 2.6); top.anisotropy = 8;
-  const deckTop = new THREE.Mesh(new THREE.BoxGeometry(29, 0.6, 58), [stdMat(0x2c2838), stdMat(0x2c2838), new THREE.MeshStandardMaterial({ map: top, roughness: 0.92 }), stdMat(0x1c1826), stdMat(0x2c2838), stdMat(0x2c2838)]);
+  const deckTop = new THREE.Mesh(new THREE.BoxGeometry(29, 0.6, 58), [stdMat(0x2c2838), stdMat(0x2c2838), new THREE.MeshStandardMaterial({ map: top, roughness: 0.92, color: new THREE.Color(1.35, 1.33, 1.42) }), stdMat(0x1c1826), stdMat(0x2c2838), stdMat(0x2c2838)]);
   deckTop.position.set(0, -0.36, 1.5); deckTop.receiveShadow = true; g.add(deckTop); FOOT_Y = -0.048;
   const under = stdMat(0x221c30), crystal = A_emis(0x9a5cff, 1.6, { color: 0x3a2a5a });
-  for (const sd of [-1, 1]) { A_box(g, 4.5, 0.6, 5, stdMat(0x48465d), sd * 15, -0.36, 10.55).castShadow = false; A_box(g, 3.6, 2.4, 4.2, under, sd * 15.2, -1.8, 10.55).castShadow = false; } // landings for the hero squares
   for (let z = -27; z < 30; z += 2.5) for (const x of [-12, 12]) { const d = 2.5 + R() * 2.6; const b = A_box(g, 5.6 + R() * 1.2, d, 2.4 + R() * 0.8, under, x + (R() - .5), -0.66 - d / 2, z, (R() - .5) * 0.2); b.castShadow = false; b.receiveShadow = false; }
   for (let i = 0; i < 26; i++) { const sd = i % 2 ? 1 : -1, z = -26 + R() * 54, c = new THREE.Mesh(new THREE.ConeGeometry(0.25 + R() * 0.25, 1 + R() * 2, 5), crystal); c.rotation.x = Math.PI; c.position.set(sd * (13.2 + R() * 1.2), -1.4 - R(), z); g.add(c); }
   for (const sd of [-1, 1]) { const vm = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 58), new THREE.MeshBasicMaterial({ map: veinTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.7 }));

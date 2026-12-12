@@ -30,7 +30,8 @@ const gemGold = () => tierCost(0);
 const GOLD_PACKS = [[20, 20], [55, 50], [144, 120]]; // Treasury gold packs: [1-star recruits' worth of gold, gems], each once a day
 // a pack is worth n recruits early on, and shrinks later like every other gold source (else bought gold outran the campaign late)
 const goldPackGold = n => Math.round(n * Math.min(gemGold(), rewardBase(S.level) / TUNE.rc) / 100) * 100;
-// gem shop (lobby → Shop): the only troop offer is the War Chest, 3 random 4-star squads (24 gems' worth of gold) for 20 gems
+// gem shop (lobby → Shop): the Legend Chest, 3 four-star squads (one sure Epic, then Rare/Epic) for TUNE.lc gems. In gold the same
+// squads cost 3 x 120k = 24 gems' worth (1 gem = one 15k recruit); the better rarity makes it about 35-50% more army power
 const GEM_TROOPS = [{ name: 'Legend Chest', img: 'assets/ui/chest_gold.webp', stars: 4, count: 3, cost: TUNE.lc, odds: [['rare', 0.6], ['epic', 0.4]], daily: 5 }];
 // a daily limit keeps gems from buying the whole campaign: past it, gems go to heroes (cards) and the War Horn
 const localDay = () => { const d = new Date(Date.now()); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
@@ -140,7 +141,7 @@ function armyUnits() { // the player's squads as they enter a battle (hero bonus
   return out;
 }
 function heroUnits() { // equipped heroes as they enter a battle
-  return equipped().map(k => { const H = HEROES[k], hl = ownRun() ? abyssHeroLv(k) : S.heroes[k].l, m = heroMult(hl) * armyHeroFactor(), hp0 = heroXY(k), u = mkUnit('h_' + k, hl, hp0.x, hp0.y, 0);
+  return equipped().map(k => { const H = HEROES[k], hl = ownRun() ? abyssHeroLv(k) : S.heroes[k].l, m = heroMult(hl) * armyHeroFactor(), hp0 = heroSpawn(k), u = mkUnit('h_' + k, hl, hp0.x, hp0.y, 0);
     Object.assign(u, { hp: H.hp * m, maxhp: H.hp * m, dmg: H.dmg * m, r: 22, isHero: true, heroKey: k }); return abyssRun ? abyssBuff(u) : u; });
 }
 // fighting strength of one side: total health x total damage per second (square-rooted), the way the two armies wear each other down

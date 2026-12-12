@@ -196,16 +196,16 @@ function buildEnv(mi) {
     rim.color.set(0x62e0ff); rim.intensity = 0.7; rim.position.set(18, 10, -30); renderer.toneMappingExposure = 1.18; key.shadow.camera.updateProjectionMatrix(); }
   else { key.position.set(-14, 30, 12); rim.color.set(0xff9a60); rim.intensity = 0.6; rim.position.set(12, 8, -20); key.color.set(m.key); key.intensity = 2.6; hemi.color.set(m.key).multiplyScalar(0.8); hemi.groundColor.set(0x1a1410); hemi.intensity = 1.6; renderer.toneMappingExposure = 1.15; }
   // outer ground
-  let gTex; if (desert) { gTex = DESERT_TEX.desert_ground || sandTex(); gTex.repeat.set(26, 26); } else if (ruins) { gTex = RUINS_TEX.ruins_ground; gTex.repeat.set(30, 30); } else if (day) { gTex = groundTex.clone(); gTex.needsUpdate = true; gTex.repeat.set(14, 14); } else { gTex = stoneTexture(m, 512, 512, mi + 11, 0.45); gTex.wrapS = gTex.wrapT = THREE.RepeatWrapping; gTex.repeat.set(10, 10); }
+  let gTex; if (desert) { gTex = DESERT_TEX.desert_ground || sandTex(); gTex.repeat.set(26, 26); } else if (ruins) { gTex = RUINS_TEX.ruins_ground; gTex.repeat.set(22, 22); } else if (day) { gTex = groundTex.clone(); gTex.needsUpdate = true; gTex.repeat.set(14, 14); } else { gTex = stoneTexture(m, 512, 512, mi + 11, 0.45); gTex.wrapS = gTex.wrapT = THREE.RepeatWrapping; gTex.repeat.set(10, 10); }
   const gMat = new THREE.MeshStandardMaterial({ map: gTex, roughness: 1 });
   GROUND_DUST = desert ? [0xc8a878, 0xb08a5a, 0xe0c898] : ruins ? [0x5a6070, 0x7a8090, 0x434856] : day ? [0x8a7a5a, 0x6a5a40, 0xa89878] : [0x5a5048, 0x7a6e60, 0x3a342e]; pebbleColor(GROUND_DUST[0]);
-  if (desert && DESERT_TEX.desert_ground_n) { const nt = DESERT_TEX.desert_ground_n; nt.repeat.set(26, 26); gMat.normalMap = nt; gMat.normalScale.set(1.4, 1.4); gMat.roughness = 0.95; gMat.color.setRGB(0.81, 0.83, 0.94); } // tuned so the tiled sand matches the painted map's edges
-  if (ruins) { const nt = RUINS_TEX.ruins_ground_n; if (nt) { nt.repeat.set(30, 30); gMat.normalMap = nt; gMat.normalScale.set(1.2, 1.2); } gMat.roughness = 0.88; gMat.color.setScalar(1.4); gTex.userData = { keep: 1 }; } // a bit brighter: the ruins floor read too dark
+  if (desert && DESERT_TEX.desert_ground_n) { const nt = DESERT_TEX.desert_ground_n; nt.repeat.set(26, 26); gMat.normalMap = nt; gMat.normalScale.set(0.65, 0.65); gMat.roughness = 0.95; gMat.color.setRGB(0.705, 0.722, 0.818); } // tuned so the tiled sand matches the painted map's edges
+  if (ruins) { const nt = RUINS_TEX.ruins_ground_n; if (nt) { nt.repeat.set(22, 22); gMat.normalMap = nt; gMat.normalScale.set(0.45, 0.45); } gMat.roughness = 0.88; gMat.color.setRGB(1.08, 1.05, 1.0); gTex.userData = { keep: 1 }; } // a bit brighter: the ruins floor read too dark
   if (!day && !desert) gMat.onBeforeCompile = sh => { // night maps: the open ground fades into darkness past the ruins (out there no prop casts a shadow and no lamp burns, so it read as a bright, flat sheet)
     sh.vertexShader = 'varying vec2 vGw;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vGw = (modelMatrix * vec4(transformed, 1.0)).xz;');
     sh.fragmentShader = 'varying vec2 vGw;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb *= mix(1.0, 0.3, smoothstep(30.0, 58.0, length(vec2(vGw.x * 1.1, (vGw.y + 2.0) * 0.85))));');
   };
-  if (ruins) addRelief(gMat, 0.14 / (260 / 30)); else if (desert) addRelief(gMat, 0.07 / (260 / 26)); else if (!day) addRelief(gMat, 0.12 / (260 / 10));
+  if (ruins) { if (!LITE) addRelief(gMat, 0.14 / (260 / 22)); } else if (desert) addRelief(gMat, 0.07 / (260 / 26)); else if (!day) addRelief(gMat, 0.12 / (260 / 10));
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(260, 260), gMat);
   ground.rotation.x = -Math.PI / 2; ground.position.y = day || ruins || desert ? -0.06 : -0.62; ground.receiveShadow = true; if (ruins || desert) ground.userData.keepMap = 1; env.add(ground);
   FOOT_Y = ground.position.y > -0.2 ? ground.position.y + 0.012 : 0; // feet stand on this map's ground, not 6 cm above it
@@ -297,7 +297,7 @@ function buildEnv(mi) {
 const DMAP = { w: 74, d: 74 * 1820 / 1024, z: -15 }; // bigger and pushed back: the painted cliffs sit behind the enemy line, not beside it
 function buildDesert(grp, R) { // sun-baked desert: painted map in the middle, sandstone ruins, cacti and a raider camp around it
   const map = DESERT_TEX.desert_map;
-  if (map) { map.anisotropy = 8; const pm = new THREE.Mesh(new THREE.PlaneGeometry(DMAP.w, DMAP.d), new THREE.MeshStandardMaterial({ map, color: new THREE.Color(0.85, 0.85, 0.85), roughness: 1, transparent: true, depthWrite: false }));
+  if (map) { map.anisotropy = 8; const pm = new THREE.Mesh(new THREE.PlaneGeometry(DMAP.w, DMAP.d), new THREE.MeshStandardMaterial({ map, color: new THREE.Color(0.74, 0.74, 0.74), roughness: 1, transparent: true, depthWrite: false }));
     pm.rotation.x = -Math.PI / 2; pm.position.set(0, -0.03, DMAP.z); pm.receiveShadow = true; pm.renderOrder = -1; pm.userData.keep = true; grp.add(pm); }
   const onMap = (x, z) => map && Math.abs(x) < DMAP.w / 2 - 2 && Math.abs(z - DMAP.z) < DMAP.d / 2 - 2;
   const clear = (x, z) => onMap(x, z) || Math.abs(x) < 17 && z > -32 && z < 32;

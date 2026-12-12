@@ -3,7 +3,7 @@
 function buildFrame(t) {
   const rdt = Math.min(0.1, Math.max(0, t - (buildFrame.lt || t))) * (state === 'battle' ? ($('setModal').style.display === 'flex' || paused ? 0 : speedMul) : 1); buildFrame.lt = t;
   const L = (state === 'battle' || state === 'result') && B ? B.lvl : S.level, mi = mapNow(L); // War Horn in the desert; Abyss, Endless and World Boss on their own arenas
-  if (envKey !== mi) { buildEnv(mi); emberMat.color.set(MAPS[mi].glow); hemi.intensity *= 1.25; key.intensity *= 1.2; if (LITE) setTimeout(liteScene, 60); } // after addSpiritFlames (queued by buildEnv)
+  if (envKey !== mi) { buildEnv(mi); emberMat.color.set(MAPS[mi].glow); applyLight(mi); if (LITE) setTimeout(liteScene, 60); } // after addSpiritFlames (queued by buildEnv)
   const prep = state === 'prep' || state === 'title';
   for (const m of cells.p) m.visible = state === 'prep'; heroCells.forEach((m, i) => { m.visible = state === 'prep' && !armyView; m.material = i < heroCap() ? cellMats.gold : cellMats.red; }); for (const m of cells.e) m.visible = state === 'prep' && !armyView;
   if (prep) {

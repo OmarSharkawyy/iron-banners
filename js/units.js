@@ -101,13 +101,17 @@ for (const n of [1, 4, 6, 9]) {
   FORM[n] = a;
 }
 // collect soldiers for this frame
-// on-screen body size (formation spacing unchanged): squads 0.55, heroes 0.54, boss 0.675
-const bodyScale = t => t.startsWith('h_') ? 0.54 : t === 'boss' ? 0.675 : 0.55;
-const PREP_S = 1.35; // squads read bigger while arranging: the prep camera is far away to fit both grids
+// on-screen body size: on a phone the soldiers read too small, so foot squads draw fewer, bigger men (6 pikemen or archers
+// instead of 9: looks only, the squad's numbers are unchanged) and grow only a little with level (merges still show in the badge)
+const BODY = { pike: 0.84, archer: 0.84, bomber: 0.84, xbow: 0.84, guard: 0.76, medic: 0.74, frost: 0.74, cavalry: 0.64, golem: 0.62, boss: 0.675 };
+const bodyScale = t => t.startsWith('h_') ? 0.74 : BODY[t] || 0.6;
+const lvlGrow = (t, l) => t.startsWith('h_') || t === 'boss' || t.startsWith('wb_') ? 1 : 1 + (Math.min(l, 8) - 1) * (t === 'cavalry' ? 0.01 : 0.02);
+const DSQ = t => t === 'pike' || t === 'archer' ? 6 : SQ[t]; // figures drawn per squad
+const PREP_S = 1.15; // squads read a little bigger while arranging
 const soldiers = []; // {t, team, l, X, Z, yaw, walk, lunge, hit, scale}
 function pushSquad(t, l, team, X, Z, yaw, o) {
-  const n = SQ[t], form = FORM[n], alive = o.frac == null ? n : Math.max(1, Math.ceil(n * Math.max(0, o.frac)));
-  const cy = Math.cos(yaw), sy = Math.sin(yaw), sc = TSCALE[t] * (1 + (Math.min(l, 8) - 1) * 0.05) * (o.s || 1) * bodyScale(t);
+  const n = DSQ(t), form = FORM[n], alive = o.frac == null ? n : Math.max(1, Math.ceil(n * Math.max(0, o.frac)));
+  const cy = Math.cos(yaw), sy = Math.sin(yaw), sc = TSCALE[t] * lvlGrow(t, l) * (o.s || 1) * bodyScale(t);
   for (let i = 0; i < alive; i++) {
     const [fx, fz] = form[i], jx = Math.sin(i * 12.9) * 0.08, jz = Math.cos(i * 7.3) * 0.08;
     const lx = (fx * (t === 'guard' ? 1.1 : 1) + jx) * FSP, lz = (fz + jz) * FSP;
@@ -121,7 +125,7 @@ const sprGeo = new THREE.PlaneGeometry(1, 1); sprGeo.translate(0, 0.5, 0); sprGe
 // contact shadow under every unit and hero on every map, so feet sit on the ground (the cast shadow alone is faint under a high sun / moon)
 const blobTex = canvasTex(64, 64, (g) => { const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(0,0,0,1)'); r.addColorStop(0.45, 'rgba(0,0,0,.8)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); });
 let FOOT_Y = 0; // height of the ground the units stand on (set per map)
-const blobs = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: blobTex, color: 0x000000, transparent: true, opacity: 0.7, depthWrite: false }), 2400);
+const blobs = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: blobTex, color: 0x000000, transparent: true, opacity: 0.52, depthWrite: false }), 2400);
 blobs.count = 0; blobs.frustumCulled = false; blobs.renderOrder = 2; scene.add(blobs);
 const ANIM_TYPES = ['pike', 'archer', 'bomber', 'guard', 'golem', 'xbow', 'cavalry', 'medic', 'frost', 'h_dawn', 'h_storm', 'h_tide', 'h_ember', 'h_warden', 'boss']; // these use 3D models; their old painted sprites are not loaded
 const WB_SKINS = ['wb_yeti']; // World Boss giants (tools/bake_gltf.py): loaded only when one fights, drawn over the Warlord's body
@@ -157,7 +161,7 @@ function swingContact(u, s, tg) { // one soldier's blow connects: spark between 
   sfx(u.t === 'golem' || u.t === 'boss' ? 'punch' : big ? 'heavy' : 'hit');
 }
 function pushSquadDyn(u, dt) {
-  const t = u.t, n = SQ[t], form = FORM[n], X = toX(u.x), Z = toZ(u.y), sc = TSCALE[t] * (1 + (Math.min(u.l, 8) - 1) * 0.05) * bodyScale(t);
+  const t = u.t, n = DSQ(t), form = FORM[n], X = toX(u.x), Z = toZ(u.y), sc = TSCALE[t] * lvlGrow(t, u.l) * bodyScale(t);
   const fy = u.fyaw == null ? u.yaw : u.fyaw, cy = Math.cos(fy), sy = Math.sin(fy);
   if (!u.sol) u.sol = form.map(f => { const lx = f[0] * FSP, lz = f[1] * FSP; return { x: X + lx * cy + lz * sy, z: Z - lx * sy + lz * cy, ph: Math.random() * 6.3, k: 3.6 + Math.random() * 3,
     jx: (Math.random() - .5) * 0.5, jz: (Math.random() - .5) * 0.5, yaw: u.yaw, lg: 0, lgD: -1, dead: 0, side: Math.random() < .5 ? -1 : 1 }; });
@@ -212,7 +216,7 @@ function pushSquadDyn(u, dt) {
   if (!any) u.solDone = true;
 }
 // ---------- rigged 3D soldiers baked in Blender (assets/models/<type>.json): per-frame instanced meshes per team ----------
-const ANIM_SIZE = { wb_yeti: 7.5, golem: 1.9, cavalry: 1.15, medic: 1.3, frost: 1.3, h_dawn: 1.8, h_storm: 1.8, h_tide: 1.8, h_ember: 1.8, h_warden: 1.8, boss: 4.2 };
+const ANIM_SIZE = { wb_yeti: 6.3, golem: 1.9, cavalry: 1.15, medic: 1.3, frost: 1.3, h_dawn: 1.8, h_storm: 1.8, h_tide: 1.8, h_ember: 1.8, h_warden: 1.8, boss: 4.2 };
 const ANIM_LIFT = { boss: 1.45 }; // dark textures read better a bit brighter // rigged meshes are normalised to soldier height; big units scale up
 const ANIM_HAND = {}, ANIM_MASK = {}, ANIM_ARM = {}, ANIM_HANDL = {}, ANIM_ARML = {}; // t -> index of a hand vertex in the expanded frames
 const ANIM = {}; // t -> { idle:[[blueIM, redIM]...], walk, attack, death, n }
@@ -249,7 +253,7 @@ function archerHair(mat) {
 // full ground shadow for every animated unit and hero: the same instances drawn again, flattened onto the ground along the key light.
 // Starts at the feet and follows every pose; cheaper than a live shadow map on phones, and the stencil keeps overlaps one even shade.
 const shadowL = { value: new THREE.Vector3(0.6, 0.75, 0.3) };
-const unitShadowMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.42, depthWrite: false,
+const unitShadowMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.3, depthWrite: false,
   stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.ReplaceStencilOp, stencilFail: THREE.KeepStencilOp, stencilZFail: THREE.KeepStencilOp });
 unitShadowMat.onBeforeCompile = sh => { sh.uniforms.uL = shadowL;
   sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 uL;').replace('#include <project_vertex>',
@@ -402,7 +406,7 @@ function flushSoldiers() {
         at(L, hw); if (ANIM_ARM[s.t] && ANIM_ARM[s.t].length) at(ANIM_ARM[s.t], s.hu.armW || (s.hu.armW = new THREE.Vector3()));
         if (ANIM_HANDL[s.t]) { at(ANIM_HANDL[s.t], s.hu.handLW || (s.hu.handLW = new THREE.Vector3())); at(ANIM_ARML[s.t], s.hu.armLW || (s.hu.armLW = new THREE.Vector3())); } // the other hand: the Warden's shield arm
         s.hu.hsz = size; if (s.hu.prep) { s.hu.fyaw = s.yaw; s.hu.fx = s.X; s.hu.fz = s.Z; } } // the middle of the hand in the pose drawn this frame
-      const dk = (s.fall ? 1 - s.fall * 0.35 : 1) * (ANIM_LIFT[s.t] || 1.12), h = 1 + s.hit * 1.2;
+      const dk = (s.fall ? 1 - s.fall * 0.35 : 1) * (ANIM_LIFT[s.t] || UNIT_LIFT), h = 1 + s.hit * 1.2;
       if (s.wet) { const w = s.wet, sh = 1 + w * 0.25 * Math.max(0, Math.sin(now() * 7 + s.X * 1.3 + s.Z)); im.setColorAt(k, _c.setRGB(dk * h * (1 - 0.45 * w) * sh, dk * h * (1 - 0.08 * w) * sh, dk * h * (1 + 0.6 * w) * sh)); } // wet: blue, with a shine that runs over them
       else im.setColorAt(k, _c.setRGB(dk * h, dk * h, dk * h));
       im.count++; used.add(im);
