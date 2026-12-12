@@ -22,6 +22,17 @@ const PR_MAX = Math.min(window.devicePixelRatio, GFX === 'low' ? 2 : 2.5), PR_MI
 let prNow = Math.max(PR_MIN, Math.min(PR_MAX, +localStorage.getItem(PR_KEY) || (GFX === 'low' ? 2 : 2.25)));
 renderer.setPixelRatio(prNow);
 let prAcc = 0, prN = 0, prHold = 0, prLast = 0;
+// FPS meter (Settings > FPS meter): frames a second, the average and the worst frame, and what the frame drew. For measuring on real phones.
+const FPSM = { on: (() => { try { return localStorage.getItem('ib_fps') === '1'; } catch (e) { return false; } })(), el: null, n: 0, t0: 0, last: 0, worst: 0, js: 0 };
+function fpsTick(jsMs) {
+  if (!FPSM.on) { if (FPSM.el) FPSM.el.style.display = 'none'; return; }
+  const now = performance.now(); if (!FPSM.el) { FPSM.el = document.createElement('div'); FPSM.el.style.cssText = 'position:fixed;left:6px;top:calc(env(safe-area-inset-top,0px) + 150px);z-index:99;font:600 11px/1.3 monospace;color:#9f9;background:rgba(0,0,0,.65);padding:3px 6px;border-radius:6px;pointer-events:none;white-space:pre'; document.body.appendChild(FPSM.el); }
+  FPSM.el.style.display = 'block'; if (FPSM.last) FPSM.worst = Math.max(FPSM.worst, now - FPSM.last); FPSM.last = now; FPSM.n++; FPSM.js += jsMs;
+  if (!FPSM.t0) FPSM.t0 = now; const span = now - FPSM.t0; if (span < 1000) return;
+  const i = renderer.info.render; FPSM.el.textContent = (FPSM.n * 1000 / span).toFixed(0) + ' fps  avg ' + (span / FPSM.n).toFixed(1) + ' ms  worst ' + FPSM.worst.toFixed(0) + ' ms\nJS ' + (FPSM.js / FPSM.n).toFixed(1) + ' ms  calls ' + i.calls + '  tris ' + (i.triangles / 1000).toFixed(0) + 'k  x' + (+prNow).toFixed(2) + ' ' + GFX;
+  FPSM.n = 0; FPSM.t0 = now; FPSM.worst = 0; FPSM.js = 0;
+}
+window.IB_FPS = v => { FPSM.on = !!v; try { localStorage.setItem('ib_fps', v ? '1' : '0'); } catch (e) {} };
 function adaptRes() {
   const now = performance.now(), d = (now - prLast) / 1000; prLast = now;
   if (document.hidden || d <= 0 || d > 0.25) return; // tab switch or a load hitch: not a frame-rate sample
@@ -37,7 +48,7 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(42, 1, 2, 400);   // near 2 (not 0.5): 4x more depth precision, phones flickered on the flat ground layers
 const hemi = new THREE.HemisphereLight(0x8fa4d8, 0x1a1410, 1.6); scene.add(hemi);
 const key = new THREE.DirectionalLight(0xbfd0ff, 2.6); key.position.set(-14, 30, 12); key.castShadow = true;
-const SHADOW_RES = GFX === 'low' ? 2048 : 4096; // low quality gets a lighter shadow map
+const SHADOW_RES = GFX === 'low' || PHONE ? 2048 : 4096; // low quality gets a lighter shadow map
 key.shadow.mapSize.set(SHADOW_RES, SHADOW_RES); Object.assign(key.shadow.camera, { left: -48, right: 48, top: 52, bottom: -52, near: 1, far: 170 }); key.shadow.bias = -0.0005; key.shadow.normalBias = 0.04; key.shadow.radius = 3;
 key.target.position.set(0, 0, -8); scene.add(key, key.target);
 const rim = new THREE.DirectionalLight(0xff9a60, 0.6); rim.position.set(12, 8, -20); scene.add(rim);
@@ -138,7 +149,7 @@ function sandTex() { // warm sand with wind ripples, drawn once
 // ---- the ground in relief, and an army that disturbs it ----
 // Relief: parallax occlusion on the flat ground. Height comes from the texture's brightness (stones stand up, the dark mortar and
 // cracks sink), so no extra geometry: the camera sees the stones from the side as it would real ones. Low quality skips the march.
-const RELIEF_STEPS = GFX === 'ultra' ? 14 : GFX === 'high' ? 8 : 0;
+const RELIEF_STEPS = PHONE ? 0 : GFX === 'ultra' ? 14 : GFX === 'high' ? 8 : 0; // the stone relief marches up to 14 texture reads per ground pixel: on a phone's full screen it cost more than the soldiers
 function addRelief(mat, depthUv) {
   if (!RELIEF_STEPS) return; const prev = mat.onBeforeCompile, N = RELIEF_STEPS;
   mat.onBeforeCompile = (sh, r) => { if (prev) prev(sh, r); sh.uniforms.uRelief = { value: depthUv };

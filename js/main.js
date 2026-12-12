@@ -3,7 +3,7 @@
 function buildFrame(t) {
   const rdt = Math.min(0.1, Math.max(0, t - (buildFrame.lt || t))) * (state === 'battle' ? ($('setModal').style.display === 'flex' || paused ? 0 : speedMul) : 1); buildFrame.lt = t;
   const L = (state === 'battle' || state === 'result') && B ? B.lvl : S.level, mi = mapNow(L); // War Horn in the desert; Abyss, Endless and World Boss on their own arenas
-  if (envKey !== mi) { buildEnv(mi); emberMat.color.set(MAPS[mi].glow); applyLight(mi); if (LITE) setTimeout(liteScene, 60); } // after addSpiritFlames (queued by buildEnv)
+  if (envKey !== mi) { buildEnv(mi); emberMat.color.set(MAPS[mi].glow); applyLight(mi); if (LITE) setTimeout(liteScene, 60); else if (PHONE) setTimeout(() => capLights(8), 60); } // after addSpiritFlames (queued by buildEnv). Ultra on a phone keeps the 8 nearest lights, not 20+
   const prep = state === 'prep' || state === 'title';
   for (const m of cells.p) m.visible = state === 'prep'; heroCells.forEach((m, i) => { m.visible = state === 'prep' && !armyView; m.material = i < heroCap() ? cellMats.gold : cellMats.red; }); for (const m of cells.e) m.visible = state === 'prep' && !armyView;
   if (prep) {
@@ -43,7 +43,7 @@ function frame() {
   if (B && state !== 'prep') updateBhud();
   if (B && state !== 'prep') { let a = 0, b = 0; for (const u of B.units) if (!u.dead) u.team ? b++ : a++; if (frame.ca !== a) $('cntA').textContent = frame.ca = a; if (frame.cb !== b) $('cntB').textContent = frame.cb = b; }
   buildFrame(t); placeCamera(t, dt);
-  renderer.render(scene, camera); drawOverlay();
+  renderer.render(scene, camera); drawOverlay(); fpsTick(performance.now() - nowMs); // JS time: the whole frame's work on the CPU (the GPU runs after)
 }
 ICONS = renderIcons(); for (const t of ['pike', 'archer', 'bomber', 'guard', 'golem', 'cavalry', 'medic', 'xbow', 'frost']) ICONS[t] = 'assets/cards/' + t + '.webp'; for (const k of HKEYS) ICONS['h_' + k] = 'assets/heroes/' + k + '.webp'; refreshUI();
 window.openHeroes = () => { if (state !== 'prep') return; renderHeroes(); $('heroModal').style.display = 'flex'; runTips(); };

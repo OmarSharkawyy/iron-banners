@@ -223,14 +223,16 @@ const ANIM = {}; // t -> { idle:[[blueIM, redIM]...], walk, attack, death, n }
 const ANIM_TEAM = [new THREE.Color(0x2f6ae0), new THREE.Color(0xd0352c)];
 const PAINT_UNITS = /paint/.test(location.hash); // projection test: off until the art lines up with the models
 const animTexLoader = new THREE.TextureLoader();
-function smoothNormals(pos) { // area-weighted normals shared by every vertex at the same spot: hides the low-poly facets
+function smoothNormals(pos, ix) { // area-weighted normals shared by every vertex at the same spot: hides the low-poly facets (ix: the triangle list of an indexed mesh)
   const acc = new Map(), n = new Float32Array(pos.length), key = i => Math.round(pos[i] * 200) + ',' + Math.round(pos[i + 1] * 200) + ',' + Math.round(pos[i + 2] * 200);
-  for (let i = 0; i < pos.length; i += 9) {
-    const ax = pos[i + 3] - pos[i], ay = pos[i + 4] - pos[i + 1], az = pos[i + 5] - pos[i + 2], bx = pos[i + 6] - pos[i], by = pos[i + 7] - pos[i + 1], bz = pos[i + 8] - pos[i + 2];
+  const nt = ix ? ix.length / 3 : pos.length / 9, V = (t, c) => (ix ? ix[t * 3 + c] : t * 3 + c) * 3;
+  for (let t = 0; t < nt; t++) {
+    const i0 = V(t, 0), i1 = V(t, 1), i2 = V(t, 2);
+    const ax = pos[i1] - pos[i0], ay = pos[i1 + 1] - pos[i0 + 1], az = pos[i1 + 2] - pos[i0 + 2], bx = pos[i2] - pos[i0], by = pos[i2 + 1] - pos[i0 + 1], bz = pos[i2 + 2] - pos[i0 + 2];
     const cx = ay * bz - az * by, cy = az * bx - ax * bz, cz = ax * by - ay * bx;
-    for (let v = 0; v < 9; v += 3) { const k = key(i + v), a = acc.get(k); if (a) { a[0] += cx; a[1] += cy; a[2] += cz; } else acc.set(k, [cx, cy, cz]); }
+    for (const i of [i0, i1, i2]) { const k = key(i), a = acc.get(k); if (a) { a[0] += cx; a[1] += cy; a[2] += cz; } else acc.set(k, [cx, cy, cz]); }
   }
-  for (let i = 0; i < pos.length; i += 3) { const a = acc.get(key(i)), l = Math.hypot(a[0], a[1], a[2]) || 1; n[i] = a[0] / l; n[i + 1] = a[1] / l; n[i + 2] = a[2] / l; }
+  for (let i = 0; i < pos.length; i += 3) { const a = acc.get(key(i)); if (!a) continue; const l = Math.hypot(a[0], a[1], a[2]) || 1; n[i] = a[0] / l; n[i + 1] = a[1] / l; n[i + 2] = a[2] / l; }
   return new THREE.BufferAttribute(n, 3);
 }
 // archer hair: light grey like the Stormcaller hero. The atlas is too scattered to paint, so the shader greys the brown
@@ -288,12 +290,10 @@ function loadAnim(t) {
   let sl = performance.now(); const slice = async () => { if (!bootDone || performance.now() - sl < 8) return; await new Promise(r => setTimeout(r, 0)); sl = performance.now(); };
   return getModel(t).then(async j => { await slice();
     const raw64 = s => typeof s === 'string' ? Uint8Array.from(atob(s), c => c.charCodeAt(0)) : s;   // packed models already hold bytes
-    // indexed files (tools/index_models.py) store each vertex once; expand back to one vertex per triangle corner
+    // indexed files (tools/index_models.py) store each vertex once and stay indexed: the GPU shades each vertex once, not once per triangle corner
     const ix = j.idx ? (r => new Uint16Array(r.buffer, r.byteOffset, r.byteLength / 2))(raw64(j.idx)) : null;
-    const unindex = (a, w, Ctor) => { if (!ix) return a; const src = new Ctor(a.buffer, a.byteOffset, a.byteLength / Ctor.BYTES_PER_ELEMENT), o = new Ctor(ix.length * w);
-      for (let i = 0; i < ix.length; i++) for (let c = 0; c < w; c++) o[i * w + c] = src[ix[i] * w + c]; return new Uint8Array(o.buffer); };
-    const b64 = (s, w = 1, Ctor = Uint8Array) => unindex(raw64(s), w, Ctor);
-    const col = b64(j.col, 3), team = b64(j.team), nv = j.tris * 3, q = 1 / j.q;
+    const b64 = s => raw64(s);
+    const col = b64(j.col, 3), team = b64(j.team), nv = ix ? j.nv : j.tris * 3, q = 1 / j.q, ixA = ix ? new THREE.BufferAttribute(ix, 1) : null;
     const cols = [0, 1].map(k => { const a = new Float32Array(nv * 3), tc = ANIM_TEAM[k];
       for (let v = 0; v < nv; v++) { const lin = c => Math.pow(c / 255, 2.2);
         if (team[v]) { const sh = col[v * 3] / 255; a[v * 3] = tc.r * sh; a[v * 3 + 1] = tc.g * sh; a[v * 3 + 2] = tc.b * sh; }
@@ -314,9 +314,9 @@ function loadAnim(t) {
     for (const k in j.anims) { A[k] = []; for (const s of j.anims[k]) { await slice(); A[k].push((() => {
       const raw = b64(s, 3, Int16Array), i16 = new Int16Array(raw.buffer, raw.byteOffset, raw.byteLength / 2), pos = new Float32Array(i16.length);
       for (let i = 0; i < i16.length; i++) pos[i] = i16[i] * q;
-      const pa = new THREE.BufferAttribute(pos, 3), na = uva ? smoothNormals(pos) : null;
+      const pa = new THREE.BufferAttribute(pos, 3), na = uva ? smoothNormals(pos, ix) : null;
       return [0, 1].map(k2 => {
-        const g = new THREE.BufferGeometry(); g.setAttribute('position', pa);
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', pa); if (ixA) g.setIndex(ixA);
         if (uva) { g.setAttribute('uv', uva); g.setAttribute('normal', na); } else { g.setAttribute('color', cols[k2]); g.computeVertexNormals(); }
         const im = new THREE.InstancedMesh(g, mats[k2], CAP[t] || 100); im.count = 0; im.frustumCulled = false; im.castShadow = (t.startsWith('h_') || t === 'boss') && !LITE; // heroes and the Warlord cast a real shadow (few of them, cheap); soldiers keep the blob
         im.setColorAt(0, _c.set(0xffffff)); scene.add(im);
@@ -336,7 +336,7 @@ function loadAnim(t) {
         g.setAttribute('aAtk', new THREE.InstancedBufferAttribute(new Float32Array(im.instanceMatrix.count), 1)); }); }
     mats.forEach(m => blendFrames(m, layer));
     if (HAND_V[t] != null) { // the hand: every vertex within 0.07 of the chosen one in the first idle pose; their average is the middle of the fist
-      const pa = A.idle[0][0].geometry.attributes.position, hand = vid => { const i0 = ix ? ix.indexOf(vid) : vid, c = new THREE.Vector3().fromBufferAttribute(pa, i0), seen = new Set(), L = [], F = [];
+      const pa = A.idle[0][0].geometry.attributes.position, hand = vid => { const i0 = vid, c = new THREE.Vector3().fromBufferAttribute(pa, i0), seen = new Set(), L = [], F = [];
         for (let i = 0; i < pa.count; i++) { _v.fromBufferAttribute(pa, i); const key = _v.x.toFixed(3) + _v.y.toFixed(3) + _v.z.toFixed(3), d = _v.distanceTo(c); if (d < 0.07 && !seen.has(key)) { seen.add(key); L.push(i); } if (d > 0.14 && d < 0.24 && _v.y > c.y + 0.08) F.push(i); }
         return [L, F]; }; // F: the forearm, just above the wrist
       [ANIM_HAND[t], ANIM_ARM[t]] = hand(HAND_V[t]); if (HAND_VL[t] != null) [ANIM_HANDL[t], ANIM_ARML[t]] = hand(HAND_VL[t]); } // the forearm, just above the wrist // kept out of ANIM[t]: every key there is a list of frames
@@ -448,7 +448,9 @@ function flushSoldiers() {
   for (const key in SPR) { const im = SPR[key]; im.count = Math.min(scnt[key] || 0, im.instanceMatrix.count); im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
   blobs.count = bn; blobs.instanceMatrix.needsUpdate = true;
   for (const [sh, im, on] of unitShadows) sh.count = on ? im.count : 0; // Low/High: ordinary soldiers keep only the blob under their feet. The flattened copy drew every soldier a second time (half the triangles of a frame) updateShadowLight();
-  for (const t in inst) for (const im of inst[t]) { im.count = Math.min(cnt[t], CAP[t]); im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
+  for (const t in inst) for (const im of inst[t]) { im.count = Math.min(cnt[t], CAP[t]); im.visible = im.count > 0; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
+  for (const t in ANIM) for (const k in ANIM[t]) if (k !== 'n') for (const pr of ANIM[t][k]) for (const im of pr) im.visible = im.count > 0; // empty pose meshes are skipped whole: three.js still prepared every one of them each frame
+  for (const [sh] of unitShadows) sh.visible = sh.count > 0; for (const key in SPR) SPR[key].visible = SPR[key].count > 0;
   for (const im of used) { im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
   soldiers.length = 0;
 }

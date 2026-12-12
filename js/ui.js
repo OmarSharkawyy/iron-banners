@@ -373,11 +373,11 @@ function dropHero(k, st, w) {
   else st.pos = j;
   const c = cellCenter(j, false); ring(c.x, c.y, 50, 0xffd870); sfx('buy'); save(); refreshUI();
 }
-function liteScene() { // LITE: keep the 4 point lights nearest the board centre, then draw the static shadow map once
+function capLights(n) { // keep the n point lights nearest the board centre: every light is paid for on every lit pixel
   const pls = []; if (env) env.traverse(o => { if (o.isPointLight) pls.push(o); });
-  const wp = new THREE.Vector3(); pls.map(l => [l.getWorldPosition(wp).x ** 2 + (wp.z - 2) ** 2, l]).sort((a, b) => a[0] - b[0]).forEach(([, l], i) => { l.visible = i < 4; });
-  renderer.shadowMap.needsUpdate = true;
+  const wp = new THREE.Vector3(); pls.map(l => [l.getWorldPosition(wp).x ** 2 + (wp.z - 2) ** 2, l]).sort((a, b) => a[0] - b[0]).forEach(([, l], i) => { l.visible = i < n; });
 }
+function liteScene() { capLights(4); renderer.shadowMap.needsUpdate = true; } // LITE: 4 lights, and the static shadow map is drawn once
 
 $('pauseBody').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (b) pauseAct(b.dataset.p); });
 addEventListener('keydown', e => { if (e.key !== 'Escape' || state !== 'battle' || !B || B.result) return; paused ? closePause() : openPause(); }); // Back opens the sheet, Back again resumes
