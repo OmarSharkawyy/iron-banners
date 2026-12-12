@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="color-scheme" content="dark">
-<meta name="ib-build" content="2026-12-12 00:38">
+<meta name="ib-build" content="2026-12-12 02:19">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Iron Banners</title>
 <style>
@@ -2948,7 +2948,7 @@ function shotMesh(k) { // what each hero's shot looks like in flight
   else { g = new THREE.Group(); g.add(glowSpr(0xffb84a, 2.2, 0.45), glowSpr(0xffe08a, 1.3), glowSpr(0xffffff, 0.6)); const st = new THREE.Sprite(new THREE.SpriteMaterial({ map: runeTex, color: 0xffd870, blending: THREE.AdditiveBlending, depthWrite: false })); st.scale.setScalar(1.5); st.userData.spin = 1; g.add(st); g.scale.setScalar(0.65); } // Dawn: an orb of light in a small turning rune circle (the star it had read as an ugly flash)
   scene.add(g); return g;
 }
-function dropShot(p) { if (!p.mesh) return; p.mesh.traverse(o => { if (o.geometry && !o.isSprite) o.geometry.dispose(); if (o.material) o.material.dispose(); }); scene.remove(p.mesh); p.mesh = null; }
+function dropShot(p) { if (!p.mesh) return; p.mesh.traverse(o => { if (o.geometry && !o.isSprite && !o.geometry.userData.shared) o.geometry.dispose(); if (o.material && !o.material.userData.shared) o.material.dispose(); }); scene.remove(p.mesh); p.mesh = null; }
 function clearBattleFx() { if (!B) return; for (const m of B.meteors) scene.remove(m.mesh); for (const L of B.lashes) lashClear(L); for (const p of B.proj) dropShot(p); }
 function placeShot(p, at) { const g = p.mesh, t = now(); g.position.copy(at);
   if (p.style === 'storm') { projPos(Object.assign({}, p, { p: Math.min(1, p.p + 0.03) }), _np); g.lookAt(_np); animBolt(g.children[0], t); }
@@ -3117,9 +3117,11 @@ const AURA_DROPS = 90;
 const BOLT_SHAPE = (() => { const sh = new THREE.Shape(), P = [[-0.1, 1], [0.38, 1], [0.06, 0.18], [0.42, 0.18], [-0.22, -1], [0.0, -0.12], [-0.36, -0.12]];
   sh.moveTo(P[0][0], P[0][1]); for (let i = 1; i < P.length; i++) sh.lineTo(P[i][0], P[i][1]); sh.closePath(); return sh; })();
 const boltGeo = new THREE.ExtrudeGeometry(BOLT_SHAPE, { depth: 0.12, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.05, bevelSegments: 2 }); boltGeo.center();
+const boltCoreMat = new THREE.MeshBasicMaterial({ color: 0xffd640 }); // gold core, shared by every bolt
+boltGeo.userData.shared = boltCoreMat.userData.shared = true; // dropShot leaves these alone: disposing them on every Stormcaller shot re-uploaded the shape each time
 function thunderBolt(len) {
   const g = new THREE.Group(), k = len / 2;
-  const core = new THREE.Mesh(boltGeo, new THREE.MeshBasicMaterial({ color: 0xffd640 })); core.scale.setScalar(k); // gold
+  const core = new THREE.Mesh(boltGeo, boltCoreMat); core.scale.setScalar(k); // gold
   const shell = new THREE.Mesh(boltGeo, new THREE.MeshBasicMaterial({ color: 0xff9000, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false })); shell.scale.set(k * 1.14, k * 1.05, k * 1.6);
   const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffc040, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.45 })); halo.scale.setScalar(len * 1.1);
   g.add(halo, shell, core); g.userData.parts = { shell, halo, sparks: [] };
@@ -3235,7 +3237,7 @@ function updateAuras(t) {
   else if (B) for (const u of B.units) if (!u.dead && (u.isHero || u.t === 'boss')) aura(u, u.x, u.y, t, dt, u.t === 'boss' ? 'boss' : 'h_' + u.heroKey);
   for (const [k, a] of auras) if (a.seen !== t) { for (const m of [a.disc, ...a.orbs]) { scene.remove(m); m.material.dispose(); }
     if (a.water) { for (const m of a.water.children) { m.geometry.dispose(); m.material.dispose(); } scene.remove(a.water); }
-    if (a.held) { a.held.traverse(o => { if (o.geometry && !o.isSprite) o.geometry.dispose(); if (o.material) o.material.dispose(); }); scene.remove(a.held); }
+    if (a.held) { a.held.traverse(o => { if (o.geometry && !o.isSprite && !o.geometry.userData.shared) o.geometry.dispose(); if (o.material && !o.material.userData.shared) o.material.dispose(); }); scene.remove(a.held); }
     if (a.gear) { a.gear.traverse(o => { if (o.geometry) o.geometry.dispose(); }); scene.remove(a.gear); } auras.delete(k); } // its materials are shared
 }
 function updateFx(dt, t) {
