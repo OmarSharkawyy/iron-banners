@@ -33,11 +33,12 @@ function startEndless() {
 function startEndlessWave() {
   const r = abyssRun, w = r.wave; abyssW = w; state = 'prep';
   E = genEnemy(Math.max(12, S.level), w % 5 === 0, w * 71 + 3, endlessPts(r, w)); save(); refreshUI();
+  if (autoRun) { clearTimeout(autoT); autoT = setTimeout(() => { if (autoRun && state === 'prep' && abyssRun === r && !B) startBattle(); }, 1500); } // auto battle: the next wave starts on its own
   if (envKey !== ENDLESS_MI) mapCard('ENDLESS', 'Wave ' + w + (w % 5 === 0 ? ' · a Warlord waits' : ''), S.grid.filter(Boolean).length + ' squads still stand');
 }
 function finishEndless() {
-  const win = B.result === 'win', r = abyssRun; if (autoRun) setAutoRun(false);
-  if (!win) return endEndless(false);
+  const win = B.result === 'win', r = abyssRun;
+  if (!win) { if (autoRun) setAutoRun(false); return endEndless(false); } // auto battle runs wave after wave; only a defeat stops it
   let lost = 0; for (const u of B.units) if (u.team === 0 && u.dead && u.cell != null && !u.isHero && S.grid[u.cell]) { r.fallen.push(S.grid[u.cell]); S.grid[u.cell] = null; lost++; }
   const w = r.wave; r.wave++; MT('battle'); MT('win'); save();
   if (!S.grid.some(Boolean)) return endEndless(false);
@@ -69,7 +70,7 @@ function endlessResume(r) {
 function endEndless(quit) {
   const r = abyssRun, a = endlessState(), done = r.wave - 1, full = a.runs < ENDLESS_FULL;
   a.runs++; const best = done > (a.best || 0); a.best = Math.max(a.best || 0, done);
-  const gold = Math.round(rewardBase(S.level) * 0.3 * done * (full ? 1 : 0.25) / 100) * 100, gems = full ? Math.floor(done / 5) * 5 + (done >= 20 ? 20 : 0) : 0;
+  const gold = Math.round(rewardBase(S.level) * 0.3 * done * (full ? 1 : 0.25) / 100) * 100, gems = 0; // gems come only from boss fights now
   S.coins += gold; S.gems += gems;
   S.grid = r.home.grid; S.bench = r.home.bench; abyssRun = null; abyssW = 0; delete a.run;
   if (!quit) { state = 'result'; sfx('lose'); } save(); runRibbon('ENDLESS');

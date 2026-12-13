@@ -13,6 +13,8 @@ const WB_BOSSES = [
 const WB_MARK = [1.5, 4, 7, 11, 16, 22];                         // the week's marks, in "one campaign army of your level" of damage
 const WB_REW = [['gems', 10], ['gold', 3], ['gems', 20], ['supply', 1], ['gems', 30], ['boss', 1]];
 const wbWeek = () => Math.floor((Date.now() / 86400000 + 3) / 7); // weeks start on Monday
+// warnings last at least their own length in real time: at x2 / x3 the wind-up starts earlier in battle time (never past 60% of the gap)
+const wl = b => Math.min(b.every * 0.6, b.warn * Math.max(1, speedMul));
 function wbState() {
   const s = S.wb || (S.wb = {}), wk = wbWeek();
   if (s.week !== wk) { s.week = wk; s.dmg = 0; s.claimed = 0; s.lvl = S.level; s.unit = null; }
@@ -73,7 +75,7 @@ function wbTick(dt) {
   if (B.time >= WB_TIME) { B.result = 'win'; sfx('win'); return; } // time is up: the attack is over (no defeat in it)
   const mine = B.units.filter(u => !u.dead && u.team === 0), b = W.b, key = WB_BOSSES.indexOf(b);
   W.t -= dt; $('power').textContent = b.move.split(':')[0] + ' in ' + Math.max(0, Math.ceil(W.t)) + ' s'; // the next move and its countdown stay in view between casts
-  if (!W.warn && W.t <= b.warn && mine.length) W.warn = wbWarn(bo, mine, b, key); // the wind-up: same target data as the blow
+  if (!W.warn && W.t <= wl(b) && mine.length) W.warn = wbWarn(bo, mine, b, key); // the wind-up: same target data as the blow
   if (W.t > 0) return; W.t = W.every; const tg = W.warn; W.warn = null; if (bo.sp0) { bo.speed = bo.sp0; bo.sp0 = 0; }
   if (!mine.length || !tg) return;
   if (key === 0) { // quake: around where he planted his fists
@@ -93,13 +95,13 @@ function wbTick(dt) {
   texts.push({ x: bo.x, y: bo.y, h: 5, txt: b.move.split(':')[0].toUpperCase(), life: 1, c: b.c });
 }
 function wbWarn(bo, mine, b, key) { // a fixed outline where the blow will land, shown before it lands
-  const warnTxt = (x, y, t) => texts.push({ x, y, h: 3, txt: t, life: b.warn, c: b.c });
-  if (key === 0) { bo.sp0 = bo.speed; bo.speed = 0; groundRune(bo.x, bo.y, 9.5, 0xffa040, b.warn + 0.15, 0); warnTxt(bo.x, bo.y, '⚠ QUAKE'); addShake(0.15); return { x: bo.x, y: bo.y }; }
+  const warnTxt = (x, y, t) => texts.push({ x, y, h: 3, txt: t, life: wl(b), c: b.c });
+  if (key === 0) { bo.sp0 = bo.speed; bo.speed = 0; groundRune(bo.x, bo.y, 9.5, 0xffa040, wl(b) + 0.15, 0); warnTxt(bo.x, bo.y, '⚠ QUAKE'); addShake(0.15); return { x: bo.x, y: bo.y }; }
   if (key === 1) { let tg = mine[0], bc = -1; for (const v of mine) { const c = mine.filter(w => Math.hypot(w.x - v.x, w.y - v.y) < 120).length; if (c > bc) { bc = c; tg = v; } }
-    groundRune(tg.x, tg.y, 6, 0x9fe8ff, b.warn + 0.15, 0.6); warnTxt(tg.x, tg.y, '❄'); return { x: tg.x, y: tg.y }; }
-  if (key === 2) { const pts = [-70, 0, 70].map(dx => [Math.max(40, Math.min(500, bo.x + dx)), bo.y + 50]); for (const [x, y] of pts) groundRune(x, y, 2.2, 0x8fe06a, b.warn + 0.15, 0); arenaEvent('swell'); return { pts }; }
+    groundRune(tg.x, tg.y, 6, 0x9fe8ff, wl(b) + 0.15, 0.6); warnTxt(tg.x, tg.y, '❄'); return { x: tg.x, y: tg.y }; }
+  if (key === 2) { const pts = [-70, 0, 70].map(dx => [Math.max(40, Math.min(500, bo.x + dx)), bo.y + 50]); for (const [x, y] of pts) groundRune(x, y, 2.2, 0x8fe06a, wl(b) + 0.15, 0); arenaEvent('swell'); return { pts }; }
   const us = mine.filter(v => !v.isHero).sort((a, c) => c.maxhp - a.maxhp).slice(0, 3); if (!us.length) us.push(...mine.slice(0, 3));
-  for (const v of us) { groundRune(v.x, v.y, 2.6, 0xc8a8ff, b.warn + 0.15, 1.2); warnTxt(v.x, v.y, '⚡'); } return { us };
+  for (const v of us) { groundRune(v.x, v.y, 2.6, 0xc8a8ff, wl(b) + 0.15, 1.2); warnTxt(v.x, v.y, '⚡'); } return { us };
 }
 function wbBar() { // share of the way from the last weekly mark reached to the next one, counting this attack
   const s = wbState(), tot = s.dmg + (B && B.wboss ? B.wboss.dmg : 0); let i = 0; while (i < WB_MARK.length && tot >= wbNeed(i)) i++;
@@ -107,11 +109,11 @@ function wbBar() { // share of the way from the last weekly mark reached to the 
   return { k: (tot - lo) / (hi - lo), txt: 'Next reward ' + fmtPow(hi) };
 }
 function finishWB() {
-  const s = wbState(), d = Math.round(B.wboss.dmg); s.dmg += d; $('wbHud').style.display = 'none'; if (autoRun) setAutoRun(false);
+  const s = wbState(), d = Math.round(B.wboss.dmg), gm = bossGems(); s.dmg += d; S.gems += gm; $('wbHud').style.display = 'none'; if (autoRun) setAutoRun(false);
   MT('battle'); save(); runRibbon('WORLD BOSS');
   const n = wbReady();
   $('abBody').innerHTML = `<p class="ab-h">${B.wboss.b.name}</p><p class="ab-win">Damage this attack: <b>${fmtPow(d)}</b></p>
-    <p class="ab-win">This week: <b>${fmtPow(s.dmg)}</b></p>${n ? `<p class="ab-note">${n} reward${n > 1 ? 's' : ''} reached on the week's track.</p>` : ''}
+    <p class="ab-win">This week: <b>${fmtPow(s.dmg)}</b></p><p class="ab-win">+<span class="gem"></span> <b>${gm}</b> gems</p>${n ? `<p class="ab-note">${n} reward${n > 1 ? 's' : ''} reached on the week's track.</p>` : ''}
     ${n ? `<button class="gold" id="abOk">CLAIM</button>` : ''}<button class="gold${n ? ' red' : ''}" id="wbHome">WAR TABLE</button>`;
   const out = () => { abClose(); clearBattleFx(); B = null; texts.length = 0; state = 'prep'; E = genEnemy(S.level); refreshUI(); };
   if (n) $('abOk').onclick = () => { out(); wbClaim(); }; $('wbHome').onclick = () => { out(); toTable(); };

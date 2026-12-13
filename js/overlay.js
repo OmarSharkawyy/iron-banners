@@ -74,7 +74,7 @@ function battleGoal(band) {
   const med = a => { const b = a.slice().sort((p, q) => p - q); return b[b.length >> 1]; }, cen = sides.filter(sd => sd[0].length).map(sd => [med(sd[0]), med(sd[1])]);
   const fx = cen.reduce((a, c) => a + c[0], 0) / cen.length, fz = cen.reduce((a, c) => a + c[1], 0) / cen.length;
   const yWant = band.topPx + 0.55 * (H - band.botPx - band.topPx), v = (yWant - H / 2) / f, s = Math.sin(el), c = Math.cos(el);
-  const L0 = camL, z0 = camTarget.z, lo0 = L0 * 0.55;
+  const L0 = camL, z0 = camTarget.z, lo0 = L0 * 0.82; // closes in at most 18% (was 45%: too tight on phones)
   const at = L => { const k = THREE.MathUtils.clamp((L0 - L) / (L0 - lo0), 0, 1); return { tz: z0 + (fz - v * L / (s + c * v) - z0) * k, tx: THREE.MathUtils.clamp(fx * 0.35, -3, 3) * k }; };
   let lo = lo0, hi = L0;
   if (!fitsBand(pts, lo, el, at(lo).tz, at(lo).tx, band, f)) { for (let it = 0; it < 14; it++) { const L = (lo + hi) / 2, p = at(L); if (fitsBand(pts, L, el, p.tz, p.tx, band, f)) hi = L; else lo = L; } lo = hi; }
@@ -103,16 +103,23 @@ function placeCamera(t, dt) {
 // ---------- overlay: HP bars, badges, damage numbers ----------
 const fx = $('fx'), g2 = fx.getContext('2d'), LVC = ['#d9dde6', '#8fdc6a', '#4fb8ff', '#b27bff', '#ffb43d', '#ff6060', '#ffd84a', '#ff5fe0', '#5fffd0', '#ffffff'];
 function toScreen(X, Y, Z) { _v.set(X, Y, Z).project(camera); return { x: (_v.x + 1) / 2 * W, y: (1 - _v.y) / 2 * H, ok: _v.z < 1 }; }
-function starBadge(X, Z, l, h, big) {
+// star ranks: a gold ring from 5 stars, an orange ring from 15, a white ring and a crown at the cap (25); a padlock on locked squads
+function rankMarks(x, y, R1, l, lk) { const rk = l >= MAXLV ? 3 : l >= 15 ? 2 : l >= 5 ? 1 : 0;
+  if (rk) { g2.lineWidth = rk === 3 ? 2.2 : 1.6; g2.strokeStyle = rk === 1 ? '#ffd34d' : rk === 2 ? '#ff8a1f' : '#ffffff'; g2.beginPath(); g2.arc(x, y, R1 + 2.4, 0, 7); g2.stroke();
+    if (rk === 3) { const c = y - R1 - 4.5; g2.fillStyle = '#ffd34d'; g2.beginPath(); g2.moveTo(x - 5, c + 3); g2.lineTo(x - 5, c - 2); g2.lineTo(x - 2.5, c + 0.5); g2.lineTo(x, c - 3.5); g2.lineTo(x + 2.5, c + 0.5); g2.lineTo(x + 5, c - 2); g2.lineTo(x + 5, c + 3); g2.closePath(); g2.fill(); g2.lineWidth = 0.8; g2.strokeStyle = '#000a'; g2.stroke(); } }
+  if (lk) { const lx = x - R1 - 6, ly = y + 2; g2.lineWidth = 1.6; g2.strokeStyle = '#ffd34d'; g2.beginPath(); g2.arc(lx, ly - 2.5, 2.4, Math.PI, 0); g2.stroke(); g2.fillStyle = '#ffd34d'; g2.fillRect(lx - 3.5, ly - 2.5, 7, 5.5); g2.fillStyle = '#3a2a08'; g2.fillRect(lx - 0.6, ly - 1, 1.2, 2.4); }
+}
+function starBadge(X, Z, l, h, big, sq) {
   const p = toScreen(X, h || 2.2, Z); if (!p.ok) return; const R1 = big ? 7.2 : 6.5, R2 = big ? 4 : 3.6;   // about 30% smaller than before: 40 squads made the board a field of stars; the number stays readable
   g2.fillStyle = 'rgba(0,0,0,.55)'; g2.beginPath(); g2.arc(p.x, p.y + 2, R1 * 0.78, 0, 7); g2.fill();
+  rankMarks(p.x, p.y, R1, l, sq && isLocked(sq));
   g2.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, r = k % 2 ? R2 : R1; g2.lineTo(p.x + Math.cos(a) * r, p.y + Math.sin(a) * r); } g2.closePath();
   g2.fillStyle = STAR_COL[l - 1] || '#6a7cff'; g2.fill(); g2.lineWidth = 1.2; g2.strokeStyle = 'rgba(255,255,255,.85)'; g2.stroke();
   g2.fillStyle = '#fff'; g2.font = (big ? '900 9px' : '900 8px') + ' Georgia,serif'; g2.textAlign = 'center'; g2.textBaseline = 'middle'; g2.lineWidth = 2; g2.strokeStyle = 'rgba(0,0,0,.6)'; g2.strokeText(l, p.x, p.y + 1); g2.fillText(l, p.x, p.y + 1);
 }
-function badge(X, Z, l, h) {
-  if (armyView && state === 'prep') return starBadge(X, Z, l);
-  return starBadge(X + 1.55, Z + 1.2, l, h || 0.1, true); // cell corner: on top of the squad it hid a 1-star squad (only a few soldiers)
+function badge(X, Z, l, h, sq) {
+  if (armyView && state === 'prep') return starBadge(X, Z, l, 0, false, sq);
+  return starBadge(X + 1.55, Z + 1.2, l, h || 0.1, true, sq); // cell corner: on top of the squad it hid a 1-star squad (only a few soldiers)
   const p = toScreen(X + 1.5, h || 1.6, Z); if (!p.ok) return; const r = 9, c = LVC[(l - 1) % LVC.length];
   g2.fillStyle = '#120f1a'; g2.beginPath(); g2.moveTo(p.x - r, p.y - r); g2.lineTo(p.x + r, p.y - r); g2.lineTo(p.x + r, p.y + r * 0.3); g2.lineTo(p.x, p.y + r * 1.2); g2.lineTo(p.x - r, p.y + r * 0.3); g2.closePath(); g2.fill();
   g2.strokeStyle = c; g2.lineWidth = 2; g2.stroke(); g2.fillStyle = c; g2.font = '900 12px Georgia,serif'; g2.textAlign = 'center'; g2.textBaseline = 'middle'; g2.fillText(l, p.x, p.y - 0.5);
@@ -134,7 +141,30 @@ function armyCard(i, g) {
   const sx = q[1].x - w * 0.05, sy = q[1].y + h * 0.05, R1 = Math.min(w, h) * 0.17, R2 = R1 * 0.56; // star badge inside the corner
   g2.beginPath(); for (let k = 0; k < 10; k++) { const an = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? R2 : R1; g2.lineTo(sx - R1 * 0.6 + Math.cos(an) * rr, sy + R1 * 0.6 + Math.sin(an) * rr); } g2.closePath();
   g2.fillStyle = STAR_COL[g.l - 1] || '#6a7cff'; g2.fill(); g2.lineWidth = 1.2; g2.strokeStyle = '#fff'; g2.stroke();
+  rankMarks(sx - R1 * 0.6, sy + R1 * 0.6, R1, g.l, !abyssRun && isLocked(g));
   g2.fillStyle = '#fff'; g2.font = '900 ' + Math.round(R1 * 0.95) + 'px Georgia,serif'; g2.textAlign = 'center'; g2.textBaseline = 'middle'; g2.lineWidth = 2.4; g2.strokeStyle = 'rgba(0,0,0,.7)'; g2.strokeText(g.l, sx - R1 * 0.6, sy + R1 * 0.6 + 1); g2.fillText(g.l, sx - R1 * 0.6, sy + R1 * 0.6 + 1);
+}
+// ---- threat preview: for 2.4 s when a new campaign enemy appears (or the plan label is tapped), arrows run from its dangerous squads
+// to the cells of yours they will hit first, and those cells glow red. Reinforcements carry '+0:06', bodyguards a shield.
+let threatE = null, threatT = -9;
+function threatCells() { const th = (THEMES[E.theme] || {}).threat, out = [];
+  E.forEach((g, i) => { if (!g || g.t === 'boss') return; const c = i % COLS, m = MELEE(g.t);
+    const hit = g.bg || (th === 'flank' && m && (c <= 1 || c >= 5)) || (th === 'left' && m && c <= 2) || (th === 'right' && m && c >= 4) || (th === 'center' && m && c >= 2 && c <= 4)
+      || (th === 'ranged' && (g.t === 'archer' || g.t === 'xbow')) || (th === 'bomber' && g.t === 'bomber') || (th === 'reinf' && g.rf); if (hit) out.push(i); });
+  return out.slice(0, 8); }
+function drawThreat() {
+  if (!E || abyssRun || hornMode || armyView) return; if (E !== threatE) { threatE = E; threatT = now(); }
+  E.forEach((g, i) => { if (!g || !(g.rf || g.bg)) return; const c = cellCenter(i, true), p = toScreen(toX(c.x) - 1.4, 0.2, toZ(c.y) + 1.1); if (!p.ok) return; // standing marks
+    g2.font = '900 10px Georgia,serif'; g2.textAlign = 'center'; g2.textBaseline = 'middle'; g2.lineWidth = 3; g2.strokeStyle = 'rgba(0,0,0,.85)'; const s = g.rf ? '+0:06' : '🛡'; g2.strokeText(s, p.x, p.y); g2.fillStyle = g.rf ? '#ff9a7a' : '#9fd0ff'; g2.fillText(s, p.x, p.y); });
+  const k = (now() - threatT) / 2.4; if (k < 0 || k > 1 || !E.theme || E.theme === 'mix' || E.theme === 'light') { if (!(E.some(g => g && g.bg) && k >= 0 && k <= 1)) return; }
+  const a = Math.sin(Math.min(1, k * 1.4) * Math.PI) * 0.9 + 0.1, tgt = new Set();
+  for (const i of threatCells()) { const c = i % COLS, from = cellCenter(i, true), to = cellCenter(c + COLS, false), p = toScreen(toX(from.x), 0.4, toZ(from.y)), q0 = toScreen(toX(to.x), 0.4, toZ(to.y)); if (!p.ok || !q0.ok) continue;
+    tgt.add(c + COLS); const q = { x: p.x + (q0.x - p.x) * Math.min(1, k * 1.6), y: p.y + (q0.y - p.y) * Math.min(1, k * 1.6) }, an = Math.atan2(q.y - p.y, q.x - p.x);
+    g2.globalAlpha = a; g2.strokeStyle = '#ff4a3a'; g2.lineWidth = 4; g2.beginPath(); g2.moveTo(p.x, p.y); g2.lineTo(q.x, q.y); g2.stroke();
+    g2.fillStyle = '#ff4a3a'; g2.beginPath(); g2.moveTo(q.x + Math.cos(an) * 9, q.y + Math.sin(an) * 9); g2.lineTo(q.x + Math.cos(an + 2.5) * 9, q.y + Math.sin(an + 2.5) * 9); g2.lineTo(q.x + Math.cos(an - 2.5) * 9, q.y + Math.sin(an - 2.5) * 9); g2.closePath(); g2.fill(); }
+  for (const i of tgt) { const c = cellCenter(i, false), hx = CW * 0.45, hy = CH * 0.45, pts = [[-hx, -hy], [hx, -hy], [hx, hy], [-hx, hy]].map(([dx, dy]) => toScreen(toX(c.x + dx), 0.05, toZ(c.y + dy)));
+    if (pts.some(p => !p.ok)) continue; g2.globalAlpha = a * 0.45 * (0.6 + 0.4 * Math.sin(now() * 12)); g2.fillStyle = '#ff3a2a'; g2.beginPath(); pts.forEach((p, n) => n ? g2.lineTo(p.x, p.y) : g2.moveTo(p.x, p.y)); g2.closePath(); g2.fill(); }
+  g2.globalAlpha = 1;
 }
 function drawOverlay() {
   const k = fx.width / W; g2.setTransform(k, 0, 0, k, 0, 0); g2.clearRect(0, 0, W, H);
@@ -142,8 +172,8 @@ function drawOverlay() {
   if (state === 'prep') {
     if (!armyView) E.forEach((g, i) => { if (g && g.t !== 'boss') { const c = cellCenter(i, true); badge(toX(c.x), toZ(c.y), g.l); } });
     if (armyView) S.grid.forEach((g, i) => { if (g && !(drag && drag.i === i)) armyCard(i, g); });
-    else S.grid.forEach((g, i) => { if (g && !(drag && drag.i === i)) { const c = cellCenter(i, false); badge(toX(c.x), toZ(c.y), g.l); } });
-    drawTutHand();
+    else S.grid.forEach((g, i) => { if (g && !(drag && drag.i === i)) { const c = cellCenter(i, false); badge(toX(c.x), toZ(c.y), g.l, 0, abyssRun ? null : g); } });
+    drawThreat(); drawTutHand();
     g2.textAlign = 'center'; g2.textBaseline = 'middle';
     equipped().forEach((k, i) => { const hq = drag && drag.hero === k ? drag : heroXY(k), p = toScreen(toX(hq.x), 5.4, toZ(hq.y)); if (!p.ok) return; g2.font = '900 13px Georgia,serif'; g2.lineWidth = 4; g2.strokeStyle = 'rgba(0,0,0,.85)'; const s = 'Lv ' + S.heroes[k].l, x = Math.max(22, Math.min(W - 22, p.x)); g2.strokeText(s, x, p.y); g2.fillStyle = '#ffe08a'; g2.fillText(s, x, p.y); });
     if (heroCap() < 2 && !armyView) { const q = HERO_SQ[1], p = toScreen(toX(q.x), 0.3, toZ(q.y)); if (p.ok) { g2.font = '900 11px Georgia,serif'; g2.lineWidth = 3; g2.strokeStyle = 'rgba(0,0,0,.85)'; const x = Math.max(28, Math.min(W - 28, p.x)); for (const [s, dy] of [['LOCKED', -7], ['Lv ' + HERO_SLOT2_LV, 7]]) { g2.strokeText(s, x, p.y + dy); g2.fillStyle = '#ffb0a0'; g2.fillText(s, x, p.y + dy); } } }

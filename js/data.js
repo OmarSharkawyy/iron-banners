@@ -73,6 +73,15 @@ const HEROES = {
             skill: { name: 'Meteor',          cd: 14, desc: 'A meteor strikes the densest enemy group (x5 damage, wide area).' } }
 };
 const HKEYS = Object.keys(HEROES), HERO_MAX = 15, HERO_SLOT2_LV = 150;
+// skill ranks: at hero level 5, 10 and 15 the skill changes in a way you see, not only in its numbers (js/battle.js castSkill)
+const SKILL_LV = [5, 10, 15], skillTier = l => l >= 15 ? 3 : l >= 10 ? 2 : l >= 5 ? 1 : 0;
+const SKILL_UP = {
+  storm:  ['The lightning jumps to 6 squads', 'The lightning jumps to 7 squads', 'The lightning jumps to 8 squads'],
+  dawn:   ['After the heal, a shield of 10% health for 3 s', 'Shield of 15% health for 3 s', 'Shield of 20% health for 4 s'],
+  warden: ['His pikemen come 30% stronger', 'A third pikemen squad joins the call', 'Three squads, 60% stronger'],
+  tide:   ['Soaked squads stay wet 4 s (was 3)', 'The splash throws 6 water orbs (was 4)', '8 water orbs, wet for 5 s'],
+  ember:  ['The meteor leaves burning ground for 3 s', 'Burning ground lasts 4 s and spreads wider', 'Burning ground for 5 s, hotter and wider']
+};
 // two hero squares beside the player grid (left, right); the second opens at level 150 (Banner March)
 const HERO_SQ = [{ x: 195, y: PY + 7 * CH + 46 }, { x: 345, y: PY + 7 * CH + 46 }]; // hero pads behind the player grid: on a phone the old side squares sat half off screen
 const heroCap = () => ownRun() ? abyssRun.heroes.length : S.level >= HERO_SLOT2_LV || S.slot2 ? 2 : 1;
@@ -87,16 +96,19 @@ for (const k of HKEYS) { const h = HEROES[k]; TYPES['h_' + k] = { name: h.name, 
 //  pp, pm: worn-down enemy: after 2 defeats on the same level the enemy loses pp per further defeat, at most pm (no hard walls)
 //  rs, rt: past army tier rt, recruits fall behind the enemy tier by rs per tier (the late-game squeeze: more merges per level)
 //  rp: power on the (1 + L / rz) gold decay · ir: camp treasury (wins per hour) · hp: War Horn gold · hgm: War Horn gems · cn: hero cards per level (x level) · cg: gems per hero card · lc: Legend Chest price
-const TUNE = { ra: 3.83, rk: 25, rd: 2, ef: 0.8, rc: 1, rz: 200, rp: 1, rs: 0.25, rt: 6, pp: 0.03, pm: 0.35, ir: 1, hp: 1, hgm: 0.25, cn: 4, cg: 6, lc: 25, bm: 1.4, bs: 0.6, bh: 110, bd: 4.5, hb: 3, hg: 0.35, ho: 0, wv: 1, mh: 1.2, hbn: 1, rf: 0.2, cu: 1, ed: 1.1, ez: 450, dp: 2 };  // ed, ez: enemy difficulty ed * (1 + L / ez) on top of the curve (gold does not follow it: the slow squeeze)  // rf: least gold per win (in recruits) · cu: chest squads arrive cu levels below the recruit level
+const TUNE = { ra: 3.83, rk: 25, rd: 2, ef: 0.8, rc: 1, rz: 200, rp: 1, rs: 0.25, rt: 6, pp: 0.03, pm: 0.35, ir: 1, hp: 1, hgm: 0.25, cn: 4, cg: 6, lc: 25, bm: 1.4, bs: 0.6, bh: 110, bd: 4.5, hb: 3, hg: 0.35, ho: 0, wv: 1, mh: 1.2, hbn: 1, rf: 0.2, cu: 1, ed: 1.1, ez: 450, dp: 2, hc: 14 };  // ed, ez: enemy difficulty ed * (1 + L / ez) on top of the curve (gold does not follow it: the slow squeeze)  // rf: least gold per win (in recruits) · cu: chest squads arrive cu levels below the recruit level
 if (DEV && /view=sim/.test(location.hash)) for (const k in TUNE) { const m = location.hash.match(new RegExp('[&#]' + k + '=([0-9.]+)')); if (m) TUNE[k] = +m[1]; }
 // hero strength in 'median squads': 3x at 1 star, about 18x at 15 stars, times the army factor below
 const heroMult = l => TUNE.hb * (1 + TUNE.hg * (Math.min(HERO_MAX, l) - 1));
-// a hero fights at the level of the army's 20th-best squad, never below a fresh recruit (under 20 squads: the median);
-// its own level adds 10% per level on top (sim target: heroes ~10-15% of damage). It used the median of all squads, so recruiting
-// weak squads pulled the median down and made the hero weaker. On a real level-168 army both give level 6: same balance.
-function armyHeroFactor() { const ls = S.grid.filter(Boolean).map(g => g.l).sort((a, b) => b - a); if (!ls.length) return 1; const ref = ls.length < 20 ? ls[Math.floor((ls.length - 1) / 2)] : Math.max(ls[19], recruitLvl()); return Math.pow(2, Math.max(0, ref - 1 + TUNE.ho)); }
+// a hero fights at the strength of your best 20 squads: their summed strength (2^(level-1) each) / 20 / TUNE.hc, never below a fresh recruit.
+// It used the 20th-best squad's level (the median under 20 squads): adding a weak 20th squad or merging on the field could cut the hero
+// to a quarter or less (8192 -> 64 in tools/sim.js mode=lab&test=p1). With a sum, adding a squad never lowers it and a merge never does either.
+// hc = 14 stays near the old balance (tools/sim.js, to 500 / 300: bot 9.9 -> 9.2 days, hero share 2.1% -> 5.2%; f2p 5.6 -> 5.2 days, 4.9% -> 5.9%). hc = 10 gave 6.9% and an 11% faster bot.
+function armyHeroFactor() { const ls = S.grid.filter(Boolean).map(g => g.l).sort((a, b) => b - a); if (!ls.length) return 1;
+  const top = ls.slice(0, 20).reduce((a, l) => a + Math.pow(2, l - 1), 0) / 20 / TUNE.hc;
+  return Math.pow(2, TUNE.ho) * Math.max(Math.pow(2, Math.max(0, recruitLvl() - 1)), top); }
 const heroUpCost = l => 2 * GOLD * l;                      // token gold fee; the real gate is cards
-const heroCardNeed = l => Math.round(TUNE.cn * l);
+const heroCardNeed = l => l < 5 ? 2 * l : Math.round(TUNE.cn * l); // 2, 4, 6, 8 up to Lv 5 (20 cards, was 40: the first skill rank came only after ~9 days without buying cards), then 20, 24 ... as before
 const CARD_GEMS = TUNE.cg; // gems per hero card bought on the Heroes page (a full hero, 420 cards, is about 2,520 gems)                            // cards to go from level l to l+1 (2, 4, ... 28; 210 to max a hero)
 const heroBonus = () => ownRun() ? 0 : HKEYS.reduce((a, k) => a + (S.heroes[k] && S.heroes[k].own ? S.heroes[k].l * TUNE.hbn : 0), 0) / 100; // +1% army power per owned hero star (was 2%: four maxed heroes gave +120%)
 function giveHeroCards(n) { // random cards, owned heroes twice as likely; returns {key: count}
@@ -120,7 +132,7 @@ const IDLE_RATE = TUNE.ir, IDLE_CAP_H = 8, DAILY_H = 20;
 const idleHours = () => S.idleT ? Math.min(IDLE_CAP_H, Math.max(0, (Date.now() - S.idleT) / 3600000)) : 0;
 const idleGold = () => Math.floor(rewardBase(S.level) * IDLE_RATE * idleHours() / 100) * 100;
 // on top of the treasury: every full hour the game is open (and on screen) adds 25k gold and 2 gems, kept until collected (max 24 hours)
-const ONLINE_GOLD = 25 * GOLD, ONLINE_GEMS = 2, ONLINE_CAP = 24;
+const ONLINE_GOLD = 25 * GOLD, ONLINE_GEMS = 0, ONLINE_CAP = 24;
 const onlineH = () => S.onH || 0;
 function claimIdle() { const g = idleGold() + onlineH() * ONLINE_GOLD, gm = onlineH() * ONLINE_GEMS; if (g <= 0 && gm <= 0) return 0; S.coins += g; S.gems += gm; S.onH = 0; S.idleT = Date.now(); save(); return { g, gm }; }
 const SUPPLY_H = 8;
@@ -168,7 +180,9 @@ const hornPts = w => smoothPts(S.level) * hornMul(w);
 const hornLvl = w => { const t = hornPts(w); let L = 1; while (L < 20000 && smoothPts(L) < t) L++; return L; }   // the campaign level with that strength (shown on the horn card)
 const hornExtraGems = h => Math.min(160, 20 * Math.pow(2, h.extra || 0));           // one more attack: 20, 40, 80, 160 gems
 const hornPot = w => rewardBase(S.level) * TUNE.hp * 2.5 * (0.8 + 0.25 * w);                   // gold dropped by all the wave's enemies (x2.5: it paid too little for the risk)
-const hornGems = w => Math.max(2, Math.round(2 * TUNE.hgm * (w === HORN_N ? 40 : w === 5 ? 20 : 4 + w))); // x2
+// gems come only from boss fights: 5-10 at random (the campaign every 5th level, War Horn waves 5 and 10, the World Boss)
+const bossGems = () => 5 + Math.floor(Math.random() * 6), hornBoss = w => w === 5 || w === HORN_N;
+const hornGems = w => hornBoss(w) ? bossGems() : 0;
 function hornState() {
   const h = S.horn || (S.horn = { at: 0, wave: 1, left: HORN_N });
   if (Date.now() - h.at >= HORN_H * 3600000) { h.at = Date.now(); h.wave = 1; h.left = HORN_N; h.extra = 0; }
@@ -213,7 +227,7 @@ function renderHorn() {
   $('hornBody').innerHTML = hmTrack() + `<div class="hn-art"><div class="hn-glow"></div><b>WAR HORN</b><small>Raiders gather at the walls. Hold for ten waves.</small></div>
     <div class="hn-pips">${pips}</div>
     ${done ? '<p class="hn-done">All ten waves held! The horn sounds again soon.</p>' : `<div class="hn-next"><span>Wave ${h.wave}${h.wave === 5 || h.wave === 10 ? ' · Warlord' : ''}</span>
-      <div class="hn-rw"><span><span class="coin"></span>up to ${fmt(Math.round(hornPot(h.wave) / 100) * 100)}</span><span><span class="gem"></span>${hornGems(h.wave)}</span>${h.wave === HORN_N ? '<span>👑 Boss Chest</span>' : ''}</div>
+      <div class="hn-rw"><span><span class="coin"></span>up to ${fmt(Math.round(hornPot(h.wave) / 100) * 100)}</span>${hornBoss(h.wave) ? '<span><span class="gem"></span>5-10</span>' : ''}${h.wave === HORN_N ? '<span>👑 Boss Chest</span>' : ''}</div>
       <small>Enemy strength ⚔ level ${hornLvl(h.wave)}</small></div>`}
     <div class="hn-foot"><span>Attacks <b>${h.left}/${HORN_N}</b></span><span>New horn in <b>${hm(hornLeft())}</b></span></div>
     ${!done && !h.left ? `<button class="gold" id="hornMore">+1 ATTACK <span class="gem"></span>${hornExtraGems(h)}</button>` : `<button class="gold${done ? ' dis' : ''}" id="hornGo">ATTACK</button>`}`;
@@ -246,7 +260,7 @@ const forgeLvl = () => Math.min(MAXLV - 1, recruitLvl() + 1);             // for
 const forgeNeed = rar => Math.ceil(3 * 1.5 * Math.pow(2, recruitLvl() - 1) * (rar === 'epic' ? 2 : 1));
 const forgeTypes = () => UNITS.filter(t => TYPES[t].rar !== 'common' && unlocked(t));
 function renderFusion() {
-  fuseSel = fuseSel.filter(i => S.bench[i]); const heat = S.heat || 0, nR = forgeNeed('rare'), nE = forgeNeed('epic');
+  fuseSel = fuseSel.filter(i => S.bench[i] && !isLocked(S.bench[i])); const heat = S.heat || 0, nR = forgeNeed('rare'), nE = forgeNeed('epic');
   const add = fuseSel.reduce((a, i) => a + heatOf(S.bench[i]), 0), pct = v => Math.min(100, v / nE * 100);
   const order = S.bench.map((u, i) => ({ u, i })).sort((a, b) => a.u.l - b.u.l || a.u.t.localeCompare(b.u.t));
   const opts = forgeTypes().map(t => { const need = forgeNeed(TYPES[t].rar), ok = heat >= need;
@@ -256,8 +270,8 @@ function renderFusion() {
     <div class="fg-opts">${opts}</div>
     <button class="gold${fuseSel.length ? '' : ' dis'}" id="fuseBtn">BURN ${fuseSel.length || ''} <small>+${fmt(add)} heat</small></button>
     <div class="fu-sec">IN RESERVE (${S.bench.length})</div>
-    <div class="fu-grid">${order.map(({ u, i }) => `<div class="fu-t ${TYPES[u.t].rar}${fuseSel.includes(i) ? ' sel' : ''}" data-fb="${i}"><img src="${ICONS[u.t]}" alt=""><i>★${u.l}</i></div>`).join('') || '<p class="fu-none">Your reserve is empty. Squads that do not fit on the field go there.</p>'}</div>`;
-  for (const el of $('fusionList').querySelectorAll('[data-fb]')) el.onclick = () => { const i = +el.dataset.fb, k = fuseSel.indexOf(i); if (k >= 0) fuseSel.splice(k, 1); else fuseSel.push(i); sfx('tap'); renderFusion(); };
+    <div class="fu-grid">${order.map(({ u, i }) => `<div class="fu-t ${TYPES[u.t].rar}${fuseSel.includes(i) ? ' sel' : ''}${isLocked(u) ? ' lkd' : ''}" data-fb="${i}"><img src="${ICONS[u.t]}" alt=""><i>★${u.l}</i>${isLocked(u) ? '<s class="lk">🔒</s>' : ''}</div>`).join('') || '<p class="fu-none">Your reserve is empty. Squads that do not fit on the field go there.</p>'}</div>`;
+  for (const el of $('fusionList').querySelectorAll('[data-fb]')) el.onclick = () => { const i = +el.dataset.fb, k = fuseSel.indexOf(i); if (isLocked(S.bench[i])) { toast('🔒 Locked squad: unlock it in the War Camp (long press) to burn it'); return; } if (k >= 0) fuseSel.splice(k, 1); else fuseSel.push(i); sfx('tap'); renderFusion(); };
   for (const el of $('fusionList').querySelectorAll('[data-fg]')) el.onclick = () => forge(el.dataset.fg);
   $('fuseBtn').onclick = () => { if (!fuseSel.length) { toast('Pick squads from your reserve first'); return; } burn(); };
 }
@@ -284,7 +298,9 @@ function gloryRows() {
 }
 const gloryReady = () => { const p = armyPower(); return troopReady() + gloryRows().filter(r => p >= r.pow && !(S.glory || {})[r.i]).length; };
 function troopClaim(t) { // a new troop joins from Banner March: from now on chests, recruits and the shop can bring it
-  if (S.level < (UNLOCK[t] || 0)) return; S.troops = S.troops || {}; if (S.troops[t]) return; S.troops[t] = 1;
+  if (S.level < (UNLOCK[t] || 0)) return; S.troops = S.troops || {}; if (S.troops[t]) return;
+  if (!roomFor()) { toast('No room for the new squad: free a field cell or a reserve slot, then claim it'); return; } // it waits here, never lost
+  S.troops[t] = 1; stowUnit(t, 1); // the first squad joins at level 1: merge and upgrade it from there
   sfx('merge'); toast(TYPES[t].name + ' join your army!'); save(); renderGlory(); refreshUI();
 }
 function gloryClaimAll() { // every banner already reached, in one tap
@@ -339,8 +355,8 @@ function heroXY(k) { // a hero stands on its own square beside the grid, or on a
   const off = equipped().filter(h => abyssRun || S.heroes[h].pos == null), j = Math.max(0, off.indexOf(k));
   return HERO_SQ[j % HERO_SQ.length];
 }
-function heroSpawn(k) { // where a hero enters the battle: its grid cell if placed there, else inside the army (not on the pad behind it, which would make the Warden march through seven rows)
+function heroSpawn(k) { // where a hero enters the battle: right where he stood before it (his grid cell or his pad), so he walks up instead of
+  // jumping into the army as the fight starts (he used to appear between cells at y 656 / 780, ~300 units ahead of his pad)
   const p = abyssRun ? null : S.heroes[k].pos; if (p != null && p >= 0) return cellCenter(p, false);
-  const q = heroXY(k), left = q.x < 270, melee = (HEROES[k].range || 0) < 60;
-  return { x: left ? 157.5 : 382.5, y: melee ? 656 : 780 }; // between four cell centers: no squad slot is lost
+  return heroXY(k);
 }

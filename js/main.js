@@ -60,7 +60,7 @@ if (window.Meta && window.Meta.init) try {
       if (abyssRun && k !== 'abyss') abyssPause(); if (k === 'campaign') { refreshUI(); return; } refreshUI(); if (k === 'abyss') openAbyss(); else if (k === 'endless') openEndless(); else if (k === 'boss') openWorldBoss(); else if (k === 'horn') window.openHorn(true); else if (k === 'glory') window.openGlory(true); else if (k === 'temple') window.openFusion(true); else if (k === 'supply') { backToLobby = true; openSupply(); } },
     goldBase: () => rewardBase(S.level),
     goldU: () => goldU(S.level),   // how much stronger recruits are than at level 1 (prices stay fixed)
-    goldPacks: () => GOLD_PACKS.map(([n, g]) => ({ gold: goldPackGold(n), gems: g })), // gems → gold, more for bigger packs
+    goldPacks: () => GOLD_PACKS.map(([n, g]) => { const gold = goldPackGold(n); return { gold, gems: g, rec: Math.floor(gold / tierCost(0)), star: recruitLvl() }; }), // gems → gold; how many ★N recruits it buys today
     nextBattle: () => Object.assign(nextBattlePower(), { boss: S.level % 5 === 0 }),
     supplyInfo: () => { const l = supplyLeft(); return { ready: l === 0, k: 1 - l / (SUPPLY_H * 3600), label: l === 0 ? 'FREE!' : l >= 3600 ? Math.floor(l / 3600) + 'h ' + String(Math.floor(l % 3600 / 60)).padStart(2, '0') + 'm' : fmtTime(l) }; },
     heroBonusText: () => 'Heroes add <b>+' + Math.round(heroBonus() * 100) + '%</b> health and damage to your whole army.',
@@ -83,7 +83,7 @@ if (DEV) window.dbg = { mkUnit, get S() { return S; }, get auras() { return aura
     const api = { get S() { return S; }, set S(v) { S = v; }, get state() { return state; }, get B() { return B; }, get E() { return E; }, set E(v) { E = v; }, texts,
       newSave, freshArmy, freshHeroes, TYPES, TIERS, tierCost, HEROES, HKEYS, HERO_MAX, pullUnit, recruitLvl, stowUnit, placeUnit, unitPts, sellValue, heroForSale, heroUpCost, equipped, heroMult, armyHeroFactor, heroCardNeed, heroLevelUp, heroBonus, giveHeroCards, CARD_GEMS, openChest, giveChest, tier, buyTroop, GEM_TROOPS, troopLeft, gemGold, GOLD_PACKS, goldPackGold,
       gloryRows, gloryClaim, armyPower, claimIdle, idleGold, supplyLeft, openSupply, hornState, startHornWave, hornExtraGems, hornLvl, HORN_N, hmNeed, hmClaim, TUNE, unlocked, UNITS,
-      startBattle, updateBattle, continueAfter, genEnemy, enemyPoints, rewardBase, NCELL, MAXLV, MELEE, BENCH_MAX, UNLOCK, setModal: () => { for (const id of ['modal', 'chestModal', 'hornModal', 'supplyModal', 'reveal', 'statsModal']) $(id).style.display = 'none'; } };
+      startBattle, updateBattle, continueAfter, leaveHorn, genEnemy, enemyPoints, rewardBase, NCELL, MAXLV, MELEE, BENCH_MAX, UNLOCK, setModal: () => { for (const id of ['modal', 'chestModal', 'hornModal', 'supplyModal', 'reveal', 'statsModal']) $(id).style.display = 'none'; } };
     import(new URL('tools/sim.js?' + Date.now(), document.baseURI).href).then(m => m.run(api, location.hash));
   }
   { const im = location.hash.match(/info=(\w+):(\d+)/); if (im) setTimeout(() => HEROES[im[1]] ? showInfo(null, +im[2], im[1]) : showInfo(im[1], +im[2]), 300); }

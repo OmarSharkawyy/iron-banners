@@ -5,7 +5,7 @@ $('recruitBtn').addEventListener('click', () => recruit(false));
 $('tierClose').addEventListener('click', () => { $('tierModal').style.display = 'none'; });
 $('gemBtn').addEventListener('click', () => recruit(true));
 $('withdrawBtn').addEventListener('click', withdrawAll);
-$('chestOk').addEventListener('click', () => { $('chestModal').style.display = 'none'; renderChests(); });
+$('chestOk').addEventListener('click', () => { if (chestPend) { toast('Pick one squad first'); return; } $('chestModal').style.display = 'none'; renderChests(); });
 $('reveal').addEventListener('pointerdown', e => { if (e.target.closest('button')) return; revealT = 0; $('reveal').style.display = 'none'; });
 // ---- battle skill bar ----
 let skillEls = [];
@@ -15,6 +15,7 @@ function buildSkillBar() {
   skillEls.forEach((el, i) => el.addEventListener('pointerdown', e => { e.stopPropagation(); if (castSkill(B.heroes[i], true)) el.animate([{ transform: 'scale(1.15)' }, { transform: 'scale(1)' }], 250); }));
   $('autoBtn').className = 'gold' + (S.auto ? '' : ' off');
   cmdButton(); // Arrow Rain, the commander's own skill (js/commander.js)
+  meteorButton(); // Abyss Meteor Rain boon: one cast a battle (js/abyss.js)
 }
 function updateSkillBar() {
   if (!B) return;
@@ -30,19 +31,45 @@ $('retreatBtn').addEventListener('click', retreat);
 $('autoBtn').addEventListener('click', () => { S.auto = !S.auto; save(); $('autoBtn').className = 'gold' + (S.auto ? '' : ' off'); });
 
 // ---- heroes panel ----
+let heroOpen = null; // the hero whose details are open (tap his picture or name)
+function heroDetail(k) { // everything about one hero: stats now and after the next level, what the skill does in numbers, its ranks
+  const H = HEROES[k], st = S.heroes[k], l = st.l, f = armyHeroFactor(), hk = k === 'warden' ? WARDEN_HP : 1, mx = l >= HERO_MAX;
+  const hp = L => fmt(H.hp * heroMult(L) * f * hk), atk = L => fmt(H.dmg * heroMult(L) * f), nx = v => mx ? '' : ` <i>→ ${v}</i>`;
+  const a = H.dmg * heroMult(l) * f, t = skillTier(l), A = x => fmt(a * x);
+  const sk = {
+    storm: [`Bolts: ${5 + t} squads (+1 for each wet one, up to ${10 + t})`, `Each bolt: ${A(1.8)} damage, ${A(2.7)} on a wet squad`],
+    dawn: ['Heals every squad by up to 35% of its health', t ? `Then a golden shield: ${[0, 10, 15, 20][t]}% of health for ${t === 3 ? 4 : 3} s` : 'No shield yet (Lv 5)'],
+    warden: [`Calls ${t >= 2 ? 3 : 2} pikemen squads to the front`, `They have x2.5 health${t ? ', and come ' + (t >= 3 ? 60 : 30) + '% stronger' : ''}`],
+    tide: [`The lash: ${A(2.4)} to every squad on its line, ${A(1.2)} in the splash`, `Soaks foes for ${[3, 4, 4, 5][t]} s · ${[4, 4, 6, 8][t]} water orbs of ${A(1.2)}`],
+    ember: [`Meteor: ${A(5)} in a wide circle`, t ? `Burning ground for ${[0, 3, 4, 5][t]} s, ${A([0, 0.6, 0.8, 1][t])} a second` : 'No burning ground yet (Lv 5)']
+  }[k];
+  const row = (n, v) => `<div class="hdr"><span>${n}</span><b>${v}</b></div>`;
+  return `<div class="hdet">
+    <div class="hdt">STATS${mx ? ' · MAX LEVEL' : ' · <i>→ after the next level</i>'}</div>
+    ${row('Health', hp(l) + nx(hp(l + 1)))}${row('Attack', atk(l) + nx(atk(l + 1)))}
+    ${row('Attack speed', 'every ' + H.cd + ' s')}${row('Range', H.range > 50 ? 'ranged (' + H.range + ')' : 'melee')}${row('Move speed', H.speed)}
+    ${row('Bonus to every squad', '+' + l * TUNE.hbn + '%' + nx('+' + (l + 1) * TUNE.hbn + '%'))}
+    ${k === 'warden' ? '<div class="hdn">Iron Warden has double health: he walks up from behind the army and holds the front.</div>' : ''}
+    <div class="hdt">${H.skill.name.toUpperCase()} · every ${H.skill.cd} s</div>
+    ${sk.map(x => `<div class="hdn">${x}</div>`).join('')}
+    <div class="hdt">SKILL RANKS</div>
+    <div class="hk srk">${SKILL_LV.map((lv, i) => `<span class="${l >= lv ? 'on' : ''}">${l >= lv ? '✓' : '🔒'} Lv ${lv}: ${SKILL_UP[k][i]}</span>`).join('')}</div>
+  </div>`;
+}
 function renderHeroes() {
   const eqN = equipped().length;
   $('heroList').innerHTML = HKEYS.map(k => {
     const H = HEROES[k], st = S.heroes[k], un = heroUnlocked(k), m = heroMult(st.l) * armyHeroFactor(), c = heroUpCost(st.l), eq = un && equipped().includes(k), cd = st.cards || 0, need = heroCardNeed(st.l), cardsOk = cd >= need;
-    return `<div class="hcard${eq ? ' eq' : ''}${un ? '' : ' locked'}"><img src="${ICONS['h_' + k]}" alt="">
+    return `<div class="hcard${eq ? ' eq' : ''}${un ? '' : ' locked'}${heroOpen === k ? ' open' : ''}"><img src="${ICONS['h_' + k]}" alt="" data-hd="${k}">
       <div style="flex:1;min-width:0"><div class="hn">${H.name} <span style="color:#d8d0ee;font-size:13px">Lv ${st.l}</span>${un ? ` <span style="color:#9cff8a;font-size:12px">+${st.l * TUNE.hbn}% army</span>` : ''}</div>${st.l < HERO_MAX ? `<div class="hcards"><i style="width:${Math.min(100, cd / need * 100)}%"></i><span>${cd}/${need} cards</span></div>` : ''}<div class="ht">${H.title}</div>
-      <div class="hs">HP ${fmt(H.hp * m)} · ATK ${fmt(H.dmg * m)}${H.range > 50 ? ' · ranged' : ' · melee'}</div>
-      <div class="hk"><b>${H.skill.name}</b> (${H.skill.cd}s): ${H.skill.desc}</div>${comboLine(k) ? `<div class="hk cb">⚡ ${comboLine(k)}</div>` : ''}
+      <div class="hs">HP ${fmt(H.hp * m * (k === 'warden' ? WARDEN_HP : 1))} · ATK ${fmt(H.dmg * m)}${H.range > 50 ? ' · ranged' : ' · melee'}</div>
+      <div class="hk"><b>${H.skill.name}</b> (${H.skill.cd}s): ${H.skill.desc}</div><div class="hk hmore" data-hd="${k}">${heroOpen === k ? '▲ Hide details' : '▼ Tap the hero for details'}</div>${heroOpen === k ? heroDetail(k) : ''}${comboLine(k) ? `<div class="hk cb">⚡ ${comboLine(k)}</div>` : ''}
       <div class="row">${un ? (st.l < HERO_MAX && !cardsOk ? `<button class="gold${S.gems < (need - cd) * CARD_GEMS ? ' dis' : ''}" data-cards="${k}">+${need - cd} CARDS <span class="gem"></span>${(need - cd) * CARD_GEMS}</button>` : `<button class="gold" data-up="${k}" ${st.l >= HERO_MAX ? 'disabled' : ''}>${st.l >= HERO_MAX ? 'MAX' : `LEVEL UP <span class="coin"></span>${fmt(c)}`}</button>`) + `
       <button class="gold ${eq ? 'red' : ''}" data-eq="${k}">${eq ? 'REMOVE' : 'EQUIP'}</button>` : `${heroForSale(k) ? `<button class="gold${S.coins < H.price ? ' dis' : ''}" data-buy="${k}">RECRUIT HERO <span class="coin"></span>${fmt(H.price)}</button>` : `<span style="color:#9b97a8;font-weight:700">🔒 Available at level ${H.unlock}</span>`}`}</div></div></div>`;
   }).join('') + `<p style="font-size:12px;margin:4px 0 14px">${heroCap()} hero${heroCap() > 1 ? 'es' : ''} can fight (${eqN}/${heroCap()} equipped)${heroCap() < 2 ? ' · a second slot opens after level ' + HERO_SLOT2_LV : ''}. Hero cards come from boss wins, chests, the Battle Pass, or straight from here for gems.</p>`;
   if (activeCombos().length) $('heroList').insertAdjacentHTML('afterbegin', comboNote());
   $('heroList').insertAdjacentHTML('afterbegin', `<div class="hbonus">HERO BONUS <b>+${Math.round(heroBonus() * 100)}%</b><small>every owned hero adds ${TUNE.hbn}% per level to all your troops</small></div>`);
+  for (const b of $('heroList').querySelectorAll('[data-hd], .hcard .hn')) b.onclick = () => { const k = b.dataset.hd || HKEYS.find(h => b.textContent.startsWith(HEROES[h].name)); heroOpen = heroOpen === k ? null : k; renderHeroes(); };
   for (const b of $('heroList').querySelectorAll('[data-up]')) b.onclick = () => { const r = heroLevelUp(b.dataset.up); if (r === 'gold') { toast('Not enough gold'); return; } if (r) return; sfx('merge'); save(); renderHeroes(); refreshUI(); };
   for (const b of $('heroList').querySelectorAll('[data-cards]')) b.onclick = () => { const st = S.heroes[b.dataset.cards], n = heroCardNeed(st.l) - (st.cards || 0), g = n * CARD_GEMS;
     if (n <= 0) return; if (S.gems < g) { toast('Not enough gems'); return; } S.gems -= g; st.cards = (st.cards || 0) + n; sfx('merge'); toast('+' + n + ' ' + HEROES[b.dataset.cards].name + ' cards: ready to level up'); save(); renderHeroes(); refreshUI(); };
@@ -81,7 +108,7 @@ function leaveHorn(toLobby) {
 $('raidLeave').addEventListener('click', () => leaveHorn(false));
 let mapCardT = 0;
 function mapCard(title, sub, note) { // full-screen title card that covers the map switch, painted with the mode's own arena
-  const c = $('mapCard'), art = { 'CAMPAIGN': 'mode_campaign', 'WAR HORN': 'mode_horn', 'THE ABYSS': 'mode_abyss', 'ENDLESS': 'mode_endless' }[title] || (title === 'WORLD BOSS' && B && B.wboss ? 'mode_boss' + WB_BOSSES.indexOf(B.wboss.b) : '');
+  const c = $('mapCard'), art = { 'CAMPAIGN': 'card_campaign', 'WAR HORN': 'card_horn', 'THE ABYSS': 'mode_abyss', 'ENDLESS': 'mode_endless' }[title] || (title === 'WORLD BOSS' && B && B.wboss ? 'mode_boss' + WB_BOSSES.indexOf(B.wboss.b) : '');
   c.style.backgroundImage = art ? `radial-gradient(ellipse at 50% 50%,rgba(10,8,6,.5),rgba(5,4,3,.9)),url(assets/ui/${art}.webp)` : ''; c.querySelector('b').textContent = title; c.querySelector('span').textContent = sub; c.querySelector('small').textContent = note || '';
   c.classList.remove('on'); void c.offsetWidth; c.classList.add('on'); clearTimeout(mapCardT); mapCardT = setTimeout(() => c.classList.remove('on'), 2100);
 }
@@ -95,7 +122,7 @@ const cpHM = n => n >= 3600 ? Math.floor(n / 3600) + 'h ' + Math.floor(n % 3600 
 function renderCamp() {
   const left = 3600 - (S.onS || 0), g = idleGold() + onlineH() * ONLINE_GOLD, gm = onlineH() * ONLINE_GEMS;
   $('cpNext').textContent = onlineH() >= ONLINE_CAP ? 'FULL' : cpMS(left); $('cpBar').style.width = Math.min(100, (S.onS || 0) / 36) + '%';
-  $('cpRwG').textContent = fmt(ONLINE_GOLD); $('cpRwM').textContent = ONLINE_GEMS;
+  $('cpRwG').textContent = fmt(ONLINE_GOLD);
   $('cpOpen').textContent = cpHM(sessS); $('cpHours').textContent = onlineH() + ' / ' + ONLINE_CAP; $('cpIdle').textContent = (Math.floor(idleHours() * 10) / 10) + 'h / ' + IDLE_CAP_H + 'h';
   $('cpG').textContent = fmt(g); $('cpM').textContent = gm; $('cpCollect').classList.toggle('dis', g <= 0 && gm <= 0);
 }
@@ -147,17 +174,17 @@ function renderCoach() {
 // act: the player must tap the highlighted thing (the tip moves on by itself); otherwise a Next button
 const TIPS = [
   { id: 'camp', lv: 2, sel: '.mu-next', t: 'Your camp', x: 'You come back here between battles. The card shows your army against the next enemy. Tap BATTLE to fight the next level.' },
-  { id: 'pass', lv: 2, sel: '[data-mu="open-pass"]', t: 'Battle Pass reward', x: 'Every battle fills the Battle Pass, and a tier is ready. Tap Pass.', act: 1, when: () => !!document.querySelector('[data-mu="open-pass"] .mu-dot') },
+  { id: 'pass', lv: 2, sel: '[data-mu="open-pass"]', t: 'Battle Pass reward', x: 'Pass missions fill the Battle Pass, and a tier is ready. Tap Pass.', act: 1, when: () => !!document.querySelector('[data-mu="open-pass"] .mu-dot') },
   { id: 'passclaim', lv: 2, sel: '.mu-dialog [data-mu^="tier-"]:not([disabled])', t: 'Claim it', x: 'Tap the glowing reward to take it. Each tier pays gold, gems or hero cards.', act: 1, when: () => !!S.tips.pass },
   { id: 'missions', lv: 2, sel: '[data-mu="open-missions"]', t: 'Daily missions', x: 'A mission is done. Tap Missions.', act: 1, when: () => !!document.querySelector('[data-mu="open-missions"] .mu-dot') },
-  { id: 'missionclaim', lv: 2, sel: '.mu-dialog [data-mu^="mission-"]:not([disabled])', t: 'Claim it', x: 'Tap CLAIM. Missions reset every day and pay gems and Battle Pass XP.', act: 1, when: () => !!S.tips.missions },
+  { id: 'missionclaim', lv: 2, sel: '.mu-dialog [data-mu^="mission-"]:not([disabled])', t: 'Claim it', x: 'Tap CLAIM. Missions reset every day and pay gold and gems.', act: 1, when: () => !!S.tips.missions },
   { id: 'dialogclose', lv: 2, sel: '.mu-dialog [data-mu="close"]', t: 'Back to camp', x: 'Close this page to go back to your camp.', act: 1, when: () => (S.tips.passclaim || S.tips.missionclaim) && !!document.querySelector('.mu-dialog') },
   { id: 'herotab', lv: 2, sel: '[data-mu="tab-heroes"]', t: 'Heroes', x: 'Heroes fight next to your army and cast skills. Tap HEROES.', act: 1 },
   { id: 'heroopen', lv: 2, sel: '.mu-hero[data-mu="heroes"]', t: 'Open the Heroes page', x: 'Tap a hero to see all of them.', act: 1 },
   { id: 'herobuy', lv: 2, sel: '#heroList [data-buy="storm"]', t: 'Unlock your first hero', x: 'Stormcaller costs gold. Tap RECRUIT HERO: he joins the fight right away.', act: 1, when: () => heroForSale('storm') && S.coins >= HEROES.storm.price },
   { id: 'herocards', lv: 2, sel: '#heroList .hcard:not(.locked) .hcards', t: 'Level up with hero cards', x: 'Fill this bar with hero cards, then tap LEVEL UP (it costs a little gold). Cards come from boss wins every 5 levels, chests, Banner March, the Battle Pass, missions and the War Horn. Missing cards can also be bought here with gems.', when: () => HKEYS.some(heroUnlocked) },
   { id: 'campgo', lv: 3, sel: '[data-mu="fight"]', t: 'Camp treasury', x: 'Your camp treasury is on the battle screen. Tap BATTLE below to open it.', act: 1, when: () => !S.tips.campbtn }, // CAMP lives on the battle screen, not here: lead the player to it
-  { id: 'campbtn', lv: 3, sel: '#campBtn', t: 'Camp treasury', x: 'Every full hour you play adds ' + fmt(ONLINE_GOLD) + ' gold and ' + ONLINE_GEMS + ' gems here, and the treasury fills with gold while you are away (up to ' + IDLE_CAP_H + ' hours). Tap CAMP.', act: 1 },
+  { id: 'campbtn', lv: 3, sel: '#campBtn', t: 'Camp treasury', x: 'Every full hour you play adds ' + fmt(ONLINE_GOLD) + ' gold here, and the treasury fills with gold while you are away (up to ' + IDLE_CAP_H + ' hours). Tap CAMP.', act: 1 },
   { id: 'campinfo', lv: 3, sel: '#campModal .cp-card', pos: 'top', t: 'The hour timer', x: 'This bar fills while the game is open. At 60:00 the reward drops into your camp. Tap COLLECT to take everything that is waiting.', when: () => !!S.tips.campbtn },
   { id: 'supply', lv: 4, sel: '[data-mu="supply"]', t: 'Free supply chest', x: 'A free chest every ' + SUPPLY_H + ' hours. Tap it to open it.', act: 1, when: () => supplyLeft() === 0 },
   { id: 'supplyok', lv: 4, sel: '#chestOk', t: 'Take the loot', x: 'Tap COLLECT. Come back every ' + SUPPLY_H + ' hours for the next one.', act: 1, when: () => !!S.tips.supply },
@@ -174,6 +201,15 @@ const TIPS = [
   { id: 'quests', lv: 6, sel: '[data-mu="open-quests"]', t: 'Quests', x: 'Long goals with big rewards. Check them when you reach new levels.' },
   { id: 'shop', lv: 8, sel: '[data-mu="tab-shop"]', t: 'Shop', x: 'Daily deals, Legend Chests and gold for gems.' },
   { id: 'army', lv: 8, sel: '[data-mu="tab-army"]', t: 'Army', x: 'Every squad you own, and the War Camp to upgrade troop types.' }];
+// a new troop opens (levels 40/80/120/160): a forced walk to Banner March to claim it, then a note. No skip button.
+for (const t of Object.keys(UNLOCK).reverse()) { const n = TYPES[t].name, lv = UNLOCK[t], got = () => !!(S.troops || {})[t];
+  TIPS.unshift(
+    { id: 'tr_' + t + '_b', lv, force: 1, sel: '#backBtn', t: 'New troop: ' + n, x: n + ' are waiting for you in Banner March. Tap here to go to your camp.', act: 1, when: () => !got() && !(window.Meta && Meta.isOpen()) },
+    { id: 'tr_' + t + '_t', lv, force: 1, sel: '[data-mu="tab-camp"]', t: 'New troop: ' + n, x: 'Tap CAMP.', act: 1, when: () => !got() && !tipVis(document.querySelector('[data-mu="mode-glory"]')) },
+    { id: 'tr_' + t, lv, force: 1, sel: '[data-mu="mode-glory"]', t: 'New troop: ' + n, x: n + ' are waiting for you in Banner March. Tap Banner March to take them.', act: 1, when: () => !got() },
+    { id: 'tr_' + t + '_c', lv, force: 1, sel: '#gloryList [data-tc="' + t + '"]', t: 'Claim ' + n, x: 'Tap CLAIM. A level 1 squad of ' + n + ' joins your army.', act: 1, when: () => !got() },
+    { id: 'tr_' + t + '_n', lv, force: 1, sel: '#gloryList .bm-lvpole', pos: 'top', t: n + ' joined', x: 'Your ' + n + ' start at level 1: merge two equal squads to level them up. From now on ' + n + ' also come from your normal chests, recruits and the shop.', when: () => got() });
+}
 let tipCur = null, tipT = null;
 const tipVis = el => { if (!el) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && (!!el.closest('.mu-dialog') || r.bottom > 0 && r.top < innerHeight); }; // inside a lobby page it is scrolled into view when shown
 const tipBlocked = () => $('reveal').style.display === 'flex';
@@ -194,7 +230,7 @@ function runTips(delay, toLobby) { // toLobby: after a 'tap it' tip, go back to 
 function tipShow(t) {
   let L = $('tipLayer'); if (!L) { L = document.createElement('div'); L.id = 'tipLayer'; L.innerHTML = '<div class="tip-hole"></div><div class="tip-box"><b></b><p></p><div class="tip-row"><button class="tip-skip">Skip tips</button><button class="gold green tip-next">NEXT</button></div></div>'; document.body.appendChild(L);
     L.querySelector('.tip-next').onclick = () => { if (tipCur) { S.tips[tipCur.id] = 1; save(); } tipHide(); runTips(150); };
-    L.querySelector('.tip-skip').onclick = () => { for (const x of TIPS) if (S.level >= x.lv) S.tips[x.id] = 1; save(); tipHide(); };
+    L.querySelector('.tip-skip').onclick = () => { for (const x of TIPS) if (S.level >= x.lv && !x.force) S.tips[x.id] = 1; save(); tipHide(); };
     document.addEventListener('click', e => { if (tipCur && tipCur.act && e.target.closest && e.target.closest(tipCur.sel)) { S.tips[tipCur.id] = 1; save(); tipHide(); runTips(450, true); } }, true);
     addEventListener('resize', () => { if (tipCur) tipShow(tipCur); });
     // the highlight stays on its target while the page scrolls (it used to stay put on the screen and slide off the thing it pointed at)
@@ -203,7 +239,7 @@ function tipShow(t) {
   tipEl = el; box0(L, t); tipPlace();
 }
 let tipEl = null;
-function box0(L, t) { const box = L.querySelector('.tip-box'); box.querySelector('b').textContent = t.t; box.querySelector('p').textContent = t.x; L.querySelector('.tip-next').style.display = t.act ? 'none' : ''; }
+function box0(L, t) { const box = L.querySelector('.tip-box'); box.querySelector('b').textContent = t.t; box.querySelector('p').textContent = t.x; L.querySelector('.tip-next').style.display = t.act ? 'none' : ''; L.querySelector('.tip-skip').style.display = t.force ? 'none' : ''; }
 function tipPlace() {
   const L = $('tipLayer'), t = tipCur; if (!L || !t) return;
   if (!tipEl || !tipEl.isConnected) tipEl = [...document.querySelectorAll(t.sel)].find(tipVis) || null; // the lobby redraws its pages: find the target again
@@ -251,6 +287,10 @@ function refreshUI() {
   $('armyPanel').style.display = armyView ? 'flex' : 'none';
   $('armyTop').style.display = armyView ? 'flex' : 'none';
   if (armyView) { $('bottom').style.display = 'none'; $('chests').style.display = 'none'; $('hint').style.display = 'none'; $('power').style.visibility = 'hidden'; renderArmy(pp); } else $('power').style.visibility = '';
+  { const tl = state === 'prep' && !armyView && !hornMode && !abyssRun && E && E.label ? E.label : '', bg = E && E.some(g => g && g.bg);
+    const txt = [bg ? 'Warlord with two bodyguards: break them to expose him' : '', tl].filter(Boolean).join(' · ');
+    $('threat').style.display = state === 'prep' && !armyView && !hornMode && !abyssRun && txt ? 'block' : 'none'; $('threat').textContent = '⚠ ' + txt; dailyLine(); }
+  { const u = canUndo(); $('undoBtn').textContent = '↶ UNDO ' + (undoM && undoM.label || 'MERGE'); $('undoBtn').style.display = u && state === 'prep' && !armyView ? 'flex' : 'none'; $('undoBtn2').style.display = u && armyView ? '' : 'none'; }
   renderCoach(); // last, so the button classes set above do not wipe its pulse
 }
 // ---------- War Camp: whole army, type upgrades, merge all ----------
@@ -262,21 +302,50 @@ function renderArmy(pp) {
   $('armyPow').textContent = fmtPow(pp); $('benchN').textContent = S.bench.length;
   $('mergeAllBtn').className = 'gold green' + (mergePairs() ? '' : ' dis');
   const order = S.bench.map((u, i) => ({ u, i })).sort((a, b) => b.u.l - a.u.l || UNITS.indexOf(a.u.t) - UNITS.indexOf(b.u.t));
-  $('benchList').innerHTML = order.length ? order.map(({ u, i }) => `<div class="bc ${TYPES[u.t].rar}" data-b="${i}" title="${TYPES[u.t].name} Lv ${u.l}" style="background-image:url(${ICONS[u.t]})"><i style="--sc:${STAR_COL[u.l - 1]}">${u.l}</i></div>`).join('')
+  $('benchList').innerHTML = order.length ? order.map(({ u, i }) => `<div class="bc ${TYPES[u.t].rar}" data-b="${i}" title="${TYPES[u.t].name} Lv ${u.l}" style="background-image:url(${ICONS[u.t]})"><i style="--sc:${STAR_COL[u.l - 1]}">${u.l}</i>${isLocked(u) ? '<s class="lk">🔒</s>' : ''}${u.l >= 5 ? `<u class="rk r${u.l >= MAXLV ? 3 : u.l >= 15 ? 2 : 1}"></u>` : ''}</div>`).join('')
     : '<div class="bempty">Reserve is empty — recruits go here when the field is full. Drag a squad here to bench it.</div>';
-  for (const el of $('benchList').querySelectorAll('.bc')) el.onclick = () => { // deploy to the best free cell
+  for (const el of $('benchList').querySelectorAll('.bc')) { let lp = 0, held = false; // long press: lock / unlock
+    el.onpointerdown = () => { held = false; clearTimeout(lp); lp = setTimeout(() => { held = true; toggleLock(S.bench[+el.dataset.b]); }, 520); };
+    el.onpointerup = el.onpointerleave = el.onpointercancel = () => clearTimeout(lp);
+    el.oncontextmenu = e => e.preventDefault();
+    el.onclick = () => { if (held) { held = false; return; } // deploy to the best free cell
     const i = +el.dataset.b, u = S.bench[i]; if (!u) return; const j = placeUnit(u.t, u.l);
     if (j < 0) { toast('The field is full'); return; }
-    S.bench.splice(i, 1); const c = cellCenter(j, false); ring(c.x, c.y, 50, 0xffd870); sfx('buy'); save(); refreshUI();
-  };
+    if (u.lk != null) S.grid[j].lk = u.lk; S.bench.splice(i, 1); const c = cellCenter(j, false); ring(c.x, c.y, 50, 0xffd870); sfx('buy'); save(); refreshUI();
+  }; }
+  const gs = $('goalSel'), kinds = UNITS.filter(t => S.grid.concat(S.bench).some(g => g && g.t === t));
+  gs.innerHTML = '<option value="">Next star goal…</option>' + kinds.map(t => `<option value="${t}"${S.goal === t ? ' selected' : ''}>${TYPES[t].name}</option>`).join('');
+  $('goalTxt').textContent = goalText();
+  const wl = UNITS.filter(t => unlocked(t)), w = S.wish || [];
+  for (const k of [0, 1]) $('wish' + k).innerHTML = '<option value="">—</option>' + wl.map(t => `<option value="${t}"${w[k] === t ? ' selected' : ''}>${TYPES[t].name}</option>`).join('');
 }
-function mergePairs() { const c = {}; let n = 0; for (const g of S.grid.concat(S.bench)) if (g && g.l < MAXLV) { const k = g.t + g.l; c[k] = (c[k] || 0) + 1; } for (const k in c) n += Math.floor(c[k] / 2); return n; }
-function mergeAll() { // pairs up equal squads on the field and in the reserve; field cells are kept first
-  if (state !== 'prep') return; let n = 0; const bench = S.bench.slice();
+// ---- locked squads: a long press locks a squad; MERGE ALL, SELL and the Forge leave it alone. A squad at the cap (25) is locked
+// until the player unlocks it (lk: 0 = the player unlocked it, 1 = locked).
+const isLocked = g => !!g && (g.lk === 1 || (g.lk !== 0 && g.l >= MAXLV));
+function toggleLock(g) { if (!g) return; const on = !isLocked(g); g.lk = on ? 1 : 0; sfx('tap'); buzz(25); toast(on ? '🔒 Locked: Merge All, selling and the Forge skip it' : 'Unlocked'); save(); refreshUI(); }
+// ---- undo the last merge: free until the army changes any other way or a battle starts. It takes the merge back from the missions too.
+let undoM = null;
+const armySig = () => JSON.stringify([S.grid.map(g => g && g.t + g.l), S.bench.map(g => g.t + g.l)]);
+const cloneArmy = () => ({ grid: S.grid.map(g => g && Object.assign({}, g)), bench: S.bench.map(g => Object.assign({}, g)) });
+function rememberMerge(before, n) { undoM = { before, n, after: armySig() }; }
+const canUndo = () => !!undoM && state === 'prep' && !abyssRun && !tutOn() && armySig() === undoM.after;
+function undoMerge() { if (!canUndo()) { undoM = null; refreshUI(); return; } const u = undoM; undoM = null; S.grid = u.before.grid; S.bench = u.before.bench; if (u.heroes) for (const k in u.heroes) S.heroes[k].pos = u.heroes[k]; if (u.n) MT('merge', -u.n); sfx('buy'); toast(u.label === 'FLIP' ? 'Sides back as they were' : 'Merge undone'); save(); refreshUI(); }
+// ---- next-star goal: the player picks one troop; the War Camp shows what its best squad needs for one more star
+function goalText() { const t = S.goal; if (!t || !TYPES[t]) return 'Pick a troop to work on: the camp shows what its next star needs.';
+  const all = S.grid.concat(S.bench).filter(g => g && g.t === t), name = TYPES[t].name; if (!all.length) return `No ${name} in your army yet.`;
+  const top = Math.max(...all.map(g => g.l)); if (top >= MAXLV) return `${name} ★${MAXLV}: maxed. A second ★${MAXLV} squad is its own squad.`;
+  const have = {}; for (const g of all) if (!isLocked(g) || g.l === top) have[g.l] = (have[g.l] || 0) + 1;
+  let need = 1, l = top; const rl = recruitLvl(); // one more ★top makes ★top+1; walk down: each missing squad needs two from the level below
+  while (l >= 1) { const h = l === top ? (have[l] || 0) - 1 : have[l] || 0; if (h >= need) return `${name} ★${top} → ★${top + 1}: ready, you have the ★${l} squads. Merge them.`; need -= Math.max(0, h); if (l <= rl) break; need *= 2; l--; }
+  const forge = TYPES[t].rar !== 'common' && unlocked(t) ? ` The Forge makes ★${forgeLvl()} ${name}.` : '';
+  return `${name} ★${top} → ★${top + 1}: short of ${need.toLocaleString()} × ★${l}${l <= rl ? ' squads (★' + l + ' is what a recruit gives now)' : ''}.${forge}`; }
+function mergePairs() { const c = {}; let n = 0; for (const g of S.grid.concat(S.bench)) if (g && g.l < MAXLV && !isLocked(g)) { const k = g.t + g.l; c[k] = (c[k] || 0) + 1; } for (const k in c) n += Math.floor(c[k] / 2); return n; }
+function mergeAll() { // pairs up equal squads on the field and in the reserve; field cells are kept first (locked squads stay out)
+  if (state !== 'prep') return; let n = 0; const bench = S.bench.slice(), before = cloneArmy();
   for (let l = 1; l < MAXLV; l++) for (const t of UNITS) {
-    const idx = []; S.grid.forEach((g, i) => { if (g && g.t === t && g.l === l) idx.push({ g: i }); });
+    const idx = []; S.grid.forEach((g, i) => { if (g && g.t === t && g.l === l && !isLocked(g)) idx.push({ g: i }); });
     idx.sort((a, b) => MELEE(t) ? a.g - b.g : b.g - a.g); // melee keeps the front cell, ranged the back cell
-    bench.forEach((u, i) => { if (u && u.t === t && u.l === l) idx.push({ b: i }); });
+    bench.forEach((u, i) => { if (u && u.t === t && u.l === l && !isLocked(u)) idx.push({ b: i }); });
     while (idx.length >= 2) {
       const a = idx.shift(), b = idx.shift(); n++;
       if (b.g != null) S.grid[b.g] = null; else bench[b.b] = null;
@@ -287,11 +356,15 @@ function mergeAll() { // pairs up equal squads on the field and in the reserve; 
   S.bench = bench.filter(Boolean);
   if (!n) { toast('Nothing to merge'); return; }
   tutNext(1);
-  sfx('merge'); MT('merge', n); toast('Merged ' + n + (n > 1 ? ' pairs' : ' pair')); save(); refreshUI();
+  sfx('merge'); MT('merge', n); rememberMerge(before, n); toast('Merged ' + n + (n > 1 ? ' pairs' : ' pair')); save(); refreshUI();
 }
 $('armyBtn').addEventListener('click', openArmy);
 $('armyClose').addEventListener('click', closeArmy);
 $('mergeAllBtn').addEventListener('click', mergeAll);
+$('threat').addEventListener('click', () => { threatT = now(); sfx('tap'); });
+for (const id of ['undoBtn', 'undoBtn2']) $(id).addEventListener('click', undoMerge);
+for (const k of [0, 1]) $('wish' + k).addEventListener('change', e => { const w = (S.wish || []).slice(0, 2); w[k] = e.target.value || null; if (w[0] && w[0] === w[1]) w[1 - k] = null; S.wish = w.filter(Boolean).length ? w : null; save(); renderArmy(armyPower()); toast(S.wish ? 'Wishlist: ' + S.wish.filter(Boolean).map(t => TYPES[t].name).join(' + ') : 'Wishlist cleared'); });
+$('goalSel').addEventListener('change', e => { S.goal = e.target.value || null; save(); $('goalTxt').textContent = goalText(); });
 window.openArmy = openArmy;
 $('battleBtn').addEventListener('click', startBattle);
 $('statsBtn').addEventListener('click', openReport);
@@ -307,7 +380,7 @@ document.addEventListener('pointerdown', e => {
 document.addEventListener('click', e => { if (arSwallow && !e.target.closest('#arModal')) { e.stopPropagation(); e.preventDefault(); } arSwallow = false; }, true);
 $('arYes').addEventListener('click', () => { setAutoRun(false); toast('Auto battle stopped'); });
 $('arNo').addEventListener('click', () => { $('arModal').style.display = 'none'; });
-const SPEED_LV = 100, SPEED3_LV = 200; // x2 at level 100, x3 at 200
+const SPEED_LV = 20, SPEED3_LV = 200; // x2 at level 20 (it was 100: 70 minutes of x1 fights), x3 at 200
 $('speedBtn').addEventListener('click', () => { const dev = DEV && /view=/.test(location.hash);
   if (S.level < SPEED_LV && speedMul === 1 && !dev) { toast('x2 speed unlocks at level ' + SPEED_LV + ' (Banner March)'); return; }
   speedMul = speedMul === 1 ? 2 : speedMul === 2 && (S.level >= SPEED3_LV || dev) ? 3 : 1; $('speedBtn').textContent = 'x' + speedMul; });
@@ -337,28 +410,30 @@ function showInfo(t, l, hero) {
   $('uiLvl').innerHTML = (H ? 'Hero · ' : '') + 'Level <b>' + l + '</b>'; el.style.setProperty('--lc', STAR_COL[l - 1] || '#ffd34d'); el.style.display = 'flex';
 }
 const hideInfo = (ms) => { clearTimeout(uinfoT); uinfoT = setTimeout(() => { $('uinfo').style.display = 'none'; }, ms || 0); };
+let lockT = 0; // long press on a field squad locks it
 canvas.addEventListener('pointerdown', e => {
   if (state !== 'prep') return; const w = pickWorld(e); if (!w) return;
   const hk = !abyssRun && equipped().find(k => { const q = heroXY(k); return Math.hypot(q.x - w.x, (q.y - w.y) * 0.8) < 32; });
   if (hk) { drag = { hero: hk, x: w.x, y: w.y }; canvas.setPointerCapture(e.pointerId); showInfo(null, S.heroes[hk].l, hk); return; }
-  const i = cellAtWorld(w.x, w.y); if (i >= 0 && S.grid[i]) { drag = { i, x: w.x, y: w.y }; canvas.setPointerCapture(e.pointerId); showInfo(S.grid[i].t, S.grid[i].l); $('sell').style.display = armyView || tutOn() ? 'none' : 'flex'; $('sellTxt').textContent = 'SELL'; }
+  const i = cellAtWorld(w.x, w.y); if (i >= 0 && S.grid[i]) { drag = { i, x: w.x, y: w.y, x0: w.x, y0: w.y }; clearTimeout(lockT); if (!abyssRun && !tutOn()) lockT = setTimeout(() => { if (drag && drag.i === i && Math.hypot(drag.x - drag.x0, drag.y - drag.y0) < 14) { drag = null; $('sell').style.display = 'none'; hideInfo(); toggleLock(S.grid[i]); } }, 520); canvas.setPointerCapture(e.pointerId); showInfo(S.grid[i].t, S.grid[i].l); $('sell').style.display = armyView || tutOn() ? 'none' : 'flex'; $('sellTxt').textContent = 'SELL'; }
 });
 canvas.addEventListener('pointermove', e => { if (!drag) return; const w = pickWorld(e); if (w) { drag.x = w.x; drag.y = w.y; } $('sell').className = 'sell' + (overSell(e) ? ' over' : ''); $('armyPanel').classList.toggle('drop', drag.i != null && overBench(e)); });
 canvas.addEventListener('pointercancel', () => hideInfo());
 canvas.addEventListener('pointerup', e => {
-  hideInfo();
+  hideInfo(); clearTimeout(lockT);
   if (drag && drag.hero) { const k = drag.hero, st = S.heroes[k]; drag = null; dropHero(k, st, pickWorld(e)); return; }
   if (!drag) return; const i = drag.i; $('sell').style.display = 'none'; drag = null; $('armyPanel').classList.remove('drop');
   if (overBench(e)) { if (S.bench.length >= BENCH_MAX) { toast('Reserve is full'); return; } S.bench.push(S.grid[i]); S.grid[i] = null; sfx('buy'); save(); refreshUI(); return; }
   if (overSell(e) && tutOn()) { toast('You can sell squads after the tutorial'); return; }
   if (overSell(e) && abyssRun && abyssRun.endless) { toast('Survival squads cannot be released'); return; }
   if (overSell(e) && abyssRun) { S.grid[i] = null; abyssRun.marks += 1; toast('Released: +1 ✦'); sfx('buy'); save(); refreshUI(); return; } // no gold from a run's squads
+  if (overSell(e) && isLocked(S.grid[i])) { toast('🔒 Locked squad: long-press it to unlock before selling'); return; }
   if (overSell(e)) { const g = S.grid[i], v = sellValue(g); S.coins += v; S.grid[i] = null; toast('Sold for ' + fmt(v) + ' gold'); sfx('buy'); save(); refreshUI(); return; }
   const w = pickWorld(e); if (!w) return; const j = cellAtWorld(w.x, w.y);
   if (j < 0 || j === i) return;
   const a = S.grid[i], b = S.grid[j];
   const hj = heroAt(j); if (hj) { S.heroes[hj].pos = i; S.grid[j] = a; S.grid[i] = null; sfx('buy'); save(); refreshUI(); return; } // squad swaps places with a hero
-  if (b && b.t === a.t && b.l === a.l && a.l < MAXLV) { S.grid[j] = { t: a.t, l: a.l + 1 }; S.grid[i] = null; pops[j] = now(); const c = cellCenter(j, false); burst(c.x, c.y, [0xfff3a0, 0xffd34d, 0xffffff], 30, 4); ring(c.x, c.y, 60, 0xffd870); sfx('merge'); MT('merge'); tutNext(1); tutNext(2); }
+  if (b && b.t === a.t && b.l === a.l && a.l < MAXLV) { const before = cloneArmy(); S.grid[j] = { t: a.t, l: a.l + 1 }; if (isLocked(a) || isLocked(b)) S.grid[j].lk = 1; S.grid[i] = null; if (!tutOn()) rememberMerge(before, 1); pops[j] = now(); const c = cellCenter(j, false); burst(c.x, c.y, [0xfff3a0, 0xffd34d, 0xffffff], 30, 4); ring(c.x, c.y, 60, 0xffd870); sfx('merge'); MT('merge'); tutNext(1); tutNext(2); }
   else { S.grid[j] = a; S.grid[i] = b; tutNext(1); }
   save(); refreshUI();
 });

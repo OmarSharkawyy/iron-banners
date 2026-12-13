@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="color-scheme" content="dark">
-<meta name="ib-build" content="2026-12-12 23:38"><meta name="ib-models" content="bin">
+<meta name="ib-build" content="2026-12-13 21:40"><meta name="ib-models" content="bin">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Iron Banners</title>
 <link rel="stylesheet" href="css/game.css">
 <script src="vendor/three.bundle.js"></script>
-<script src="meta-ui.js?v=31" onerror="void 0"></script>
+<script src="meta-ui.js?v=33" onerror="void 0"></script>
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -31,6 +31,9 @@
   <button class="gold" id="supplyBtn" title="Supply Chest: free every 8 hours"><span class="sbox"></span><span class="sbar"><i id="supplyFill"></i></span><small id="supplyLbl">FREE!</small></button>
   <button class="gold" id="campBtn" title="Camp treasury: gold piles up while you are away (up to 8 hours), and every hour you play adds 25k gold and 2 gems">CAMP<small><span class="coin"></span><span id="campAmt">0</span><b id="campGem"></b></small></button>
   <div id="coach"></div>
+  <button class="gold" id="undoBtn" style="display:none" title="Undo the last merge (free until the next battle)">↶ UNDO MERGE</button>
+  <div id="daily" style="display:none"></div>
+  <button id="threat" style="display:none" title="Tap to see the threat again"></button>
   <div class="hint" id="hint" style="display:none">Drag matching squads together to merge · drag down to sell</div>
   <div class="bottom" id="bottom" style="display:none">
     <div id="shop" style="display:contents"><div class="lgrp" id="lgrp"><button id="hornBtn" class="pbtn side" title="War Horn"><span class="pico"><img src="assets/ui/horn.webp" onerror="this.onerror=null;this.src='assets/ui/events.webp'" alt=""></span><span class="plab">HORN</span><i class="pdot"></i></button><button id="templeBtn" class="pbtn side" title="The Forge"><span class="pico"><img src="assets/ui/temple.webp" onerror="this.onerror=null;this.src='assets/ui/gem.webp'" alt=""></span><span class="plab">FORGE</span></button><button id="gloryBtn2" class="pbtn side" title="Banner March"><span class="pico"><img src="assets/ui/glory.webp" onerror="this.onerror=null;this.src='assets/ui/chest_gold.webp'" alt=""></span><span class="plab">BANNERS</span><i class="pdot"></i></button></div><button id="armyBtn" class="pbtn" title="War Camp"><span class="pico"><img src="assets/ui/army.webp" alt=""></span><span class="plab">ARMY</span></button>
@@ -49,16 +52,18 @@
   <div id="armyTop"><span class="afist">⚔</span><b id="armyPow">0</b></div>
   <div id="armyPanel"><div class="ah"><span class="asort">★<small>▼</small> By Level</span><span class="acount" id="benchN">0</span><span class="sp"></span><button class="ax" id="armyClose">✕</button></div>
     <div id="benchList"></div>
-    <div class="abtns"><button class="gold green" id="mergeAllBtn">MERGE ALL</button><button class="gold green" id="withdrawBtn">WITHDRAW ALL</button></div></div>
+    <div class="goal"><select id="goalSel" aria-label="Next star goal"></select><small id="goalTxt"></small></div>
+    <div class="goal wish"><b>Wishlist</b><select id="wish0" aria-label="Wishlist troop 1"></select><select id="wish1" aria-label="Wishlist troop 2"></select><small>Chests and squad picks bring these more often.</small></div>
+    <div class="abtns"><button class="gold green" id="mergeAllBtn">MERGE ALL</button><button class="gold" id="undoBtn2" style="display:none">↶ UNDO</button><button class="gold green" id="withdrawBtn">WITHDRAW ALL</button></div></div>
   <div id="bhud"><div class="bs bA"><i id="bhA"></i><b id="bhAt"></b></div><div class="bt" id="bhT">00:00</div><div class="bs bB"><i id="bhB"></i><b id="bhBt"></b></div></div>
   <div id="scrFlash"></div><div id="castFx"><div class="cbg"></div><img alt=""><div class="ctx"></div></div>
   <div class="modal rs-scrim" id="modal"><div class="rs-card" id="rsCard">
     <div class="rs-ribbon" id="ribbon">VICTORY</div>
-    <p id="resMsg"></p>
+    <p id="resMsg"></p><p id="resStory" class="rs-story" style="display:none"></p>
     <div class="dp-line" id="rsLine"></div>
     <div class="dp-chips" id="rsChips"></div>
     <div class="rs-top" id="rsTop"></div>
-    <div class="dp-cap" id="rsSpoilsCap">SPOILS</div><div class="rs-rew" id="rsRew"></div><button class="gold green rs-claim" id="rsClaim" style="display:none"></button>
+    <div class="dp-cap" id="rsSpoilsCap">SPOILS</div><div class="rs-rew" id="rsRew"></div><button class="gold green rs-claim" id="rsClaim" style="display:none"></button><div class="rs-tools"><button class="gold" id="rsFlip" style="display:none" title="Mirror your army left to right for the retry (UNDO puts it back)">⇄ FLIP SIDES</button><button class="gold green" id="rsCollect" style="display:none">🎁 COLLECT &amp; PREPARE</button></div>
     <div class="rs-act"><button class="gold" id="resBtn">NEXT</button><button class="rs-out" id="statsBtn">DISPATCH</button></div>
   </div></div>
   <div class="modal rp-scrim" id="statsModal"><div class="rp">
@@ -88,9 +93,9 @@
     <div class="sp-act"><button class="gold red" id="arYes">YES</button><button class="gold green" id="arNo">NO</button></div></div></div>
   <div class="modal" id="campModal"><div class="panel hpanel cp-panel"><div class="ribbon">CAMP</div>
     <div class="cp-card"><div class="cp-h"><b>Next hour reward</b><span id="cpNext">60:00</span></div><div class="cp-bar"><i id="cpBar"></i></div>
-      <div class="cp-rw">+<span class="coin"></span><b id="cpRwG">25k</b> +<span class="gem"></span><b id="cpRwM">2</b> <small>every full hour you play</small></div></div>
+      <div class="cp-rw">+<span class="coin"></span><b id="cpRwG">25k</b> <small>every full hour you play</small></div></div>
     <div class="cp-stats"><div><small>Open now</small><b id="cpOpen">0m</b></div><div><small>Hours waiting</small><b id="cpHours">0</b></div><div><small>Treasury</small><b id="cpIdle">0h</b></div></div>
-    <div class="cp-card"><div class="cp-h"><b>Ready to collect</b></div><div class="cp-rw cp-big"><span class="coin"></span><b id="cpG">0</b><span class="gem"></span><b id="cpM">0</b></div>
+    <div class="cp-card"><div class="cp-h"><b>Ready to collect</b></div><div class="cp-rw cp-big"><span class="coin"></span><b id="cpG">0</b><b id="cpM" hidden>0</b></div>
       <small class="cp-note">The treasury also fills while you are away, up to 8 hours. Hour rewards are kept up to 24 hours.</small></div>
     <div class="sp-act"><button class="gold green" id="cpCollect">COLLECT</button><button class="gold red" id="cpClose">CLOSE</button></div></div></div>
   <div class="modal" id="fusionModal"><div class="panel hpanel fu-panel"><div class="ribbon">THE FORGE</div><div id="fusionList"></div><button class="gold" id="fusionClose">CLOSE</button></div></div>
@@ -121,6 +126,7 @@
 <script src="js/combos.js" defer></script>
 <script src="js/abyss.js" defer></script>
 <script src="js/commander.js" defer></script>
+<script src="js/daily.js" defer></script>
 <script src="js/endless.js" defer></script>
 <script src="js/worldboss.js" defer></script>
 <script src="js/main.js" defer></script>

@@ -170,7 +170,7 @@ function pushSquadDyn(u, dt) {
   u.fT = near ? 0.9 : Math.max(0, (u.fT || 0) - dt); // stays 'in the fight' a moment after a foe falls: no flicker between ranks and melee
   const fighting = u.fT > 0, spread = 1 + (u.fSp = (u.fSp || 0) + ((fighting ? 0.15 : 0) - (u.fSp || 0)) * Math.min(1, dt * 2)); // ranks loosen a little, smoothly
   const HC = HERO_CLIP[u.t], rel = HC ? (HC.segs && willAlt(u) ? HC.segs[((u.seg == null ? -1 : u.seg) + 1) % HC.segs.length][2] * (HC.dur2 || HC.dur) : HC.release * HC.dur) : 0.17; // the next blow's release: with two attacks, the one that comes next
-  if (u.isHero && u.range >= 60 && near && u.timer > 0 && u.timer < rel && !u._pre && !(u.lunge > 0)) { u._pre = 1; if (HC && HC.segs) nextBlow(u); for (const s of u.sol) if (!s.dead) s.lgD = 0; } // anticipation: the wind-up starts before the shot, so it leaves his hand at the clip's release
+  if (u.isHero && u.range >= 60 && near && B.time > 0.6 && u.timer > 0 && u.timer < rel && !u._pre && !(u.lunge > 0)) { u._pre = 1; if (HC && HC.segs) nextBlow(u); for (const s of u.sol) if (!s.dead) s.lgD = 0; } // anticipation: the wind-up starts before the shot, so it leaves his hand at the clip's release
   const rose = u.lunge > (u._pl || 0) + 0.01; u._pl = u.lunge; // a new blow: lunge jumps back up (the old test, lunge > 0.9, missed blows when a slow frame came after the hit)
   if (rose) { if (u._pre) u._pre = 0; else { if (HC && HC.segs) nextBlow(u); for (const s of u.sol) if (!s.dead) s.lgD = n === 1 ? 0 : Math.random() * (MELEE(u.t) ? 0.35 : 0.06); /* archers loose together with the arrow and its sound */ } }
   let any = false;

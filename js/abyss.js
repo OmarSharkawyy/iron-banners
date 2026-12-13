@@ -25,7 +25,7 @@ const BOONS = {
   storm:   { r: 'l', ic: '⚡', tag: 'storm', need: 'thunder', name: 'Storm Lord', txt: 'Your lightning jumps to 4 more enemies, and every bolt takes 0.5 s off your heroes\' skills.' },
   harvest: { r: 'l', ic: '💀', tag: 'dead', need: 'raise', name: 'Soul Harvest', txt: 'Every squad that rises heals your whole army for 6%.' },
   undying: { r: 'l', ic: '💀', tag: 'dead', name: 'Undying', txt: 'Each of your squads rises once at half health when it falls.' },
-  meteor:  { r: 'l', ic: '☄', tag: 'fire', name: 'Meteor Rain', txt: 'A meteor falls on the thickest enemy group every 8 s.' }
+  meteor:  { r: 'l', ic: '☄', tag: 'fire', name: 'Meteor Rain', txt: 'A skill beside your heroes: once a battle, tap it and meteors crash on the thickest enemy groups.' }
 };
 const RAR = { c: ['Common', '#7fd86a'], e: ['Epic', '#c07aff'], l: ['Legendary', '#ffa53a'] };
 const TAGS = { fire: '🔥 Fire', storm: '⚡ Storm', dead: '💀 Dead' };
@@ -63,7 +63,7 @@ function openAbyss() {
   const a = abyssState(), r = a.run, left = Math.max(0, ABYSS_FULL - a.runs); runRibbon('THE ABYSS');
   $('abBody').innerHTML = `<div class="ab-art"><b>THE ABYSS</b><small>A new army, one hero, fifteen waves. Pick a boon after every win and build something wild.</small></div>
     <div class="ab-stats"><span>Best <b>${a.best ? 'wave ' + a.best : '—'}</b></span><span>Full rewards <b>${left}/${ABYSS_FULL}</b> today</span></div>
-    <p class="ab-note">Everything resets when the run ends. Waves cleared pay gold and gems${left ? '' : ' (a quarter, no gems, after 3 runs a day)'}.</p>
+    <p class="ab-note">Everything resets when the run ends. Waves cleared pay gold${left ? '' : ' (a quarter after 3 runs a day)'}.</p>
     ${r ? `<div class="ab-run">Run in progress: <b>wave ${r.wave}/${ABYSS_N}</b> · ${Object.keys(r.boons).length} boons</div><button class="gold" id="abGo">CONTINUE</button><button class="gold red" id="abQuit">ABANDON RUN</button>`
         : `<button class="gold" id="abGo">START A RUN</button>`}
     <button class="gold red" id="abX">CLOSE</button>`;
@@ -159,7 +159,7 @@ function endRun(cleared, quit) {
   const r = abyssRun, a = abyssState(), done = cleared ? ABYSS_N : r.wave - 1, full = a.runs < ABYSS_FULL;
   a.runs++; a.best = Math.max(a.best || 0, done);
   const gold = Math.round(rewardBase(S.level) * 0.4 * done * (full ? 1 : 0.25) / 100) * 100;
-  const gems = full ? done + (done >= 5 ? 5 : 0) + (done >= 10 ? 10 : 0) + (cleared ? 20 : 0) : 0;
+  const gems = 0; // gems come only from boss fights now
   S.coins += gold; S.gems += gems;
   const list = boonList();
   S.grid = r.home.grid; S.bench = r.home.bench; abyssRun = null; abyssW = 0; delete a.run;
@@ -207,13 +207,29 @@ function abyssKill(v, src) {
     if (has('raise') && v.t !== 'boss' && Math.random() < 0.25) { const t = v.t, l = v.l, x = v.x, y = v.y; (B.zaps || (B.zaps = [])).push({ t: 0.5, fn: () => abyssRise(t, l, x, y, 0.5, 'raised') }); }
   } else if (has('undying') && !v.isHero && !v.reborn && !v.summoned) { const t = v.t, l = v.l, x = v.x, y = v.y; (B.zaps || (B.zaps = [])).push({ t: 0.6, fn: () => abyssRise(t, l, x, y, 0.5, 'reborn') }); }
 }
-function abyssTick(dt) { // Meteor Rain
-  if (!has('meteor') || B.result) return;
-  B.amT = (B.amT == null ? 4 : B.amT) - dt; if (B.amT > 0) return; B.amT = 8;
-  const foes = enemiesOf(0), mine = B.units.filter(u => !u.dead && u.team === 0); if (!foes.length || !mine.length) return;
-  let best = foes[0], bc = -1; for (const v of foes) { const c = foes.filter(w => Math.hypot(w.x - v.x, w.y - v.y) < 90).length; if (c > bc) { bc = c; best = v; } }
-  const avg = mine.reduce((a, u) => a + u.dmg, 0) / mine.length, src = mine.reduce((a, u) => u.dmg > a.dmg ? u : a);
-  B.meteors.push({ x: best.x, y: best.y, t: 0, dur: 0.9, dmg: avg * 4, src, mesh: meteorMesh() }); sfx('throw');
+// Meteor Rain: a skill button beside the heroes' ultimates, one cast a battle. It drops 3 meteors (+2 a stack) on the
+// thickest enemy groups, one after another. AUTO SKILLS or auto battle casts it once the armies have met.
+function meteorButton() { // added to the skill bar when an Abyss battle starts
+  if (!B || !B.abyss || !has('meteor')) return; B.metUsed = false;
+  $('skills').insertAdjacentHTML('beforeend', `<div class="sk met ready" id="metSk" title="Meteor Rain"><i>☄</i><div class="cdv"></div><span class="cdt"></span></div>`);
+  $('metSk').addEventListener('pointerdown', e => { e.stopPropagation(); if (castMeteors()) $('metSk').animate([{ transform: 'scale(1.15)' }, { transform: 'scale(1)' }], 250); });
+}
+function castMeteors() {
+  if (!B || B.result || B.metUsed || state !== 'battle') return false;
+  const foes = enemiesOf(0), mine = B.units.filter(u => !u.dead && u.team === 0); if (!foes.length || !mine.length) return false;
+  B.metUsed = true; MT('skill'); buzz(25); const el = $('metSk'); if (el) el.className = 'sk met dead';
+  const avg = mine.reduce((a, u) => a + u.dmg, 0) / mine.length, src = mine.reduce((a, u) => u.dmg > a.dmg ? u : a), n = 1 + 2 * has('meteor'), hit = [];
+  for (let k = 0; k < n; k++) {
+    let best = null, bc = -1; for (const v of foes) { if (hit.some(h => Math.hypot(h.x - v.x, h.y - v.y) < 70)) continue; const c = foes.filter(w => Math.hypot(w.x - v.x, w.y - v.y) < 90).length; if (c > bc) { bc = c; best = v; } }
+    if (!best) best = foes[Math.floor(Math.random() * foes.length)]; const p = { x: best.x, y: best.y }; hit.push(p);
+    (B.zaps || (B.zaps = [])).push({ t: k * 0.35, fn: () => { B.meteors.push({ x: p.x, y: p.y, t: 0, dur: 0.9, dmg: avg * 6, src, mesh: meteorMesh() }); sfx('throw'); } });
+  }
+  texts.push({ x: hit[0].x, y: hit[0].y, h: 4, txt: 'METEOR RAIN', life: 1.2, c: '#ffb070' });
+  return true;
+}
+function abyssTick(dt) {
+  if (!has('meteor') || B.result || B.metUsed) return;
+  if ((S.auto || autoRun) && B.time > 6) castMeteors(); // auto: once the armies have met
 }
 // ---- bar under the field while preparing a wave ----
 function abyssUI() {

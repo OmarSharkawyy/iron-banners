@@ -4,11 +4,12 @@ function enemiesOf(team) { return B.units.filter(u => !u.dead && u.team !== team
 function castSkill(h, manual) {
   const u = h.unit; if (!B || state !== 'battle' || u.dead || h.cdLeft > 0) return false;
   const foes = enemiesOf(0); if (!foes.length) return false; if (manual) buzz(25);
+  const tier = skillTier(u.l); // skill rank from the hero level (5 / 10 / 15)
   if (h.key === 'storm') {
-    let from = u, hit = new Set(), jumps = 5; const order = [];
+    let from = u, hit = new Set(), jumps = 5 + tier; const order = [];
     for (let i = 0; i < jumps; i++) { // wet foes come first wherever they stand on the field (nearest wet one, then the next); dry ones only once none is left. Each wet one adds a jump, up to 10
       let best = null, bd = 1e9; for (const v of foes) { if (hit.has(v)) continue; const d = Math.hypot(v.x - from.x, v.y - from.y) + (v.wetT > 0 ? 0 : 1e5); if (d < bd) { bd = d; best = v; } }
-      if (!best) break; hit.add(best); const wet = best.wetT > 0; order.push([best, wet]); if (wet) jumps = Math.min(10, jumps + 1); from = best;
+      if (!best) break; hit.add(best); const wet = best.wetT > 0; order.push([best, wet]); if (wet) jumps = Math.min(10 + tier, jumps + 1); from = best;
     }
     // he raises the bolt to the sky (his attack clip), the storm answers: one bolt out of the clouds on each foe in the chain, a beat apart,
     // the first landing on his downswing. Thin arcs link each struck foe to the next, so the chain still reads
@@ -21,20 +22,22 @@ function castSkill(h, manual) {
     const allies = B.units.filter(v => !v.dead && v.team === 0);
     if (!manual && !allies.some(v => v.hp < v.maxhp * 0.75)) return false;
     for (const v of allies) { const hv = Math.min(v.maxhp - v.hp, v.maxhp * 0.35); v.hp += hv; stat(u).heal += hv; u.s.heal += hv; groundRune(v.x, v.y, v.isHero ? 1.8 : 1.4, 0xffe08a, 1.4, -1.4); pillar(v.x, v.y, 0xffe6a0, v.isHero ? 1.1 : 0.8, 1.1, 0.35, 4.5); burst(v.x, v.y, [0xfff0a0, 0xffd870, 0xffffff], 10, 0.8, 1.6, -3); }
+    if (tier) { const k = [0, 0.1, 0.15, 0.2][tier], T = tier === 3 ? 4 : 3; for (const v of allies) { v.shield = Math.max(v.shield || 0, v.maxhp * k); v.shieldT = Math.max(v.shieldT || 0, T); ring(v.x, v.y, (v.r || 20) + 8, 0xffe08a); } } // rank 1-3: a short golden shield
     pillar(u.x, u.y, 0xffd870, 1.8, 1.4, 0.55, 9); dawnRadiance(u); flashAt(u.x, u.y, 0xffe08a, 60); for (const v of allies) notes(v.x, v.y, v.isHero ? 5 : 3, 1.6);
     texts.push({ x: u.x, y: u.y, h: 4, txt: 'RADIANT MEND', life: 1.2, c: '#ffe08a' }); sfx('heal');
   } else if (h.key === 'warden') {
     const sl = Math.max(1, Math.min(MAXLV, Math.round(Math.log2(armyHeroFactor())) + 1 + Math.floor((u.l - 1) / 7))); // the army's median squad level (+1 at hero level 8, +2 at 15); it used to be the hero level / 2, far below the army later on
     const front = B.units.filter(v => !v.dead && v.team === 0 && !v.isHero).reduce((a, v) => Math.min(a, v.y), u.y);
-    for (const dx of [-60, 60]) { const s = mkUnit('pike', sl, Math.max(70, Math.min(470, u.x + dx)), Math.max(MIDY + 30, front - 20), 0), hb = 1 + heroBonus(); s.hp = s.maxhp = s.maxhp * hb * 2.5; s.dmg *= hb; s.summoned = true; /* the hero bonus like every squad, and x2.5 health: they land in the front line, and plain pikes died to the first heavy blow */ B.units.push(s); ring(s.x, s.y, 50, 0x8fb4ff); ring(s.x, s.y, 80, 0xffffff); pillar(s.x, s.y, 0x8fb4ff, 2.6, 1.1); burst(s.x, s.y, [0x8fb4ff, 0xffffff], 26, 4); flashAt(s.x, s.y, 0x8fb4ff, 50); }
+    const wk = tier >= 3 ? 1.6 : tier >= 1 ? 1.3 : 1; // rank 1: stronger pikemen, rank 2: a third squad, rank 3: both, stronger still
+    for (const dx of tier >= 2 ? [-90, 0, 90] : [-60, 60]) { const s = mkUnit('pike', sl, Math.max(70, Math.min(470, u.x + dx)), Math.max(MIDY + 30, front - 20), 0), hb = 1 + heroBonus(); s.hp = s.maxhp = s.maxhp * hb * 2.5 * wk; s.dmg *= hb * wk; s.summoned = true; /* the hero bonus like every squad, and x2.5 health: they land in the front line, and plain pikes died to the first heavy blow */ B.units.push(s); ring(s.x, s.y, 50, 0x8fb4ff); ring(s.x, s.y, 80, 0xffffff); pillar(s.x, s.y, 0x8fb4ff, 2.6, 1.1); burst(s.x, s.y, [0x8fb4ff, 0xffffff], 26, 4); flashAt(s.x, s.y, 0x8fb4ff, 50); }
     addShake(0.4);
     texts.push({ x: u.x, y: u.y, h: 4, txt: 'CALL TO ARMS', life: 1.2, c: '#9fd0ff' }); sfx('start');
   } else if (h.key === 'tide') {
-    const aim = tideAim(u, foes); B.lashes.push({ u, ex: aim.x, ey: aim.y, t: 0, dmg: u.dmg });
+    const aim = tideAim(u, foes); B.lashes.push({ u, ex: aim.x, ey: aim.y, t: 0, dmg: u.dmg, wet: [3, 4, 4, 5][tier], orbs: [4, 4, 6, 8][tier] });
     ring(u.x, u.y, 70, 0x4fd8ff); decal(u.x, u.y, 46, 0x4fd8ff, 0.8); texts.push({ x: u.x, y: u.y, h: 4, txt: 'TIDAL LASH', life: 1.2, c: '#7fe8ff' }); sfx('charge');
   } else if (h.key === 'ember') {
     let best = foes[0], bc = -1; for (const v of foes) { const c = foes.filter(w => Math.hypot(w.x - v.x, w.y - v.y) < 90).length; if (c > bc) { bc = c; best = v; } }
-    B.meteors.push({ x: best.x, y: best.y, t: 0, dur: 0.9, dmg: u.dmg * 5, src: u, mesh: meteorMesh() }); sfx('throw');
+    B.meteors.push({ x: best.x, y: best.y, t: 0, dur: 0.9, dmg: u.dmg * 5, src: u, mesh: meteorMesh(), fire: tier ? { t: [0, 3, 4, 5][tier], r: [0, 70, 85, 95][tier], dps: u.dmg * [0, 0.6, 0.8, 1][tier] } : null }); sfx('throw');
   }
   comboCast(h.key, u); // a second hero adds its combo effect (js/combos.js)
   h.cdLeft = h.cd; u.s.casts++; castBanner(h.key); MT('skill'); return true; // auto casts count for the 'Use 5 hero skills' mission too (auto is on by default)
@@ -62,16 +65,19 @@ function castBanner(k) {
 }
 function screenFlash(c) { const f = $('scrFlash'); f.style.background = 'radial-gradient(circle at 50% 55%,' + c + ',transparent 70%)'; f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); }
 function updateSkills(dt) {
-  for (const h of B.heroes) { if (h.unit.dead) continue; h.cdLeft = Math.max(0, h.cdLeft - dt); if (S.auto && h.cdLeft <= 0 && !B.result && !comboWait(h, dt) && castSkill(h, false)) h.wait = 0; }
+  for (const h of B.heroes) { if (h.unit.dead) continue; h.cdLeft = Math.max(0, h.cdLeft - dt); if (S.auto && h.cdLeft <= 0 && !B.result && !h.unit.rush && !comboWait(h, dt) && castSkill(h, false)) h.wait = 0; } // auto casts wait until the hero has run up from his pad
   if (B.zaps) for (let i = B.zaps.length - 1; i >= 0; i--) { const z = B.zaps[i]; z.t -= dt; if (z.t <= 0) { B.zaps.splice(i, 1); z.fn(); } } // skill blows that land a beat after the cast
   for (const m of B.meteors) {
     m.t += dt; const k = Math.min(1, m.t / m.dur);
     m.mesh.position.set(toX(m.x) + 9 * (1 - k), 0.6 + 26 * (1 - k), toZ(m.y) - 9 * (1 - k)); m.mesh.rotation.x += dt * 6;
     trail(m.mesh.position, [0xffcf6b, 0xff5a1a, 0x553333], 4);
     if (!m.mark) { m.mark = decal(m.x, m.y, 90, 0xff4a1a, 0.9); }
-    if (k >= 1 && !m.hit) { m.hit = true; aoe(m.x, m.y, 90, m.dmg, 0, m.src); comboMeteor(m); ring(m.x, m.y, 90, 0xff7a2a); ring(m.x, m.y, 60, 0xffe0a0); burst(m.x, m.y, [0xffcf6b, 0xff5a1a, 0x402020, 0xffffff], 110, 10, 1.4); burst(m.x, m.y, [0x2a2020, 0x4a3a3a], 30, 2.5, 2.2, -1.5); pillar(m.x, m.y, 0xff7a2a, 4.5, 0.9); ring(m.x, m.y, 130, 0xffffff); decal(m.x, m.y, 85, 0x150c08, 5, true); flashAt(m.x, m.y, 0xff7a2a, 160); screenFlash('#ff8a3a'); addShake(1); sfx('boom'); bigHit(m.x, m.y, 0.07, 0.8); scene.remove(m.mesh); }
+    if (k >= 1 && !m.hit) { m.hit = true; aoe(m.x, m.y, 90, m.dmg, 0, m.src); comboMeteor(m); if (m.fire) { (B.fires || (B.fires = [])).push(Object.assign({ x: m.x, y: m.y, src: m.src, fx: 0 }, m.fire)); decal(m.x, m.y, m.fire.r, 0xff5a1a, m.fire.t, true); } ring(m.x, m.y, 90, 0xff7a2a); ring(m.x, m.y, 60, 0xffe0a0); burst(m.x, m.y, [0xffcf6b, 0xff5a1a, 0x402020, 0xffffff], 110, 10, 1.4); burst(m.x, m.y, [0x2a2020, 0x4a3a3a], 30, 2.5, 2.2, -1.5); pillar(m.x, m.y, 0xff7a2a, 4.5, 0.9); ring(m.x, m.y, 130, 0xffffff); decal(m.x, m.y, 85, 0x150c08, 5, true); flashAt(m.x, m.y, 0xff7a2a, 160); screenFlash('#ff8a3a'); addShake(1); sfx('boom'); bigHit(m.x, m.y, 0.07, 0.8); scene.remove(m.mesh); }
   }
   B.meteors = B.meteors.filter(m => !m.hit);
+  if (B.fires) { for (const f of B.fires) { f.t -= dt; for (const v of B.units) if (!v.dead && v.team === 1 && Math.hypot(v.x - f.x, v.y - f.y) < f.r + (v.r || 0)) damage(v, f.dps * dt, f.src, true); // Ember's burning ground
+      if ((f.fx -= dt) <= 0) { f.fx = 0.15; const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * f.r; burst(f.x + Math.cos(a) * r, f.y + Math.sin(a) * r, [0xffcf6b, 0xff5a1a, 0xff8a3a], 5, 1.6, 0.6, -2); } }
+    B.fires = B.fires.filter(f => f.t > 0); }
   if (B.abyss) abyssTick(dt); if (B.wboss) wbTick(dt); cmdTick(dt); // Abyss meteors, the commander's energy
   for (const L of B.lashes) updateLash(L, dt);
   B.lashes = B.lashes.filter(L => !L.done);
@@ -203,13 +209,13 @@ function updateLash(L, dt) {
     if (lt < LASH_UN + 0.5) for (let i = 0; i < 5 && pData.length < PMAX - 60; i++) { const p = L.curve.getPointAt(Math.random() * k);
       pData.push({ x: p.x, y: p.y, z: p.z, vx: (Math.random() - .5) * 2, vy: Math.random() * 1.5, vz: (Math.random() - .5) * 2, g: 14, life: 0.5 + Math.random() * 0.4, c: new THREE.Color(WATER[i % 4]) }); }
     if (k >= 1 && !L.hit) { L.hit = true; // the crack: everything on the line, then the splash at the tip
-      for (const v of enemiesOf(0)) if (lashOnLine(u, L, v) || Math.hypot(v.x - L.ex, v.y - L.ey) < 70 + v.r) soak(v);
+      for (const v of enemiesOf(0)) if (lashOnLine(u, L, v) || Math.hypot(v.x - L.ex, v.y - L.ey) < 70 + v.r) soak(v, L.wet);
       for (const v of enemiesOf(0)) if (lashOnLine(u, L, v)) { damage(v, L.dmg * 2.4, u); hitSpark(v.x, v.y, 0xbff4ff, 1.8); burst(v.x, v.y, WATER, 12, 3, 0.8); }
       aoe(L.ex, L.ey, 70, L.dmg * 1.2, 0, u); lashSplash(L);
       burst(L.ex, L.ey, WATER, 110, 8, 1.3); burst(L.ex, L.ey, [0xbff4ff, 0xffffff], 30, 1.5, 1.4, -1);
       decal(L.ex, L.ey, 70, 0x082440, 3, true); flashAt(L.ex, L.ey, 0x6fe0ff, 130); screenFlash('#4fd8ff'); addShake(0.75); sfx('splash'); bigHit(L.ex, L.ey, 0.08, 1);
-      const near = enemiesOf(0).map(v => [v, Math.hypot(v.x - L.ex, v.y - L.ey)]).filter(a => a[1] < 190).sort((a, b) => a[1] - b[1]).slice(0, 4);
-      for (const [v, d] of near) B.proj.push({ kind: 'bolt', sx: L.ex, sy: L.ey, ex: v.x, ey: v.y, tg: v, p: 0, d0: d || 1, spd: 420, dmg: L.dmg * 1.2, splash: 0, team: 0, src: u, color: 0x7fe8ff, wet: 1 });
+      const near = enemiesOf(0).map(v => [v, Math.hypot(v.x - L.ex, v.y - L.ey)]).filter(a => a[1] < 190).sort((a, b) => a[1] - b[1]).slice(0, L.orbs || 4);
+      for (const [v, d] of near) B.proj.push({ kind: 'bolt', sx: L.ex, sy: L.ey, ex: v.x, ey: v.y, tg: v, p: 0, d0: d || 1, spd: 420, dmg: L.dmg * 1.2, splash: 0, team: 0, src: u, color: 0x7fe8ff, wet: L.wet || 3 });
     }
   }
   const T = now();
@@ -253,7 +259,7 @@ function impact(p) {
   dropShot(p); if (p.style) styleHit(p);
   if (p.splash) { aoe(p.ex, p.ey, p.splash, p.dmg, p.team, p.src); ring(p.ex, p.ey, p.splash, 0xff9a3c); hitSpark(p.ex, p.ey, 0xffb050, 3.2); decal(p.ex, p.ey, p.splash * 0.8, 0x140c08, 1.6, true); burst(p.ex, p.ey, [0xffcf6b, 0xff7a2f, 0xffffff], 30, 7, 0.8); burst(p.ex, p.ey, [0x3a3430, 0x55504a], 12, 1.2, 1.6, -0.6); flashAt(p.ex, p.ey, 0xff9a3c, 30); addShake(0.15); sfx('boom'); }
   else if (p.tg && !p.tg.dead) {
-    if (p.wet) soak(p.tg);
+    if (p.wet) soak(p.tg, p.wet);
     if (p.src && p.src.heroKey === 'storm' && p.tg.wetT > 0) shockWet(p.tg, p.src, p.dmg * 0.6, 2);
     if (p.slow) { for (const v of B.units) if (!v.dead && v.team !== p.team && Math.hypot(v.x - p.ex, v.y - p.ey) < 45 + (v.r || 0)) v.slowT = Math.max(v.slowT || 0, frostTime(p.src)); ring(p.ex, p.ey, 45, 0x9fe8ff); burst(p.ex, p.ey, [0xdff8ff, 0x9fe8ff, 0xffffff], 10, 3, 0.7); }
     hitSpark(p.ex, p.ey, p.color || (p.kind === 'arrow' ? 0xfff0c0 : 0xffffff), p.kind === 'arrow' ? 0.7 : 1.2);
@@ -265,7 +271,7 @@ function impact(p) {
   }
 }
 // water + lightning: a wet squad hit by Stormcaller lights up, and the current runs through the water to wet squads nearby
-const soak = v => { if (!v.dead) v.wetT = 3; };
+const soak = (v, t) => { if (!v.dead) v.wetT = Math.max(v.wetT || 0, t || 3); };
 // ---- each hero's own basic attack ----
 // Stormcaller: an instant arc of lightning from his hand · Sister of Dawn: a slow golden mote on a high arc · Tide Sorceress: a stretched water
 // bolt that splashes · Ember Witch: a flat, fast fireball with a flame trail · Iron Warden: a shield bash that shoves the foe back
@@ -324,6 +330,7 @@ function shockWet(v, src, dmg, n) { // a bolt on a wet squad arcs on to up to n 
 }
 function aoe(x, y, R, dmg, team, src) { for (const v of B.units) if (!v.dead && v.team !== team && Math.hypot(v.x - x, v.y - y) < R + v.r) damage(v, dmg, src); }
 function damage(v, d, src, dot) { // dot: damage over time (burning), which does not count as a hit
+  if (v.t === 'boss' && B.lordG && v.team === 1) d *= GUARD_K; // shielded by his bodyguards
   if (v.shield > 0) { const a = Math.min(v.shield, d); v.shield -= a; d -= a; if (d <= 0) return; } // golden shield soaks it first
   if (src && src.team === 0 && abyssRun && B.abyss) d = abyssHit(v, d, src, dot);
   const real = Math.min(d, Math.max(0, v.hp));
@@ -332,17 +339,26 @@ function damage(v, d, src, dot) { // dot: damage over time (burning), which does
   if (v.team === 0) stat(v).taken += real;
   v.hp -= d; v.hit = 1;
   // no floating damage numbers: with 40 squads they covered the fight (heal numbers, skill names and War Horn gold stay)
-  if (v.hp <= 0 && !v.dead) { if (v.bounty) { B.loot += v.bounty; texts.push({ x: v.x, y: v.y, h: 3, txt: '+' + fmt(Math.round(v.bounty)), life: 0.9, c: '#ffd84a' }); $('raidLoot').lastChild.textContent = fmt(Math.round(B.loot)); } if (src && src.s) src.s.kills++; if (v.s) v.s.die = B.time; if (src && src.team === 0) stat(src).kills++; if (v.team === 0) stat(v).lost++; v.dead = true; if (B.abyss) abyssKill(v, src); burst(v.x, v.y, [v.team ? 0xc8352d : 0x3b78e6, 0xcfd6e6, 0x5b5f70], 24, 5); burst(v.x, v.y, [0x6a5e50, 0x4a4238], 8, 1, 1.2, -0.4); ring(v.x, v.y, 26, v.team ? 0xff6a5a : 0x78aaff); sfx('die'); }
+  if (v.hp <= 0 && !v.dead) { if (v.bounty) { B.loot += v.bounty; texts.push({ x: v.x, y: v.y, h: 3, txt: '+' + fmt(Math.round(v.bounty)), life: 0.9, c: '#ffd84a' }); $('raidLoot').lastChild.textContent = fmt(Math.round(B.loot)); } if (src && src.s) src.s.kills++; if (v.team === 1 && !v.summoned) (B.kt || (B.kt = {}))[v.t] = (B.kt[v.t] || 0) + 1; /* Battle Pass missions count kills by troop */ if (v.s) v.s.die = B.time; if (src && src.team === 0) stat(src).kills++; if (v.team === 0) { stat(v).lost++; if (B.falls && !v.isHero && !v.summoned) B.falls.push({ t: v.t, l: v.l, cell: v.cell, at: B.time }); } v.dead = true; if (B.abyss) abyssKill(v, src); burst(v.x, v.y, [v.team ? 0xc8352d : 0x3b78e6, 0xcfd6e6, 0x5b5f70], 24, 5); burst(v.x, v.y, [0x6a5e50, 0x4a4238], 8, 1, 1.2, -0.4); ring(v.x, v.y, 26, v.team ? 0xff6a5a : 0x78aaff); sfx('die'); }
 }
 // big bodies turn slowly (rad/s): a Warlord or golem whipping round like a pikeman looked weightless
+const HERO_RUSH = 2.4; // heroes start on their pads behind the army and run up at this speed until their first foe is in reach
+const REINF_T = 6; // announced reinforcements enter at 0:06
 const turnRate = u => u.t === 'boss' ? 1.2 : u.t === 'golem' ? 1.8 : u.isHero ? 2.2 : 3;
 function updateBattle(dt) {
   B.time += dt; updateSkills(dt);
+  if (B.rf && B.time >= REINF_T) { for (const u of B.rf) { B.units.push(u); ring(u.x, u.y, 40, 0xff6a5a); burst(u.x, u.y, [0xff6a5a, 0xcfd6e6], 14, 3); } B.rf = null; texts.push({ x: 270, y: 200, h: 5, txt: 'REINFORCEMENTS!', life: 1.6, c: '#ff8a6a' }); addShake(0.15); sfx('horn'); }
+  if (B.lordG !== false) { const lord = B.units.find(u => u.t === 'boss' && !u.dead), gs = B.units.filter(u => u.bg && !u.dead); // the Warlord's bodyguards
+    if (!lord || !gs.length) { if (lord && B.lordG) { texts.push({ x: lord.x, y: lord.y, h: 6, txt: 'WARLORD EXPOSED', life: 1.6, c: '#ffd84a' }); ring(lord.x, lord.y, 70, 0xffd84a); sfx('boom'); } B.lordG = false; }
+    else { B.lordG = true; if ((B.gRing = (B.gRing || 0) - dt) <= 0) { B.gRing = 0.8; ring(lord.x, lord.y, 46, 0x7fb8ff); } } }
   const alive = B.units.filter(u => !u.dead), busy = new Map(); // how many squads already go for each foe
   for (const u of alive) if (u.target && !u.target.dead) busy.set(u.target, (busy.get(u.target) || 0) + 1);
   for (const u of alive) {
-    u.hit = Math.max(0, u.hit - dt * 5); u.lunge = Math.max(0, u.lunge - dt * 5 * (u.slowT > 0 ? 0.45 : 1)); // chilled: the swing plays in slow motion u.retg -= dt; if (u.slowT) u.slowT = Math.max(0, u.slowT - dt);
+    u.hit = Math.max(0, u.hit - dt * 5); u.lunge = Math.max(0, u.lunge - dt * 5 * (u.slowT > 0 ? 0.45 : 1)); // chilled: the swing plays in slow motion
+    u.retg -= dt; // re-pick the target every 0.6-0.9 s (this and the chill timer sat inside the comment above, so a chill never wore off)
+    if (u.slowT > 0) u.slowT = Math.max(0, u.slowT - dt);
     unitTick(u, dt); if (u.dead) continue; // blindness, shields, burning (js/combos.js)
+    if (B.falls && !B.breach && u.team === 1 && !u.summoned && u.y > PY + 4 * CH) B.breach = { t: u.t, at: B.time, x: u.x }; // the first foe into your back rows (for the defeat report)
     if (u.blows && u.blows.length && B.time >= u.blows[0].at) { const b = u.blows.shift(), near = v => v && !v.dead && Math.hypot(v.x - u.x, v.y - u.y) < u.range + v.r + u.r + 30;
       const tg = near(b.tg) ? b.tg : enemiesOf(u.team).find(near); // the target fell mid-combo: the next blow takes whoever stands in reach
       if (tg) { if (tg.t !== 'boss' && !tg.isHero) { const d = Math.hypot(tg.x - u.x, tg.y - u.y) || 1; tg.x += (tg.x - u.x) / d * 9; tg.y += (tg.y - u.y) / d * 9; }
@@ -359,7 +375,7 @@ function updateBattle(dt) {
         : v => (Math.hypot(v.x - u.x, v.y - u.y) + Math.abs(v.x - u.x) * 0.6 + ((busy.get(v) || 0) - (u.target === v ? 1 : 0)) * 35)
           * (TYPES[u.t].bane && isBig(v) ? (v.t === 'boss' || v.isHero ? 0.15 : 0.4) : 1); // Crossbowmen hunt the Warlord and heroes first, then big troops
       for (const v of alive) { if (v.team === u.team || v.dead) continue; const d = cost(v); if (d < bd) { bd = d; best = v; } }
-      if (TYPES[u.t] && TYPES[u.t].bane) { const lord = alive.find(v => v.team !== u.team && !v.dead && v.t === 'boss'); if (lord) { best = lord; bd = 0; } } // Crossbowmen lock on the Warlord while he stands, whatever is in front of them
+      if (TYPES[u.t] && TYPES[u.t].bane) { const lord = alive.find(v => v.team !== u.team && !v.dead && v.t === 'boss'); if (lord) { const gd = B.lordG && lord.team === 1 ? alive.filter(v => v.bg && !v.dead).sort((a, b) => Math.hypot(a.x - u.x, a.y - u.y) - Math.hypot(b.x - u.x, b.y - u.y))[0] : null; best = gd || lord; bd = 0; } } // the bodyguards first while they shield him // Crossbowmen lock on the Warlord while he stands, whatever is in front of them
       const cur = u.target && !u.target.dead ? cost(u.target) : 1e9;
       // a squad already trading blows with its foe stays on it: switching mid-melee spun whole squads (and the Warlord) round and back
       const engaged = u.target && !u.target.dead && Math.hypot(u.target.x - u.x, u.target.y - u.y) < u.range + u.target.r + u.r * 0.5 + 8
@@ -370,9 +386,10 @@ function updateBattle(dt) {
     const tg = u.target; if (!tg) continue;
     const dx = tg.x - u.x, dy = tg.y - u.y, d = Math.hypot(dx, dy) || 1;
     u.timer -= dt * (u.slowT > 0 ? FROST_SLOW : 1); // chilled by Frost Mages: slower blows too
-    const reach = u.range * (TYPES[u.t] && TYPES[u.t].bane && (tg.t === 'boss' || tg.isHero) ? 1.6 : 1) + tg.r + u.r * 0.5, vmax = u.speed * u.spdVar * RUN * (u.slowT > 0 ? FROST_SLOW : 1); // bane range x1.6: Crossbowmen reach the Warlord from far back, over their own front line
+    const reach = u.range * (TYPES[u.t] && TYPES[u.t].bane && (tg.t === 'boss' || tg.isHero) ? 1.6 : 1) + tg.r + u.r * 0.5, vmax = u.speed * u.spdVar * RUN * (u.slowT > 0 ? FROST_SLOW : 1) * (u.rush ? (u.range < 60 ? HERO_RUSH * 1.8 : HERO_RUSH) : 1); // the Warden has the whole army to cross // bane range x1.6: Crossbowmen reach the Warlord from far back, over their own front line
     u.vx = u.vx || 0; u.vy = u.vy || 0;
     if (u.slot == null) u.slot = (Math.random() - .5) * 2; // this squad's own side of a crowded foe (-1 left .. 1 right)
+    if (u.rush && (d <= reach || (u.range < 60 && u.y <= alive.reduce((a, v) => v.team === u.team && !v.isHero ? Math.min(a, v.y) : a, 1e9) + 25))) u.rush = false; // a hero runs from his pad up to his first foe (the Warden: up to his own front rank, not out alone ahead of it), then keeps his own pace
     if (d > reach && u.delay > 0) u.delay -= dt;
     else if (d > reach) { // free steering: head for an own spot round the foe, slip past friends in the way, ease in on arrival
       const nx = dx / d, ny = dy / d, far = Math.min(1, (d - reach) / 220), arrive = Math.min(1, 0.35 + (d - reach) / 45);
@@ -407,7 +424,8 @@ function updateBattle(dt) {
     u.marching = spd > vmax * 0.4;
   }
   for (let i = 0; i < alive.length; i++) for (let j = i + 1; j < alive.length; j++) {
-    const a = alive[i], b = alive[j]; let dx = b.x - a.x, dy = b.y - a.y; const m = (a.r + b.r) * 0.85;
+    const a = alive[i], b = alive[j]; if (a.team === b.team && (a.rush || b.rush)) continue; // a hero running up slips through his own ranks
+    let dx = b.x - a.x, dy = b.y - a.y; const m = (a.r + b.r) * 0.85;
     if (dx > m || dx < -m || dy > m || dy < -m) continue; // cheap reject before the square root (this loop runs for every pair, every tick)
     let d = Math.hypot(dx, dy);
     if (d < m) {
@@ -420,7 +438,7 @@ function updateBattle(dt) {
   for (const p of B.proj) { if (p.tg && !p.tg.dead) { p.ex = p.tg.x; p.ey = p.tg.y; } p.p += dt * p.spd / p.d0; if (p.p >= 1) { p.done = true; impact(p); } }
   B.proj = B.proj.filter(p => !p.done);
   if (!B.result) {
-    const a0 = B.units.some(u => !u.dead && u.team === 0), a1 = B.units.some(u => !u.dead && u.team === 1);
+    const a0 = B.units.some(u => !u.dead && u.team === 0), a1 = B.units.some(u => !u.dead && u.team === 1) || !!(B.rf && B.rf.length);
     if (!a0 || !a1) { B.result = a1 ? 'lose' : 'win'; if (B.result === 'win') sfx('win'); } else if (B.time > 90) B.result = 'lose';
   } else { B.over += dt; if (B.over > 1.4 && state === 'battle') finishBattle(); }
 }
@@ -461,16 +479,19 @@ function pauseAct(k) {
   continueAfter(); toast('You pulled back. Fix your army and try again.');
 }
 function finishBattle() {
+  if (B.kt) { for (const t in B.kt) MT('kill_' + t, B.kt[t]); B.kt = null; } // kills to the Pass missions, once a battle
   state = 'result'; if (B.raid) return finishHorn(); if (B.wboss) return finishWB(); if (B.abyss) return abyssRun.endless ? finishEndless() : finishAbyss();
   const win = B.result === 'win', rb = rewardBase(B.lvl);
   if (win) { B.reward = Math.round(rb * (B.lvl % 5 === 0 ? 1.5 : 1)); S.level++; S.recruits = 0; S.loss = 0; S.lossL = 0; } else { B.reward = 0; if (S.lossL === B.lvl) S.loss = (S.loss || 0) + 1; else { S.lossL = B.lvl; S.loss = 1; } } // a loss pays nothing, but wears the enemy down
   S.coins += B.reward; B.gems = 0; B.chest = null;
   if (win) {
-    const boss = B.lvl % 5 === 0; B.gems = boss ? 3 : 0; S.gems += B.gems; B.cards = boss && Math.random() < 0.5 ? giveHeroCards(1) : null; // hero cards are rare: half the boss wins
+    const boss = B.lvl % 5 === 0; B.gems = boss ? bossGems() : 0; /* gems come only from boss fights */ S.gems += B.gems; B.cards = boss && Math.random() < 0.5 ? giveHeroCards(1) : null; // hero cards are rare: half the boss wins
+    S.winN = (S.winN || 0) + 1; B.pick = S.winN % PICK_EVERY === 0; if (B.pick) S.pickQ = 1; // every 10th win: a squad of your choice (js/daily.js)
     B.chest = boss ? 'boss' : 'wood';
-    if (boss) S.bossQ = (S.bossQ || []).concat([{ type: 'boss', lvl: B.lvl }]); else { const c0 = S.coins; giveChest({ type: 'wood', lvl: B.lvl }, true); B.chestGold = S.coins - c0; } // wooden chest opens straight into the win (its gold is shown with it)
+    if (boss) S.bossQ = (S.bossQ || []).concat([{ type: 'boss', lvl: B.lvl }]); else { const c0 = S.coins; giveChest({ type: 'wood', lvl: B.lvl, noSquad: B.pick }, true); B.chestGold = S.coins - c0; } // wooden chest opens straight into the win (its gold is shown with it)
   }
   MT('battle'); if (win) { MT('win'); if (B.lvl % 5 === 0) MT('boss'); }
+  dailyCheck(); // the daily side goal (js/daily.js)
   save(); if (!win) sfx('lose');
   renderResult(win);
   $('modal').style.display = 'flex'; refreshUI(); if (win && B.reward > 0) setTimeout(() => coinFly($('rsRew').querySelector('.coin')), 260);

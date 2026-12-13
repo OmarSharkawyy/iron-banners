@@ -78,23 +78,50 @@ const fmt = n => { if (!isFinite(n)) return '0'; let v = Math.abs(n), u = 0; if 
 function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
 const wornDown = L => S.lossL === L ? Math.min(TUNE.pm, TUNE.pp * Math.max(0, (S.loss || 0) - 2)) : 0; // share the enemy has lost after repeated defeats
+// ---- campaign enemy plans: each level (from 11) has one clear idea the player can read and answer; same troops, same strength budget ----
+// mc / rc: column order for melee / ranged squads (0 = your left), rf: ranged squads take the front rows, w: extra weight per troop,
+// re: share of the strength held back as reinforcements (they march in at 0:06), k: strength multiplier (a light fight after a boss)
+const THEMES = {
+  mix:     { label: '' },
+  flanks:  { label: 'Cavalry on both flanks', mc: [0, 6, 1, 5, 2, 4, 3], w: { cavalry: 4, pike: 1 }, threat: 'flank' },
+  rushL:   { label: 'A rush on your left, archers on your right', mc: [0, 1, 2, 3, 4, 5, 6], rc: [6, 5, 4, 3, 2, 1, 0], w: { cavalry: 3, pike: 1 }, threat: 'left' },
+  rushR:   { label: 'A rush on your right, archers on your left', mc: [6, 5, 4, 3, 2, 1, 0], rc: [0, 1, 2, 3, 4, 5, 6], w: { cavalry: 3, pike: 1 }, threat: 'right' },
+  center:  { label: 'A heavy force in the centre', mc: [3, 2, 4, 1, 5, 0, 6], w: { golem: 3, guard: 3, pike: 1 }, threat: 'center' },
+  shield:  { label: 'Archers behind a shield wall', w: { guard: 4, archer: 3, xbow: 2 }, threat: 'ranged' },
+  bombers: { label: 'Bombers packed behind the shields', rc: [3, 2, 4, 1, 5, 0, 6], w: { bomber: 6, guard: 2 }, threat: 'bomber' },
+  exposed: { label: 'Archers out in the open on your right', rc: [6, 5, 4, 3, 2, 1, 0], mc: [0, 1, 2, 3, 4, 5, 6], rf: 1, w: { archer: 4, xbow: 1 }, threat: 'ranged' },
+  reinf:   { label: 'Reinforcements march in at 0:06', re: 0.3, threat: 'reinf' },
+  light:   { label: 'A lighter force: show them your strength', k: 0.88 }
+};
+// the plan for campaign level L: chapter 41-50 is written by hand, the rest rotate (never the same plan twice in a row); boss levels keep their Warlord
+const THEME_41 = { 41: 'exposed', 42: 'shield', 43: 'flanks', 44: 'center', 46: 'light', 47: 'bombers', 48: 'reinf', 49: 'rushL', 50: 'reinf' };
+const THEME_POOL = ['mix', 'flanks', 'rushL', 'rushR', 'center', 'shield', 'bombers', 'exposed', 'reinf'];
+function themeRaw(L) { if (L < 11) return 'mix'; if (THEME_41[L]) return THEME_41[L]; if (L % 5 === 1) return 'light'; if (L % 5 === 0) return L % 10 === 0 && L >= 20 ? 'reinf' : 'mix';
+  const pool = THEME_POOL.filter(k => !(k === 'reinf' && L < 20) && !((k === 'flanks' || k === 'rushL' || k === 'rushR') && L < 15)); return pool[Math.floor(mulberry(L * 7919 + 3)() * pool.length)]; }
+const enemyTheme = L => { const t = themeRaw(L); return t !== 'mix' && L % 5 > 1 && t === themeRaw(L - 1) ? THEME_POOL[(THEME_POOL.indexOf(t) + 3) % THEME_POOL.length] : t; };
+const GUARD_K = 0.55; // a Warlord takes 55% damage while one of his two bodyguards stands (0.4 slowed the f2p sim to level 300 by a day, 5.2 -> 6.3)
 function genEnemy(L, bossOverride, salt = 0, ptsOverride = null) {
   const rnd = mulberry(L * 9973 + 17 + salt), g = Array(NCELL).fill(null);
-  let pts = ptsOverride != null ? ptsOverride : enemyPoints(L) * (bossOverride == null ? 1 - wornDown(L) : 1); const boss = bossOverride != null ? bossOverride : L % 5 === 0;
+  const camp = bossOverride == null && ptsOverride == null && !salt, th = camp ? enemyTheme(L) : 'mix', T = THEMES[th] || THEMES.mix;
+  let pts = ptsOverride != null ? ptsOverride : enemyPoints(L) * (bossOverride == null ? 1 - wornDown(L) : 1) * (T.k || 1); const boss = bossOverride != null ? bossOverride : L % 5 === 0;
   if (boss) { g[4 * COLS + 3] = { t: 'boss', l: 1, pow: pts * TUNE.bs }; pts *= 1 - TUNE.bs; }
   const types = ['pike', 'archer', 'pike', 'archer']; if (L >= 4) types.push('bomber'); if (L >= 7) types.push('guard'); if (L >= 12) types.push('golem'); for (const t in UNLOCK) if (L >= UNLOCK[t]) types.push(t);
+  for (const t in T.w || {}) if (types.includes(t)) for (let k = 0; k < T.w[t]; k++) types.push(t);
   const maxN = boss ? 24 : 40, target = Math.min(maxN, 4 + Math.floor(L * 0.9));
   const base = Math.max(1, Math.min(MAXLV, Math.floor(Math.log2(Math.max(1, pts / target))) + 1));
-  const order = [3, 2, 4, 1, 5, 0, 6], front = [], back = [];
-  for (const r of [6, 5, 4, 3, 2, 1, 0]) for (const c of order) front.push(r * COLS + c);
-  for (const r of [0, 1, 2, 3, 4, 5, 6]) for (const c of order) back.push(r * COLS + c);
-  let placed = 0;
+  if (boss && camp && L >= 15) for (const c of [2, 4]) { const l = Math.min(MAXLV, base + 1), k = 4 * COLS + c; g[k] = { t: 'guard', l, bg: 1 }; pts -= TYPES.guard.pts * Math.pow(2, l - 1); } // his two bodyguards
+  const order = [3, 2, 4, 1, 5, 0, 6], mo = T.mc || order, ro = T.rc || order, front = [], back = [];
+  for (const r of [6, 5, 4, 3, 2, 1, 0]) for (const c of mo) front.push(r * COLS + c);
+  for (const r of T.rf ? [6, 5, 4, 3, 2, 1, 0] : [0, 1, 2, 3, 4, 5, 6]) for (const c of ro) back.push(r * COLS + c);
+  let placed = 0; const total = pts; let held = 0;
   while (pts > 0.5 && placed < maxN) {
     const t = types[Math.floor(rnd() * types.length)]; let l = Math.max(1, base - (rnd() < 0.2 ? 1 : 0));
     while (l > 1 && TYPES[t].pts * Math.pow(2, l - 1) > pts * 1.3) l--;
     const cells = MELEE(t) ? front : back, idx = cells.find(k => !g[k]); if (idx === undefined) break;
-    g[idx] = { t, l }; pts -= TYPES[t].pts * Math.pow(2, l - 1); placed++;
+    const v = TYPES[t].pts * Math.pow(2, l - 1);
+    g[idx] = { t, l }; if (T.re && placed % 3 === 2 && held + v <= total * T.re * 1.2) { g[idx].rf = 1; held += v; } pts -= v; placed++;
   }
+  if (camp) { g.theme = th; g.label = T.label; }
   return g;
 }
 let E = genEnemy(S.level);

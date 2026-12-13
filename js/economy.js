@@ -12,7 +12,9 @@ function placeUnit(t, l) {
 }
 function rollRarity(odds) { const r = Math.random(); let a = 0; for (const [k, p] of odds) { a += p; if (r < a) return k; } return odds[odds.length - 1][0]; }
 const ODDS_GOLD = [['common', 0.65], ['rare', 0.25], ['epic', 0.10]], ODDS_GEM = [['rare', 0.7], ['epic', 0.3]];
-function pullUnit(odds) { const rar = rollRarity(odds), list = RARITY[rar].units.filter(t => unlocked(t)); return { t: list[Math.floor(Math.random() * list.length)], rar }; }
+// wish: chests favour the two Wishlist troops (x3 weight inside the rarity they rolled; the rarity odds do not change)
+function pullUnit(odds, wish) { const rar = rollRarity(odds), list = RARITY[rar].units.filter(t => unlocked(t)), w = wish && S.wish ? list.map(t => S.wish.includes(t) ? 3 : 1) : list.map(() => 1);
+  let r = Math.random() * w.reduce((a, x) => a + x, 0), k = 0; while (k < list.length - 1 && (r -= w[k]) >= 0) k++; return { t: list[k], rar }; }
 function recruit(withGems, tier) {
   if (abyssRun) { if (abyssRun.endless) toast('No recruits in Endless: every fifth wave brings a choice'); else abyssBuy(); return; } // inside the Abyss squads are hired with ✦
   if (state !== 'prep') return;
@@ -43,7 +45,7 @@ function buyTroop(k) {
   if (troopLeft(k) <= 0) return 'Sold out today: new chests at midnight';
   if (S.bench.length + T.count > BENCH_MAX && !roomFor()) return 'Army full — merge squads first!';
   S.gems -= T.cost; S.tb.n[k] = (S.tb.n[k] || 0) + 1; const got = [], l = Math.min(MAXLV - 1, recruitLvl() + T.stars - 1);
-  for (let i = 0; i < T.count; i++) { const u = pullUnit(i ? T.odds : [['epic', 1]]); u.l = l; u.stars = T.stars; if (stowUnit(u.t, l) === -1) { S.coins += sellValue(u) * 2; } got.push(u); }
+  for (let i = 0; i < T.count; i++) { const u = pullUnit(i ? T.odds : [['epic', 1]], true); u.l = l; u.stars = T.stars; if (stowUnit(u.t, l) === -1) { S.coins += sellValue(u) * 2; } got.push(u); }
   sfx('merge'); save(); refreshUI(); reveal(got);
   return got.map(u => TYPES[u.t].name).join(', ') + ' ' + '★'.repeat(T.stars) + ' joined your army!';
 }
@@ -74,20 +76,21 @@ function tapChest(i) {
 function openChest(i) { const c = S.chests[i]; if (!c) return; S.chests[i] = null; giveChest(c); }
 // what each chest holds: wood (normal win), gold (daily), boss (every boss kill, never lost to full slots), supply (free every 8 hours)
 const CHEST_LOOT = {
-  wood: { gold: 0.8, gems: [0, 1], cards: [[['common', 0.75], ['rare', 0.25]]], lv: -1, hero: 0.05 }, // hero: chance of one hero card (halved: hero cards are rare)
-  gold: { gold: 3, gems: [5, 10], cards: [[['rare', 1]], [['rare', 0.6], ['epic', 0.4]]], lv: 0, hero: 0.5 },
-  boss: { gold: 4, gems: [4, 8], cards: [[['rare', 0.5], ['epic', 0.5]], [['rare', 0.6], ['epic', 0.4]]], lv: 0, hero: 0.5 },
-  supply: { gold: 2, gems: [3, 5], cards: [[['rare', 0.7], ['epic', 0.3]]], lv: 0, hero: 0.17 },
+  wood: { gold: 0.8, gems: [0, 0], cards: [[['common', 0.75], ['rare', 0.25]]], lv: -1, hero: 0.05 }, // hero: chance of one hero card (halved: hero cards are rare)
+  gold: { gold: 3, gems: [0, 0], cards: [[['rare', 1]], [['rare', 0.6], ['epic', 0.4]]], lv: 0, hero: 0.5 },
+  boss: { gold: 4, gems: [0, 0], cards: [[['rare', 0.5], ['epic', 0.5]], [['rare', 0.6], ['epic', 0.4]]], lv: 0, hero: 0.5 },
+  supply: { gold: 2, gems: [0, 0], cards: [[['rare', 0.7], ['epic', 0.3]]], lv: 0, hero: 0.17 },
 };
+let chestPend = null; // a squad still to pick (js/daily.js): the chest window stays open until then
 function giveChest(c, quiet) {
   const L = CHEST_LOOT[c.type] || CHEST_LOOT.wood, p = rewardBase(c.lvl || S.level), gold = Math.round(p * L.gold);
   const gems = L.gems[0] + Math.floor(Math.random() * (L.gems[1] - L.gems[0] + 1));
-  const cards = L.cards.map(w => pullUnit(w));
+  const cards = c.noSquad ? [] : L.cards.map(w => pullUnit(w, true)); // the 10th win: its squad is the one the player picks
   let extra = 0; for (const u of cards) { u.l = Math.max(1, recruitLvl() + (L.lv < 0 ? -TUNE.cu : 0)); if (stowUnit(u.t, u.l) === -1) { u.sold = sellValue(u) * 2; extra += u.sold; } }
   const hc = giveHeroCards(L.hero >= 1 ? L.hero : Math.random() < L.hero ? 1 : 0);
   S.coins += gold + extra; S.gems += gems; MT('chest'); save(); if (!quiet) { sfx('chest'); setTimeout(() => sfx('coin'), 250); } refreshUI();
   $('chestTitle').textContent = CHESTS[c.type].name.toUpperCase(); $('chestTitle').className = 'ribbon' + (c.type === 'wood' ? ' wood' : '');
-  $('chestRewards').innerHTML = `<div class="rw"><span class="coin"></span>+${fmt(gold)}</div><div class="rw"><span class="gem"></span>+${gems}</div>` + '<div class="chest-cards">' + Object.entries(hc).map(([k, n]) => `<div class="rcard epic"><img src="${ICONS['h_' + k]}" alt=""><b>${HEROES[k].name}</b><i>HERO CARD x${n}</i></div>`).join('') +
+  $('chestRewards').innerHTML = `<div class="rw"><span class="coin"></span>+${fmt(gold)}</div>${gems ? `<div class="rw"><span class="gem"></span>+${gems}</div>` : ''}` + '<div class="chest-cards">' + Object.entries(hc).map(([k, n]) => `<div class="rcard epic"><img src="${ICONS['h_' + k]}" alt=""><b>${HEROES[k].name}</b><i>HERO CARD x${n}</i></div>`).join('') +
     cards.map(u => `<div class="rcard ${u.rar}"><img src="${ICONS[u.t]}" alt=""><b>${TYPES[u.t].name}</b><i>${RARITY[u.rar].label}</i>${u.sold ? `<em>grid full: +${fmt(u.sold)} gold</em>` : ''}</div>`).join('') + '</div>';
   if (quiet) return;
   $('chestModal').style.display = 'flex';
@@ -140,9 +143,10 @@ function armyUnits() { // the player's squads as they enter a battle (hero bonus
   S.grid.forEach((g, i) => { if (g) { const p = cellCenter(i, false), u = mkUnit(g.t, g.l, p.x, p.y, 0); u.hp *= hb; u.maxhp *= hb; u.dmg *= hb; u.cell = i; if (abyssRun) abyssBuff(u); out.push(u); } });
   return out;
 }
+const WARDEN_HP = 2; // x2 health: he now walks up from his pad behind the army instead of appearing in its middle; x2 gave back most of his old share (lab L100: 12% -> 22% at lv 4, 39% -> 46% at lv 10)
 function heroUnits() { // equipped heroes as they enter a battle
   return equipped().map(k => { const H = HEROES[k], hl = ownRun() ? abyssHeroLv(k) : S.heroes[k].l, m = heroMult(hl) * armyHeroFactor(), hp0 = heroSpawn(k), u = mkUnit('h_' + k, hl, hp0.x, hp0.y, 0);
-    Object.assign(u, { hp: H.hp * m, maxhp: H.hp * m, dmg: H.dmg * m, r: 22, isHero: true, heroKey: k }); return abyssRun ? abyssBuff(u) : u; });
+    const hk = k === 'warden' ? WARDEN_HP : 1; Object.assign(u, { hp: H.hp * m * hk, maxhp: H.hp * m * hk, dmg: H.dmg * m, r: 22, isHero: true, heroKey: k, timer: 1 + Math.random() * 0.3, rush: true }); return abyssRun ? abyssBuff(u) : u; }); // the first blow after ~1 s: at 0-0.5 s the attack clip played as he entered, a leap toward a far foe
 }
 // fighting strength of one side: total health x total damage per second (square-rooted), the way the two armies wear each other down
 const sideStrength = us => { let hp = 0, dps = 0; for (const u of us) { hp += u.maxhp; dps += u.dmg / (u.cd || 1); } return Math.sqrt(hp * dps); };
@@ -155,12 +159,16 @@ function startBattle() {
   if (hornMode && !raidW) { window.openHorn(false); return; } // between waves with no attack left: the horn screen, never a campaign fight in the desert
   if (!S.grid.some(Boolean)) { toast('Place some squads first!'); return; }
   if (abyssRun) abyssW = abyssRun.wave;
+  undoM = null; // a merge can be undone only until the next battle
   if (S.tut < COACH.length) S.tut = COACH.length; // the coach ends at the first battle, whichever step it was on
   B = { zaps: [], units: [], proj: [], time: 0, over: 0, result: null, lvl: abyssRun ? abyssRun.wave : raidW ? hornLvl(raidW) : S.level, raid: raidW, abyss: abyssRun ? abyssRun.wave : 0, endless: !!(abyssRun && abyssRun.endless), loot: 0, heroes: [], meteors: [], lashes: [], st: {} };
   for (const u of armyUnits()) B.units.push(u);
   const ePts = g => g.t === 'boss' ? g.pow : TYPES[g.t].pts * Math.pow(2, g.l - 1), eSum = E.reduce((a, g) => a + (g ? ePts(g) : 0), 0) || 1;
-  E.forEach((g, i) => { if (g) { const p = cellCenter(i, true), u = mkUnit(g.t, g.l, p.x, p.y, 1, g.pow); u.cell = i; if (raidW) u.bounty = hornPot(raidW) * ePts(g) / eSum; B.units.push(u); } });
-  B.power = nextBattlePower().mine; B.cmd = cmdOn() ? { e: 0.3 } : null;
+  E.forEach((g, i) => { if (g) { const p = cellCenter(i, true), u = mkUnit(g.t, g.l, p.x, p.y, 1, g.pow); u.cell = i; if (raidW) u.bounty = hornPot(raidW) * ePts(g) / eSum; if (g.bg) u.bg = 1;
+    if (g.rf) (B.rf || (B.rf = [])).push(u); else B.units.push(u); } }); // reinforcements wait off the field until 0:06
+  B.falls = []; B.breach = null; B.theme = E.theme || '';
+  { const nb = nextBattlePower(); B.power = nb.mine; B.epow = nb.enemy; } B.cmd = cmdOn() ? { e: abyssRun ? 0.3 : S.level < CMD_LV + 3 ? 1 : 0.45 } : null; // the first Arrow Rains are ready at once; later ones charge in about 9 s (a third of a fight)
+  if (B.cmd && !abyssRun && !S.cmdTip) { S.cmdTip = 1; setTimeout(() => toast('Arrow Rain is ready: tap its button, then tap the thickest enemy group'), 600); }
   for (const u of heroUnits()) { const H = HEROES[u.heroKey]; B.units.push(u); B.heroes.push({ key: u.heroKey, unit: u, cd: H.skill.cd, cdLeft: H.skill.cd * 0.45 }); }
   for (const u of B.units) if (u.team === 0) stat(u).n++;
   const bo = B.units.find(u => u.t === 'boss'); if (bo) { addShake(0.8); buzz(60); ring(bo.x, bo.y, 140, 0xff3a22); ring(bo.x, bo.y, 90, 0xffb08a); setTimeout(() => sfx('boom'), 250); }

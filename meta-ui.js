@@ -3,7 +3,7 @@
   'use strict';
 
   const tabs = ['camp', 'army', 'battle', 'heroes', 'shop']; // Battle is the War Table (every fight); Camp holds Banner March, the Forge and events
-  const events = ['battle', 'win', 'recruit', 'merge', 'chest', 'skill', 'boss'];
+  const events = ['battle', 'win', 'recruit', 'merge', 'chest', 'skill', 'boss'].concat(['pike','archer','bomber','guard','golem','cavalry','medic','xbow','frost','boss'].map(t => 'kill_' + t));
   const lands = ['Ashgrave Fields', 'Duskhollow Ruins', 'Frostmere Pass', 'Emberfall Ridge']; // same order as MAPS in index.html
   const units = [
     ['pike', 'Pikemen', 'Common', 'pike'], ['archer', 'Archers', 'Common', 'bow'],
@@ -13,10 +13,24 @@
   ];
   // Reward fields are gold, gems and pass XP, in that order.
   const missions = [
-    ['win', 'Win 3 battles', 3, [60, 2, 25]], ['recruit', 'Recruit 10 squads', 10, [45, 1, 20]],
-    ['merge', 'Merge 15 times', 15, [50, 2, 25]], ['chest', 'Open 2 chests', 2, [35, 2, 20]],
-    ['skill', 'Use 5 hero skills', 5, [40, 1, 20]]
+    ['win', 'Win 3 battles', 3, [60, 2]], ['recruit', 'Recruit 10 squads', 10, [45, 1]],
+    ['merge', 'Merge 15 times', 15, [50, 2]], ['chest', 'Open 2 chests', 2, [35, 2]],
+    ['skill', 'Use 5 hero skills', 5, [40, 1]]
   ];
+  // Battle Pass missions: the only way the pass fills. A fresh set of 6 every day, 25 pass XP each (150 a day: one or two
+  // tiers). Each has GO (straight to the battle screen) and CLAIM. [count event, title, goal, campaign level it opens at]
+  const PM_XP = 25, PM_N = 6;
+  const passPool = [
+    ['kill_pike', 'Kill 80 Pikemen', 80, 1], ['kill_archer', 'Kill 80 Archers', 80, 1], ['win', 'Win 8 battles', 8, 1], ['kill_boss', 'Defeat 2 Warlords', 2, 5],
+    ['kill_bomber', 'Kill 50 Bombers', 50, 4], ['kill_guard', 'Kill 30 Guardians', 30, 7], ['kill_golem', 'Kill 15 Stone Golems', 15, 12],
+    ['kill_cavalry', 'Kill 20 Horsemen', 20, 40], ['kill_medic', 'Kill 20 Medics', 20, 80], ['kill_xbow', 'Kill 15 Crossbowmen', 15, 120], ['kill_frost', 'Kill 15 Frost Mages', 15, 160]];
+  function passMissions() { // today's set, picked once a day from the missions the player's level can meet
+    const d = M().daily; if (Array.isArray(d.pm) && d.pm.length) return d.pm.map(id => passPool.find(q => q[0] === id)).filter(Boolean);
+    const lv = integer(S().level), ok = passPool.filter(q => lv >= q[3]); let h = 0; for (const c of d.key || '') h = (h * 31 + c.charCodeAt(0)) >>> 0;
+    const pick = []; while (ok.length && pick.length < PM_N) { h = (h * 1103515245 + 12345) >>> 0; pick.push(ok.splice(h % ok.length, 1)[0]); }
+    d.pm = pick.map(q => q[0]); d.pmDone = {}; call('save'); return pick;
+  }
+  const pmReady = q => integer(M().daily.counts[q[0]]) >= q[2] && !(M().daily.pmDone || {})[q[0]];
   const quests = {
     chapter: [['level', 'Reach level 5', 5, [80, 2]], ['level', 'Reach level 10', 10, [120, 5]],
       ['level', 'Reach level 20', 20, [200, 10]], ['level', 'Reach level 30', 30, [300, 15]],
@@ -81,7 +95,7 @@
   }
 
   function track(event, n = 1) {
-    n = integer(n);
+    n = Number.isFinite(n) ? Math.trunc(n) : 0; // negative: an undone merge takes its count back (totals never go under 0)
     if (!host || !n || !events.includes(event)) return;
     const now = new Date();
     sync(now);
@@ -90,7 +104,6 @@
     m.daily.counts[event] = integer(m.daily.counts[event] + n);
     const xp = event === 'battle' ? 20 : event === 'win' ? 10 : 0;
     m.xp = integer(m.xp + xp * n);
-    m.pass.xp = integer(m.pass.xp + xp * n * (weekend(now) ? 2 : 1));
     call('save');
     if (isOpen()) render();
   }
@@ -344,7 +357,7 @@
       case 'wheel': return !M().daily.spin;
       case 'missions': return missions.some(missionReady) || chestReady();
       case 'quests': return Object.values(quests).some(list => list.some(questReady));
-      case 'pass': return Array.from({length: Math.min(30, Math.floor(M().pass.xp / 100))},
+      case 'pass': return passMissions().some(pmReady) || Array.from({length: Math.min(30, Math.floor(M().pass.xp / 100))},
         (_, i) => tierReady(i + 1, 'free') || tierReady(i + 1, 'premium')).some(Boolean);
       case 'battle': return ['missions', 'quests', 'pass', 'wheel'].some(ready) || !!((call('modeInfo') || {}).tableClaims);
       default: return false;
@@ -465,7 +478,7 @@
   function eventPage() {
     const active = weekend(new Date());
     return head('Campaign calendar','Events') + `<section class="mu-card mu-feature">${stamp('flag')}<small>Weekend event</small><h3>Rally of the Banners</h3>
-      <p>Earn double Battle Pass XP from battles and victories every Saturday and Sunday.</p><b>${active ? 'Ends' : 'Begins'} in ${clock('weekend')}</b></section>`;
+      <p>Pass missions give double Battle Pass XP every Saturday and Sunday.</p><b>${active ? 'Ends' : 'Begins'} in ${clock('weekend')}</b></section>`;
   }
   const LOOT_IMG = ['assets/ui/gold.webp', 'assets/ui/gem.webp', '', 'assets/ui/heroes.webp', 'assets/ui/chest_gold.webp']; // hero cards used the wooden chest picture: 'x2' read as two chests
   const LOOT_TIP = ['gold', 'gems', '', 'hero cards', 'Epic squad, 4 stars'];
@@ -478,14 +491,21 @@
       return `<div class="mu-pc mu-${state}"><div class="mu-lis">${lootPics(r)}</div>${btn('tier-' + lane + '-' + t, label + (can ? dot(true) : ''), can ? 'mu-gold' : 'mu-pcb', !can)}</div>`; };
     return `<div class="mu-card"><small>Monthly season · Ends in ${clock('season')}</small><h3>Oath of the Standard</h3>
       <p>Tier ${tier} / 30 · ${tier === 30 ? 'Season complete' : p.xp % 100 + ' / 100 XP to tier ' + (tier + 1)}</p>${bar(tier === 30 ? 100 : p.xp % 100, 100, 'Tier progress')}
-      <p>Every battle gives 20 XP and every win 10 more. Daily missions give XP too.</p>${p.unlocked ? '' : `<p class="mu-prem">Premium holds <b>${premSum(3)} hero cards</b>, <b>${premSum(4)} Epic squads ★4</b> and <b>${premSum(1)} gems</b>, plus gold on every tier.</p>`}${btn('unlock', p.unlocked ? 'Premium unlocked' : 'Unlock premium · 500 gems', 'mu-gold', p.unlocked || integer(S().gems) < 500)}</div>
-      ${claimAllBtn('pass')}<div class="mu-ptrack"><div class="mu-phead"><span>Free</span><span></span><span>Premium</span></div>${Array.from({length: 30}, (_, i) => { const t = i + 1;
+      <p>The pass fills only from the Pass missions below: a new set every day, ${PM_XP} XP each.</p>${p.unlocked ? '' : `<p class="mu-prem">Premium holds <b>${premSum(3)} hero cards</b>, <b>${premSum(4)} Epic squads ★4</b> and <b>${premSum(1)} gems</b>, plus gold on every tier.</p>`}${btn('unlock', p.unlocked ? 'Premium unlocked' : 'Unlock premium · 500 gems', 'mu-gold', p.unlocked || integer(S().gems) < 500)}</div>
+      ${pmSection()}${claimAllBtn('pass')}<div class="mu-ptrack"><div class="mu-phead"><span>Free</span><span></span><span>Premium</span></div>${Array.from({length: 30}, (_, i) => { const t = i + 1;
         return `<div class="mu-prow${p.xp >= t * 100 ? ' mu-reached' : ''}${t === tier + 1 ? ' mu-pnext' : ''}" data-tier="${t}">${cell(t, 'free')}<b class="mu-pnum">${t}</b>${cell(t, 'premium')}</div>`; }).join('')}</div>`;
   }
   function taskRow(title, progress, goal, r, action, taken) {
     const can = !taken && progress >= goal;
     return `<div class="mu-task"><div class="mu-line"><b>${title}</b><small>${Math.min(progress,goal)} / ${goal}</small></div>
       ${bar(progress,goal,title)}<div class="mu-line"><p>${loot(r)}</p>${btn(action,taken ? 'Claimed' : 'Claim' + dot(can),'mu-gold',!can)}</div></div>`;
+  }
+  function pmSection() {
+    const d = M().daily, done = d.pmDone || {};
+    return `<section class="mu-card mu-pm"><small>Resets in ${clock('day')}</small><h3>Pass missions</h3>${passMissions().map(([id, title, goal]) => {
+      const n = integer(d.counts[id]), can = pmReady([id, , goal]), taken = !!done[id];
+      return `<div class="mu-task"><div class="mu-line"><b>${title}</b><small>${Math.min(n, goal)} / ${goal}</small></div>${bar(n, goal, title)}
+        <div class="mu-line"><p>${PM_XP} pass XP</p>${taken ? btn('pmx-' + id, 'Claimed', 'mu-gold', true) : can ? btn('pm-' + id, 'Claim' + dot(true), 'mu-gold') : btn('pmgo-' + id, 'GO', 'mu-gold')}</div></div>`; }).join('')}</section>`;
   }
   function missionPage() {
     const d = M().daily;
@@ -526,8 +546,8 @@
     const gp = call('goldPacks') || [];
     return `<section class="mu-card"><h3>Gems</h3><p>Packs of gems for heroes, elite troops and the Battle Pass.</p><div class="mu-packs">${GEM_PACKS.map(([n, price, tag], i) =>
       `<button class="mu-pack" data-mu="gempack-${i}">${tag ? `<em>${tag}</em>` : ''}${icon('gem', true)}<b>${n.toLocaleString()}</b><span>$${price}</span></button>`).join('')}</div></section>
-      <section class="mu-card"><h3>Gold</h3><p>Trade gems for gold, each pack once a day. The packs grow with your campaign level.</p>${gp.map((g, i) =>
-      `<div class="mu-row">${icon('coin', true)}<b class="mu-grow">${kg(Math.round(g.gold / GOLD))} gold</b>${btn('goldpack-' + i, M().daily.goldp[i] ? 'Sold' : g.gems + ' gems', 'mu-gold', !!M().daily.goldp[i] || integer(S().gems) < g.gems)}</div>`).join('')}</section>`;
+      <section class="mu-card"><h3>Gold</h3><p>Trade gems for gold, each pack once a day (new packs at midnight). Later in the campaign a pack buys fewer recruits, so check what it gets you today.</p>${gp.map((g, i) =>
+      `<div class="mu-row">${icon('coin', true)}<b class="mu-grow">${kg(Math.round(g.gold / GOLD))} gold${g.rec ? `<small style="display:block;font-weight:600;opacity:.8">= ${g.rec} recruits at ★${g.star}</small>` : ''}</b>${btn('goldpack-' + i, M().daily.goldp[i] ? 'Sold' : g.gems + ' gems', 'mu-gold', !!M().daily.goldp[i] || integer(S().gems) < g.gems)}</div>`).join('')}</section>`;
   }
   const pages = { battle, camp, army, heroes, shop };
   const dialogs = { topup: topupPage, pass: passPage, missions: missionPage, quests: questPage, wheel: wheelPage, settings, mail };
@@ -694,6 +714,10 @@
         if (t >= 1 && t <= 30 && tierReady(t,id)) claim(p[id],t,passReward(t,id));
         break;
       }
+      case 'pm': { const q = passMissions().find(row => row[0] === id);
+        if (q && pmReady(q)) { d.pmDone = d.pmDone || {}; d.pmDone[id] = true; const x = PM_XP * (weekend(new Date()) ? 2 : 1); p.xp = integer(p.xp + x); commit('+' + x + ' pass XP'); }
+        break; }
+      case 'pmgo': modal = ''; hideLobby(); call('onBattle'); break; // GO: straight to the battle screen to fight for it
       case 'mission': {
         const q = missions.find(row => row[0] === id);
         if (q && missionReady(q)) claim(d.missions,id,scaled(q[3]));
@@ -765,5 +789,8 @@
   }
 
   // econ: the lobby's reward tables, read by the balance simulator (tools/sim.js)
-  window.Meta = { init, track, showLobby, hideLobby, isOpen, econ: { passReward, scaled, missions, quests, wheelPrizes, offers, GEM_PACKS, PASS_TIERS: 30, PASS_XP: 100, PASS_GEMS: 500 } };
+  // rewards ready to collect (missions, quests, pass), and a way to open one of them from the game (defeat screen: COLLECT & PREPARE)
+  const readyKeys = () => host ? ['quests', 'missions', 'pass'].filter(k => { try { return ready(k); } catch (e) { return false; } }) : [];
+  const openDialog = key => { showLobby(); modal = key; book = 'chapter'; render(); };
+  window.Meta = { init, track, showLobby, hideLobby, isOpen, readyKeys, openDialog, econ: { passReward, scaled, missions, quests, wheelPrizes, offers, GEM_PACKS, PASS_TIERS: 30, PASS_XP: 100, PASS_GEMS: 500 } };
 })();
