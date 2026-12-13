@@ -170,6 +170,53 @@ function renderCoach() {
   c.innerHTML = '<i>' + (S.tut + 1) + '</i>' + step[1] + '<small>' + step[2] + '</small>';
   if (step[0]) $(step[0]).classList.add('coachT');
 }
+// ---------- cavalry lesson: right after Horsemen join from Banner March, two campaign fights teach the lanes ----------
+// 1: a borrowed veteran Horsemen squad stands in a column the enemy pikes block. Drag it to a green lane, BATTLE, see BREAKTHROUGH.
+// 2: enemy Horsemen charge down their columns. Put Pikemen in front of the red lanes, BATTLE, see BLOCKED.
+// Each step is done once it happened in a fight (a breakthrough by the borrowed squad / an enemy charge blocked); otherwise it comes back.
+const cavLesson = () => S.cavTut === 1 || S.cavTut === 2 ? S.cavTut : 0;
+const lessonOn = () => !!cavLesson() && !/view=sim/.test(location.hash) && !raidW && !hornMode && !abyssRun;
+function lessonEnemy(L, step) { // a hand-made formation at 80% of the level's strength (genEnemy, js/save.js)
+  const g = Array(NCELL).fill(null), put = (r, c, t) => { g[r * COLS + c] = { t, l: 1 }; }; // the enemy front is its last row (6)
+  // step 2: the Horsemen stand where your army is open (no pike first in that column), so there is something to fix; two of them, far apart
+  const open = [1, 5, 0, 6, 2, 4, 3].filter(c => chargeLane(c, S.grid, false).kind === 'through'), cav = (open.length ? open : [1, 5]).slice(0, 2);
+  for (let c = 0; c < COLS; c++) {
+    if (step === 1) { put(6, c, c === 2 || c === 4 ? 'pike' : 'guard'); put(5, c, 'archer'); if (c > 0 && c < 6) put(4, c, 'archer'); } // pikes in two columns, archers behind everyone
+    else { put(6, c, cav.includes(c) ? 'cavalry' : 'guard'); put(5, c, 'archer'); put(4, c, 'archer'); } // two Horsemen squads up front
+  }
+  const unit = g.reduce((a, x) => a + (x ? TYPES[x.t].pts : 0), 0), l = Math.max(1, Math.min(MAXLV, Math.round(Math.log2(Math.max(1, enemyPoints(L) * 0.8 / unit))) + 1));
+  for (const x of g) if (x) x.l = l;
+  g.theme = ''; g.label = step === 1 ? 'Lesson: ride through to their archers' : 'Lesson: stop their Horsemen with Pikemen'; return g;
+}
+if (lessonOn() && S.level % 5) E = genEnemy(S.level); // the first enemy was made in js/save.js, before this file loaded: a lesson in progress needs its formation back
+function ensureLoan() { // lesson 1: a veteran Horsemen squad on loan, standing in front of the enemy pikes in column 2 (row 0)
+  if (S.grid.some(g => g && g.loan)) return; const ls = S.grid.filter(g => g && !g.loan).map(g => g.l), l = ls.length ? Math.round(ls.reduce((a, b) => a + b, 0) / ls.length) : recruitLvl();
+  const i = 2; if (S.grid[i]) S.cavLift = S.grid[i]; // whatever stood there waits aside and comes back after the fight
+  S.grid[i] = { t: 'cavalry', l: Math.max(1, Math.min(MAXLV, l)), loan: 1 }; save();
+}
+function dropLoan() { S.grid = S.grid.map(g => g && g.loan ? null : g); if (S.cavLift) { const k = S.grid.indexOf(null); if (k >= 0) S.grid[k] = S.cavLift; else if (S.bench.length < BENCH_MAX) S.bench.push(S.cavLift); S.cavLift = null; } }
+function lessonAfterFight() { // finishBattle (js/battle.js): did the lesson's thing happen?
+  if (!cavLesson() || B.raid || B.wboss || B.abyss) return;
+  if (S.cavTut === 1) { if (B.units.some(u => u.loan && u.s.brk)) { S.cavTut = 2; setTimeout(() => toast('Breakthrough! Next: stopping enemy Horsemen'), 900); } dropLoan(); }
+  else if (B.units.some(u => u.team === 1 && u.t === 'cavalry' && u.s.blocked)) { S.cavTut = 3; setTimeout(() => toast('Lesson done: Horsemen ride open lanes, Pikemen close them'), 900); }
+}
+function renderCavLesson() {
+  const step = cavLesson(); if (!step || !lessonOn() || state !== 'prep' || armyView || tutOn() || !E || !E.label || !/^Lesson/.test(E.label)) return;
+  if (step === 1) ensureLoan();
+  let n, txt, sub, go;
+  if (step === 1) { const i = S.grid.findIndex(g => g && g.loan), k = i >= 0 ? chargeLane(i % COLS, E, true).kind : 'none'; go = k === 'through';
+    n = go ? 2 : 1; txt = go ? 'Green lane: they will <b>break through</b> to the archers. Tap <b>BATTLE</b>.' : '<b>Horsemen charge straight down their own column.</b> Drag them to a lane with a <b>green</b> arrow.';
+    sub = go ? 'They hit the first archers hard, stun them for a second, then hunt the rest of the back line.' : 'A Pikemen squad in the way stops the charge: red arrow, BLOCKED. This veteran squad is on loan for one fight.'; }
+  else { const open = E.map((g, i) => g && g.t === 'cavalry' ? i : -1).filter(i => i >= 0 && chargeLane(i % COLS, S.grid, false).kind === 'through'); go = !open.length;
+    n = go ? 2 : 1; txt = go ? 'Every charge meets pikes: <b>BLOCKED</b>. Tap <b>BATTLE</b>.' : 'Enemy <b>Horsemen</b> charge down the <b>red</b> lanes into your army. Put <b>Pikemen</b> in front of them.';
+    sub = go ? 'Pikemen also hit big troops, like Horsemen, 1.5x harder.' : 'Only Pikemen stop a charge. Move a Pikemen squad into the column, in front of everything else there.'; }
+  const c = $('coach'); c.innerHTML = '<i>' + n + '</i>' + txt + '<small>' + sub + '</small>'; c.style.display = 'block'; if (go) $('battleBtn').classList.add('coachT');
+}
+function drawCavLesson() { // the lanes the lesson talks about, without holding anything
+  if (!cavLesson() || !lessonOn() || armyView || !E || !E.label || !/^Lesson/.test(E.label)) return;
+  if (S.cavTut === 1) S.grid.forEach((g, i) => { if (g && g.loan && !(drag && drag.i === i)) { const c = cellCenter(i, false); myLane(c.x, c.y, i % COLS); } });
+  else E.forEach((g, i) => { if (g && g.t === 'cavalry') foeLane(i); });
+}
 // ---------- tips after the first battle: each feature is shown once, when the player reaches its level ----------
 // act: the player must tap the highlighted thing (the tip moves on by itself); otherwise a Next button
 const TIPS = [
@@ -291,7 +338,7 @@ function refreshUI() {
     const txt = [bg ? 'Warlord with two bodyguards: break them to expose him' : '', tl].filter(Boolean).join(' · ');
     $('threat').style.display = state === 'prep' && !armyView && !hornMode && !abyssRun && txt ? 'block' : 'none'; $('threat').textContent = '⚠ ' + txt; dailyLine(); }
   { const u = canUndo(); $('undoBtn').textContent = '↶ UNDO ' + (undoM && undoM.label || 'MERGE'); $('undoBtn').style.display = u && state === 'prep' && !armyView ? 'flex' : 'none'; $('undoBtn2').style.display = u && armyView ? '' : 'none'; }
-  renderCoach(); // last, so the button classes set above do not wipe its pulse
+  renderCoach(); renderCavLesson(); // last, so the button classes set above do not wipe its pulse
 }
 // ---------- War Camp: whole army, type upgrades, merge all ----------
 function openArmy() { if (state !== 'prep') return; armyView = true; armySel = null; sfx('buy'); refreshUI(); }
@@ -423,6 +470,7 @@ canvas.addEventListener('pointerup', e => {
   hideInfo(); clearTimeout(lockT);
   if (drag && drag.hero) { const k = drag.hero, st = S.heroes[k]; drag = null; dropHero(k, st, pickWorld(e)); return; }
   if (!drag) return; const i = drag.i; $('sell').style.display = 'none'; drag = null; $('armyPanel').classList.remove('drop');
+  if (S.grid[i] && S.grid[i].loan && (overBench(e) || overSell(e))) { toast('This squad is on loan for the lesson'); return; }
   if (overBench(e)) { if (S.bench.length >= BENCH_MAX) { toast('Reserve is full'); return; } S.bench.push(S.grid[i]); S.grid[i] = null; sfx('buy'); save(); refreshUI(); return; }
   if (overSell(e) && tutOn()) { toast('You can sell squads after the tutorial'); return; }
   if (overSell(e) && abyssRun && abyssRun.endless) { toast('Survival squads cannot be released'); return; }
@@ -433,7 +481,7 @@ canvas.addEventListener('pointerup', e => {
   if (j < 0 || j === i) return;
   const a = S.grid[i], b = S.grid[j];
   const hj = heroAt(j); if (hj) { S.heroes[hj].pos = i; S.grid[j] = a; S.grid[i] = null; sfx('buy'); save(); refreshUI(); return; } // squad swaps places with a hero
-  if (b && b.t === a.t && b.l === a.l && a.l < MAXLV) { const before = cloneArmy(); S.grid[j] = { t: a.t, l: a.l + 1 }; if (isLocked(a) || isLocked(b)) S.grid[j].lk = 1; S.grid[i] = null; if (!tutOn()) rememberMerge(before, 1); pops[j] = now(); const c = cellCenter(j, false); burst(c.x, c.y, [0xfff3a0, 0xffd34d, 0xffffff], 30, 4); ring(c.x, c.y, 60, 0xffd870); sfx('merge'); MT('merge'); tutNext(1); tutNext(2); }
+  if (b && b.t === a.t && b.l === a.l && a.l < MAXLV && !a.loan && !b.loan) { const before = cloneArmy(); S.grid[j] = { t: a.t, l: a.l + 1 }; if (isLocked(a) || isLocked(b)) S.grid[j].lk = 1; S.grid[i] = null; if (!tutOn()) rememberMerge(before, 1); pops[j] = now(); const c = cellCenter(j, false); burst(c.x, c.y, [0xfff3a0, 0xffd34d, 0xffffff], 30, 4); ring(c.x, c.y, 60, 0xffd870); sfx('merge'); MT('merge'); tutNext(1); tutNext(2); }
   else { S.grid[j] = a; S.grid[i] = b; tutNext(1); }
   save(); refreshUI();
 });

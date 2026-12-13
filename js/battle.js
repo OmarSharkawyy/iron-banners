@@ -401,10 +401,13 @@ const BRK_STUN = 1; // seconds the squad hit by a breakthrough stands stunned
 function chargeStep(u, dt) { // true: handled this step
   const vmax = u.speed * u.spdVar * RUN; // charging riders cannot be chilled (frost mages did a third of the damage on them, and the slow kept them under fire)
   u.vx = u.vx || 0; u.vy = u.vy || 0; // a fresh squad has no velocity yet
-  const tg = u.laneTg, alive = tg && !tg.dead;
-  const gx = alive ? tg.x : u.laneX, gy = alive ? tg.y : (u.team === 0 ? EY + CH / 2 : PY + ROWS * CH - CH / 2); // its target fell to others: the riders ride on to the end of their column
-  const dx = gx - u.x, dy = gy - u.y, d = Math.hypot(dx, dy) || 1;
-  if (alive && d <= u.range + tg.r + u.r * 0.5) { // contact
+  if (!u.laneTg || u.laneTg.dead) { // its target fell to others before contact: the nearest back-line squad left is the new target (they rode on to the
+    let nb = null, nd = 1e9; for (const v of B.units) if (!v.dead && v.team !== u.team && BACKLINE(v.t)) { const e = Math.hypot(v.x - u.x, v.y - u.y); if (e < nd) { nd = e; nb = v; } } // end of the column before, past the whole army, up to the castle)
+    if (!nb) { u.charging = false; return false; } // no back line left: the normal fight
+    u.laneTg = nb; u.lane = 'through';
+  }
+  const tg = u.laneTg, gx = tg.x, gy = tg.y, dx = gx - u.x, dy = gy - u.y, d = Math.hypot(dx, dy) || 1;
+  if (d <= u.range + tg.r + u.r * 0.5) { // contact
     u.charging = false; u.target = tg; u.retg = 1.5;
     if (u.lane === 'block') { u.chg = tg; u.timer = Math.max(u.timer, 0.6); u.vx *= 0.2; u.vy *= 0.2; u.s.blocked = (u.s.blocked || 0) + 1; tg.s.stops = (tg.s.stops || 0) + 1; // the pikes hold: no charge bonus, the riders stagger
       texts.push({ x: tg.x, y: tg.y, h: 4, txt: 'BLOCKED', life: 1.2, c: '#ff6a5a' }); ring(tg.x, tg.y, 40, 0xff6a5a); burst(tg.x, tg.y, [0xcfd6e6, 0x8a8070], 14, 3); addShake(0.12); sfx('hit'); return false; }
@@ -414,7 +417,6 @@ function chargeStep(u, dt) { // true: handled this step
     texts.push({ x: tg.x, y: tg.y, h: 4, txt: 'BREAKTHROUGH', life: 1.2, c: '#ffd84a' }); ring(tg.x, tg.y, 46, 0xffd84a); ring(tg.x, tg.y, 26, 0xffffff); burst(tg.x, tg.y, [0xffe08a, 0xffffff, 0x8a8070], 18, 4); addShake(0.15); sfx('boom');
     return false;
   }
-  if (!alive && d < 20) { u.charging = false; return false; } // end of the column: back to the normal fight
   const k = Math.min(1, dt * 5); u.vx += (dx / d * vmax - u.vx) * k; u.vy += (dy / d * vmax - u.vy) * k;
   moveAndFace(u, dt, vmax, dx, dy); return true;
 }
@@ -547,6 +549,7 @@ function pauseAct(k) {
   continueAfter(); toast('You pulled back. Fix your army and try again.');
 }
 function finishBattle() {
+  lessonAfterFight(); // the cavalry lesson (js/ui.js)
   if (B.kt) { for (const t in B.kt) MT('kill_' + t, B.kt[t]); B.kt = null; } // kills to the Pass missions, once a battle
   state = 'result'; if (B.raid) return finishHorn(); if (B.wboss) return finishWB(); if (B.abyss) return abyssRun.endless ? finishEndless() : finishAbyss();
   const win = B.result === 'win', rb = rewardBase(B.lvl);

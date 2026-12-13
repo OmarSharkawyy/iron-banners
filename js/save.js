@@ -104,6 +104,7 @@ const GUARD_K = 0.55; // a Warlord takes 55% damage while one of his two bodygua
 function genEnemy(L, bossOverride, salt = 0, ptsOverride = null) {
   const rnd = mulberry(L * 9973 + 17 + salt), g = Array(NCELL).fill(null);
   const camp = bossOverride == null && ptsOverride == null && !salt, th = camp ? enemyTheme(L) : 'mix', T = THEMES[th] || THEMES.mix;
+  if (camp && L % 5 && typeof lessonOn === 'function' && lessonOn()) return lessonEnemy(L, cavLesson()); // the cavalry lesson (js/ui.js) replaces this level's plan; boss levels wait
   let pts = ptsOverride != null ? ptsOverride : enemyPoints(L) * (bossOverride == null ? 1 - wornDown(L) : 1) * (T.k || 1); const boss = bossOverride != null ? bossOverride : L % 5 === 0;
   if (boss) { g[4 * COLS + 3] = { t: 'boss', l: 1, pow: pts * TUNE.bs }; pts *= 1 - TUNE.bs; }
   const types = ['pike', 'archer', 'pike', 'archer']; if (L >= 4) types.push('bomber'); if (L >= 7) types.push('guard'); if (L >= 12) types.push('golem'); for (const t in UNLOCK) if (L >= UNLOCK[t]) types.push(t);

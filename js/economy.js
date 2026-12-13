@@ -140,7 +140,7 @@ function mkUnit(t, l, x, y, team, pow) {
 }
 function armyUnits() { // the player's squads as they enter a battle (hero bonus applied)
   const hb = 1 + heroBonus(), out = [];
-  S.grid.forEach((g, i) => { if (g) { const p = cellCenter(i, false), u = mkUnit(g.t, g.l, p.x, p.y, 0); u.hp *= hb; u.maxhp *= hb; u.dmg *= hb; u.cell = i; if (abyssRun) abyssBuff(u); out.push(u); } });
+  S.grid.forEach((g, i) => { if (g) { const p = cellCenter(i, false), u = mkUnit(g.t, g.l, p.x, p.y, 0); u.hp *= hb; u.maxhp *= hb; u.dmg *= hb; u.cell = i; u.loan = !!g.loan; if (g.loan && (raidW || abyssRun || hornMode)) return; if (abyssRun) abyssBuff(u); out.push(u); } });
   return out;
 }
 const WARDEN_HP = 2; // x2 health: he now walks up from his pad behind the army instead of appearing in its middle; x2 gave back most of his old share (lab L100: 12% -> 22% at lv 4, 39% -> 46% at lv 10)

@@ -166,22 +166,32 @@ function drawThreat() {
     if (pts.some(p => !p.ok)) continue; g2.globalAlpha = a * 0.45 * (0.6 + 0.4 * Math.sin(now() * 12)); g2.fillStyle = '#ff3a2a'; g2.beginPath(); pts.forEach((p, n) => n ? g2.lineTo(p.x, p.y) : g2.moveTo(p.x, p.y)); g2.closePath(); g2.fill(); }
   g2.globalAlpha = 1;
 }
-// ---- cavalry lane while a cavalry squad is held: green to the back-line squad it will break through to, red to the pikes that stop it,
-// yellow straight up the column when there is nothing behind to reach. Same chargeLane() as the battle (js/battle.js).
-function drawChargeLane() {
-  const g = drag && drag.i != null ? S.grid[drag.i] : null; if (!g || g.t !== 'cavalry' || !E) return;
-  const col = Math.max(0, Math.min(COLS - 1, Math.floor((drag.x - GX) / CW))), L = chargeLane(col, E, true);
-  const to = L.i >= 0 ? cellCenter(L.i, true) : { x: GX + col * CW + CW / 2, y: EY + CH / 2 }, p = toScreen(toX(drag.x), 0.6, toZ(drag.y)), q = toScreen(toX(to.x), 0.6, toZ(to.y)); if (!p.ok || !q.ok) return;
-  const c = L.kind === 'through' ? '#4ce06a' : L.kind === 'block' ? '#ff4a3a' : '#ffd23a', an = Math.atan2(q.y - p.y, q.x - p.x), a = 0.75 + 0.25 * Math.sin(now() * 8);
+// ---- cavalry lanes. laneArrow: from p to q on screen; good = green (the charge helps you), bad = red, none = yellow. The end mark says it
+// without the colour too: a cross = blocked, a ring round the target = through, an open dot = nothing to reach.
+function laneArrow(p, q, kind, good, label) {
+  const c = good === null ? '#ffd23a' : good ? '#4ce06a' : '#ff4a3a', an = Math.atan2(q.y - p.y, q.x - p.x), a = 0.75 + 0.25 * Math.sin(now() * 8);
   g2.globalAlpha = a; g2.lineCap = 'round'; g2.setLineDash([12, 8]); g2.lineDashOffset = -now() * 40; g2.strokeStyle = 'rgba(0,0,0,.6)'; g2.lineWidth = 8; g2.beginPath(); g2.moveTo(p.x, p.y); g2.lineTo(q.x, q.y); g2.stroke();
-  g2.strokeStyle = c; g2.lineWidth = 4.5; g2.stroke(); g2.setLineDash([]);
-  g2.lineWidth = 3; g2.strokeStyle = 'rgba(0,0,0,.8)'; g2.fillStyle = c; // the end mark says it without the colour too: a cross = blocked, a ring round the target = through, an open dot = nothing to reach
-  if (L.kind === 'block') { const s = 11; for (const [u, v] of [[1, 1], [1, -1]]) { g2.beginPath(); g2.moveTo(q.x - s * u, q.y - s * v); g2.lineTo(q.x + s * u, q.y + s * v); g2.lineWidth = 7; g2.strokeStyle = 'rgba(0,0,0,.8)'; g2.stroke(); g2.lineWidth = 4; g2.strokeStyle = c; g2.stroke(); } }
-  else if (L.kind === 'through') { g2.beginPath(); g2.moveTo(q.x + Math.cos(an) * 14, q.y + Math.sin(an) * 14); g2.lineTo(q.x + Math.cos(an + 2.5) * 14, q.y + Math.sin(an + 2.5) * 14); g2.lineTo(q.x + Math.cos(an - 2.5) * 14, q.y + Math.sin(an - 2.5) * 14); g2.closePath(); g2.fill(); g2.stroke();
+  g2.strokeStyle = c; g2.lineWidth = 4.5; g2.stroke(); g2.setLineDash([]); g2.fillStyle = c;
+  if (kind === 'block') { const s = 11; for (const [u, v] of [[1, 1], [1, -1]]) { g2.beginPath(); g2.moveTo(q.x - s * u, q.y - s * v); g2.lineTo(q.x + s * u, q.y + s * v); g2.lineWidth = 7; g2.strokeStyle = 'rgba(0,0,0,.8)'; g2.stroke(); g2.lineWidth = 4; g2.strokeStyle = c; g2.stroke(); } }
+  else if (kind === 'through') { g2.lineWidth = 3; g2.strokeStyle = 'rgba(0,0,0,.8)'; g2.beginPath(); g2.moveTo(q.x + Math.cos(an) * 14, q.y + Math.sin(an) * 14); g2.lineTo(q.x + Math.cos(an + 2.5) * 14, q.y + Math.sin(an + 2.5) * 14); g2.lineTo(q.x + Math.cos(an - 2.5) * 14, q.y + Math.sin(an - 2.5) * 14); g2.closePath(); g2.fill(); g2.stroke();
     g2.beginPath(); g2.arc(q.x, q.y, 20, 0, 6.283); g2.lineWidth = 3; g2.strokeStyle = c; g2.stroke(); }
   else { g2.beginPath(); g2.arc(q.x, q.y, 9, 0, 6.283); g2.lineWidth = 6; g2.strokeStyle = 'rgba(0,0,0,.8)'; g2.stroke(); g2.lineWidth = 3.5; g2.strokeStyle = c; g2.stroke(); }
-  g2.font = '900 12px Georgia,serif'; g2.textAlign = 'center'; g2.textBaseline = 'bottom'; g2.lineWidth = 3.5; g2.strokeStyle = 'rgba(0,0,0,.85)'; const s = L.kind === 'through' ? 'BREAKTHROUGH' : L.kind === 'block' ? 'BLOCKED' : 'NO TARGET';
-  g2.strokeText(s, q.x, q.y - 22); g2.fillStyle = c; g2.fillText(s, q.x, q.y - 22); g2.globalAlpha = 1; g2.lineCap = 'butt';
+  g2.font = '900 12px Georgia,serif'; g2.textAlign = 'center'; g2.textBaseline = 'bottom'; g2.lineWidth = 3.5; g2.strokeStyle = 'rgba(0,0,0,.85)';
+  g2.strokeText(label, q.x, q.y - 22); g2.fillStyle = c; g2.fillText(label, q.x, q.y - 22); g2.globalAlpha = 1; g2.lineCap = 'butt';
+}
+const LANE_LABEL = { through: 'BREAKTHROUGH', block: 'BLOCKED', none: 'NO TARGET' };
+function myLane(x, y, col) { // your cavalry standing (or held) at world x, y in column col: same chargeLane() as the battle (js/battle.js)
+  const L = chargeLane(col, E, true), to = L.i >= 0 ? cellCenter(L.i, true) : { x: GX + col * CW + CW / 2, y: EY + CH / 2 }, p = toScreen(toX(x), 0.6, toZ(y)), q = toScreen(toX(to.x), 0.6, toZ(to.y));
+  if (p.ok && q.ok) laneArrow(p, q, L.kind, L.kind === 'through' ? true : L.kind === 'block' ? false : null, LANE_LABEL[L.kind]);
+}
+function foeLane(i) { // an enemy cavalry squad at enemy cell i against your grid: red = it breaks into your army, green = your pikes stop it
+  const col = i % COLS, L = chargeLane(col, S.grid, false), from = cellCenter(i, true), to = L.i >= 0 ? cellCenter(L.i, false) : { x: GX + col * CW + CW / 2, y: PY + ROWS * CH - CH / 2 };
+  const p = toScreen(toX(from.x), 0.6, toZ(from.y)), q = toScreen(toX(to.x), 0.6, toZ(to.y)); if (!p.ok || !q.ok) return;
+  laneArrow(p, q, L.kind, L.kind === 'block' ? true : L.kind === 'through' ? false : null, L.kind === 'through' ? 'BREAKS IN' : L.kind === 'block' ? 'BLOCKED' : 'NO TARGET');
+}
+function drawChargeLane() { // while a cavalry squad is held: its lane from the column under the finger
+  const g = drag && drag.i != null ? S.grid[drag.i] : null; if (!g || g.t !== 'cavalry' || !E) return;
+  myLane(drag.x, drag.y, Math.max(0, Math.min(COLS - 1, Math.floor((drag.x - GX) / CW))));
 }
 function drawOverlay() {
   const k = fx.width / W; g2.setTransform(k, 0, 0, k, 0, 0); g2.clearRect(0, 0, W, H);
@@ -190,7 +200,7 @@ function drawOverlay() {
     if (!armyView) E.forEach((g, i) => { if (g && g.t !== 'boss') { const c = cellCenter(i, true); badge(toX(c.x), toZ(c.y), g.l); } });
     if (armyView) S.grid.forEach((g, i) => { if (g && !(drag && drag.i === i)) armyCard(i, g); });
     else S.grid.forEach((g, i) => { if (g && !(drag && drag.i === i)) { const c = cellCenter(i, false); badge(toX(c.x), toZ(c.y), g.l, 0, abyssRun ? null : g); } });
-    drawThreat(); drawChargeLane(); drawTutHand();
+    drawThreat(); drawChargeLane(); drawCavLesson(); drawTutHand();
     g2.textAlign = 'center'; g2.textBaseline = 'middle';
     equipped().forEach((k, i) => { const hq = drag && drag.hero === k ? drag : heroXY(k), p = toScreen(toX(hq.x), 5.4, toZ(hq.y)); if (!p.ok) return; g2.font = '900 13px Georgia,serif'; g2.lineWidth = 4; g2.strokeStyle = 'rgba(0,0,0,.85)'; const s = 'Lv ' + S.heroes[k].l, x = Math.max(22, Math.min(W - 22, p.x)); g2.strokeText(s, x, p.y); g2.fillStyle = '#ffe08a'; g2.fillText(s, x, p.y); });
     if (heroCap() < 2 && !armyView) { const q = HERO_SQ[1], p = toScreen(toX(q.x), 0.3, toZ(q.y)); if (p.ok) { g2.font = '900 11px Georgia,serif'; g2.lineWidth = 3; g2.strokeStyle = 'rgba(0,0,0,.85)'; const x = Math.max(28, Math.min(W - 28, p.x)); for (const [s, dy] of [['LOCKED', -7], ['Lv ' + HERO_SLOT2_LV, 7]]) { g2.strokeText(s, x, p.y + dy); g2.fillStyle = '#ffb0a0'; g2.fillText(s, x, p.y + dy); } } }

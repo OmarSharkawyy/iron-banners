@@ -300,7 +300,7 @@ const gloryReady = () => { const p = armyPower(); return troopReady() + gloryRow
 function troopClaim(t) { // a new troop joins from Banner March: from now on chests, recruits and the shop can bring it
   if (S.level < (UNLOCK[t] || 0)) return; S.troops = S.troops || {}; if (S.troops[t]) return;
   if (!roomFor()) { toast('No room for the new squad: free a field cell or a reserve slot, then claim it'); return; } // it waits here, never lost
-  S.troops[t] = 1; stowUnit(t, 1); // the first squad joins at level 1: merge and upgrade it from there
+  S.troops[t] = 1; stowUnit(t, 1); if (t === 'cavalry' && S.cavTut == null) { S.cavTut = 1; if (!raidW && !hornMode && !abyssRun) E = genEnemy(S.level); } // the cavalry lesson starts with the next campaign fight (js/ui.js) // the first squad joins at level 1: merge and upgrade it from there
   sfx('merge'); toast(TYPES[t].name + ' join your army!'); save(); renderGlory(); refreshUI();
 }
 function gloryClaimAll() { // every banner already reached, in one tap
