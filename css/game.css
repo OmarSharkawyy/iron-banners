@@ -85,13 +85,13 @@ body.tut-on :is(#top button:not(#setBtn),#shield,#campBtn,#supplyBtn,#autoRunBtn
 #bhud .bA i{left:0;background:linear-gradient(#6aa8ff,#2a5fd0)} #bhud .bB i{right:0;background:linear-gradient(#ff7a6a,#b82a22)}
 #bhud .bs b{position:absolute;top:0;font-size:13px;line-height:18px;color:#fff;text-shadow:0 1px 2px #000} #bhud .bA b{left:6px} #bhud .bB b{right:6px}
 #bhud .bt{min-width:62px;text-align:center;font-size:16px;color:#fff;background:linear-gradient(#2a2438,#14111c);border:2px solid var(--gold-d);border-radius:8px;padding:1px 6px;text-shadow:0 1px 2px #000}
-#castFx{position:fixed;left:-20vw;width:140vw;top:32%;height:124px;pointer-events:none;z-index:30;opacity:0;display:flex;align-items:center;justify-content:center;overflow:hidden} /* wider than the screen, so its slide never shows an edge; the portrait and name stay centred */
-#castFx .cbg{position:absolute;inset:16px 0;background:rgba(10,8,20,.88);border-top:2px solid var(--cfx,#ffd76a);border-bottom:2px solid var(--cfx,#ffd76a)}
-#castFx img{position:relative;height:124px;width:100px;object-fit:cover;object-position:top;margin-left:0;border:2px solid var(--cfx,#ffd76a);border-radius:10px;box-shadow:0 0 18px var(--cfx,#ffd76a)}
-#castFx .ctx{position:relative;margin-left:14px;font-weight:900;font-size:clamp(22px,7vw,34px);white-space:nowrap;letter-spacing:1px;color:#fff;text-shadow:0 0 12px var(--cfx,#ffd76a),0 2px 0 #000}
-#castFx .ctx small{display:block;font-size:14px;font-weight:700;opacity:.8;letter-spacing:2px}
-#castFx.on{animation:castIn 1.25s ease-out forwards}
-@keyframes castIn{0%{opacity:0;transform:translateX(-60%)}14%{opacity:1;transform:translateX(0)}78%{opacity:1;transform:translateX(3%)}100%{opacity:0;transform:translateX(40%)}}
+#castFx{position:fixed;left:10px;top:calc(var(--topH,62px) + 140px);width:min(62vw,240px);height:52px;pointer-events:none;z-index:30;opacity:0;display:flex;align-items:center} /* a small card under the battle bars: says who cast what, the spell itself stays in view */
+#castFx .cbg{position:absolute;inset:0;border-radius:10px;background:linear-gradient(90deg,rgba(10,8,20,.82),rgba(10,8,20,.6) 70%,rgba(10,8,20,0));border-left:3px solid var(--cfx,#ffd76a)}
+#castFx img{position:relative;height:46px;width:40px;margin-left:6px;object-fit:cover;object-position:top;border:1.5px solid var(--cfx,#ffd76a);border-radius:7px;box-shadow:0 0 8px var(--cfx,#ffd76a)}
+#castFx .ctx{position:relative;margin-left:9px;font:900 16px/1.1 system-ui,sans-serif;white-space:nowrap;letter-spacing:.5px;color:#fff;text-shadow:0 0 8px var(--cfx,#ffd76a),0 1px 0 #000}
+#castFx .ctx small{display:block;margin-top:2px;font-size:11px;font-weight:700;color:#e8c98a;letter-spacing:1px;text-shadow:0 1px 0 #000}
+#castFx.on{animation:castIn 1.12s ease-out forwards}
+@keyframes castIn{0%{opacity:0;transform:translateX(-24px)}12%{opacity:1;transform:translateX(0)}84%{opacity:1;transform:translateX(0)}100%{opacity:0;transform:translateX(0)}}
 #scrFlash{position:absolute;inset:0;pointer-events:none;z-index:29;opacity:0}
 #scrFlash.on{animation:scrF .5s ease-out forwards}
 @keyframes scrF{0%{opacity:.55}100%{opacity:0}}

@@ -107,8 +107,8 @@ function leaveHorn(toLobby) {
 }
 $('raidLeave').addEventListener('click', () => leaveHorn(false));
 let mapCardT = 0;
-function mapCard(title, sub, note) { // full-screen title card that covers the map switch, painted with the mode's own arena
-  const c = $('mapCard'), art = { 'CAMPAIGN': 'card_campaign', 'WAR HORN': 'card_horn', 'THE ABYSS': 'mode_abyss', 'ENDLESS': 'mode_endless' }[title] || (title === 'WORLD BOSS' && B && B.wboss ? 'mode_boss' + WB_BOSSES.indexOf(B.wboss.b) : '');
+function mapCard(title, sub, note) { // full-screen title card over the map switch. CAMPAIGN and WAR HORN have no picture: their old screenshots showed someone else's army, so your own army shows through the dark instead
+  const c = $('mapCard'), art = { 'THE ABYSS': 'mode_abyss', 'ENDLESS': 'mode_endless' }[title] || (title === 'WORLD BOSS' && B && B.wboss ? 'mode_boss' + WB_BOSSES.indexOf(B.wboss.b) : '');
   c.style.backgroundImage = art ? `radial-gradient(ellipse at 50% 50%,rgba(10,8,6,.5),rgba(5,4,3,.9)),url(assets/ui/${art}.webp)` : ''; c.querySelector('b').textContent = title; c.querySelector('span').textContent = sub; c.querySelector('small').textContent = note || '';
   c.classList.remove('on'); void c.offsetWidth; c.classList.add('on'); clearTimeout(mapCardT); mapCardT = setTimeout(() => c.classList.remove('on'), 2100);
 }

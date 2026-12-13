@@ -61,7 +61,8 @@ function castBanner(k) {
   el.style.setProperty('--cfx', c); el.querySelector('img').src = 'assets/heroes/' + k + '.webp';
   el.querySelector('.ctx').innerHTML = H.skill.name.toUpperCase() + '<small>' + H.name.toUpperCase() + '</small>';
   el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
-  screenFlash(c);
+  const b = typeof skillEls !== 'undefined' && skillEls[B.heroes.findIndex(h => h.key === k)]; // the caster's own skill button pulses in its colour (no full-screen flash: the spell is the show)
+  if (b) b.animate([{ transform: 'scale(1)', boxShadow: '0 0 0 0 ' + c }, { transform: 'scale(1.15)', boxShadow: '0 0 0 10px transparent' }, { transform: 'scale(1)' }], 400);
 }
 function screenFlash(c) { const f = $('scrFlash'); f.style.background = 'radial-gradient(circle at 50% 55%,' + c + ',transparent 70%)'; f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); }
 function updateSkills(dt) {

@@ -237,8 +237,8 @@ function renderHorn() {
   if ($('hornMore')) $('hornMore').onclick = () => { const g = hornExtraGems(h); if (S.gems < g) { toast('Not enough gems'); return; } S.gems -= g; h.left = 1; h.extra = (h.extra || 0) + 1; sfx('buy'); save(); refreshUI(); renderHorn(); };
 }
 function startHornWave() {
-  const h = hornState(); raidW = h.wave; hornMode = true; E = genEnemy(hornLvl(raidW), raidW === 5 || raidW === 10, raidW * 31 + (h.at % 997), hornPts(raidW));
-  $('hornModal').style.display = 'none'; backToLobby = false; sfx('start'); refreshUI(); mapCard('WAR HORN', 'Wave ' + raidW + ' of ' + HORN_N + ' · ' + MAPS[DESERT_MI].name, 'Place your squads and press BATTLE');
+  const h = hornState(), first = !hornMode; raidW = h.wave; hornMode = true; E = genEnemy(hornLvl(raidW), raidW === 5 || raidW === 10, raidW * 31 + (h.at % 997), hornPts(raidW));
+  $('hornModal').style.display = 'none'; backToLobby = false; sfx('start'); refreshUI(); if (first) mapCard('WAR HORN', 'Wave ' + raidW + ' of ' + HORN_N + ' · ' + MAPS[DESERT_MI].name, 'Place your squads and press BATTLE'); // only on the way in: between waves the next one just appears, like the next campaign level
 }
 function finishHorn() {
   const win = B.result === 'win', h = hornState(), w = B.raid;
