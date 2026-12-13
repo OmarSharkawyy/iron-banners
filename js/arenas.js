@@ -196,9 +196,9 @@ function buildCrownforge(g, R, v) {
         : (p, d) => { p.y += d * p.s; if (p.y > 4) p.y = 0; });
     }
   };
-  function burstAt(h) { if (pData.length < PMAX - 60) for (let i = 0; i < 24; i++) pData.push({ x: (Math.random() - .5) * 22, y: 4 + Math.random() * 5, z: -33 + (Math.random() - .5) * 4, vx: (Math.random() - .5) * 2, vy: Math.random() * 1.5, vz: Math.random() * 1.2, g: 6, life: 1 + Math.random() * 0.8, c: new THREE.Color(V.dust[i % 3]) }); }
+  function burstAt(h) { if (pData.length < PMAX - 60) for (let i = 0; i < 24; i++) pData.push({ x: (Math.random() - .5) * 22, y: 4 + Math.random() * 5, z: -33 + (Math.random() - .5) * 4, vx: (Math.random() - .5) * 2, vy: Math.random() * 1.5, vz: Math.random() * 1.2, g: 6, life: 1 + Math.random() * 0.8, c: pcol(V.dust[i % 3]) }); }
 }
-function burst3(p, cols, n) { if (pData.length < PMAX - n) for (let i = 0; i < n; i++) pData.push({ x: p.x, y: p.y + 0.4, z: p.z, vx: (Math.random() - .5) * 2, vy: 1.5 + Math.random() * 1.5, vz: (Math.random() - .5) * 2, g: 1, life: 0.8 + Math.random() * 0.6, c: new THREE.Color(cols[i % cols.length]) }); }
+function burst3(p, cols, n) { if (pData.length < PMAX - n) for (let i = 0; i < n; i++) pData.push({ x: p.x, y: p.y + 0.4, z: p.z, vx: (Math.random() - .5) * 2, vy: 1.5 + Math.random() * 1.5, vz: (Math.random() - .5) * 2, g: 1, life: 0.8 + Math.random() * 0.6, c: pcol(cols[i % cols.length]) }); }
 function arcBetween(g, a, b, color) { // a thin jagged arc between two prongs after a bolt lands
   const pts = []; for (let i = 0; i <= 8; i++) { const f = i / 8, p = a.clone().lerp(b, f); if (i && i < 8) p.add(new THREE.Vector3((Math.random() - .5) * 0.8, (Math.random() - .5) * 0.8 + Math.sin(f * Math.PI) * 1.2, (Math.random() - .5) * 0.8)); pts.push(p); }
   const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); g.add(line); return { line, life: 0.35 };
@@ -338,7 +338,7 @@ function buildPass(g, R) {
       if (pulse >= 0) pulse += dt * 4;
       beacons.forEach((b, i) => { const want = i < lit ? 1 : 0; b.on += (want - b.on) * Math.min(1, dt * 3); const p = pulse >= 0 ? Math.max(0, 1 - Math.abs(pulse - i)) * 0.8 : 0;
         const k = b.on * (0.85 + Math.sin(t * 9 + i * 2) * 0.1 + Math.sin(t * 23 + i) * 0.06) + p; b.fl.material.opacity = Math.min(1, k); b.core.material.opacity = Math.min(1, k); b.fl.scale.set(1.6 + p, (2.4 + p) * (0.9 + Math.sin(t * 11 + i) * 0.1), 1);
-        if (b.on > 0.5 && Math.random() < dt * 5 && pData.length < PMAX - 40) pData.push({ x: 15.5, y: 2, z: b.z, vx: (Math.random() - .5) * 0.4, vy: 1.4 + Math.random(), vz: (Math.random() - .5) * 0.4, g: -0.3, life: 0.8 + Math.random() * 0.6, c: new THREE.Color(0xffb050) }); });
+        if (b.on > 0.5 && Math.random() < dt * 5 && pData.length < PMAX - 40) pData.push({ x: 15.5, y: 2, z: b.z, vx: (Math.random() - .5) * 0.4, vy: 1.4 + Math.random(), vz: (Math.random() - .5) * 0.4, g: -0.3, life: 0.8 + Math.random() * 0.6, c: pcol(0xffb050) }); });
       if (pulse > 6) pulse = -1;
       beaconL.intensity = lit ? 10 + lit * 4 + Math.sin(t * 9) * 2 : 0; beaconL.position.z = lit ? (BEACON_Z[0] + BEACON_Z[lit - 1]) / 2 : 0;
       // scars of a long defence: at 5 the banner tears, at 10 a parapet breaks, at 15 a tent falls, at 20 a tower loses its roof

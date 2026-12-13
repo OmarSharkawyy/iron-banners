@@ -42,7 +42,7 @@ function adaptRes() {
   if (n === prNow) return; if (n < prNow) prHold = 12; // after a step down, wait ~30 s before trying higher again
   prNow = n; renderer.setPixelRatio(n); renderer.setSize(W, H, false); try { localStorage.setItem(PR_KEY, n); } catch (e) {}
 }
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = GFX === 'low' ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap; if (LITE) renderer.shadowMap.autoUpdate = false;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; if (LITE) renderer.shadowMap.autoUpdate = false; // PCFSoftShadowMap was dropped in three r182: it fell back to PCF with a console warning
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(50, 1, 2, 400);   // lens 50: a little perspective, near soldiers bigger than far ones   // near 2 (not 0.5): 4x more depth precision, phones flickered on the flat ground layers
@@ -181,7 +181,7 @@ function updateGround(dt) { // battle only: kick, fly, bounce, settle; dust from
   for (const u of B.units) { if (u.dead) continue; const sp = Math.hypot(u.vx || 0, u.vy || 0); if (sp < 12) continue;
     const X = toX(u.x), Z = toZ(u.y), r = (u.r || 12) / 20 + 0.5, big = u.t === 'boss' || u.t === 'golem' || u.t === 'cavalry';
     if (Math.random() < dt * (big ? 9 : 3.5) && pData.length < PMAX - 120) for (let i = 0; i < (big ? 4 : 2); i++) { const a = Math.random() * 6.283, rr = Math.random() * r; // dust kicked up at the feet
-      pData.push({ x: X + Math.cos(a) * rr, y: 0.1, z: Z + Math.sin(a) * rr, vx: (Math.random() - .5) * 1.2 - (u.vx || 0) / 60, vy: 0.6 + Math.random() * 0.8, vz: (Math.random() - .5) * 1.2 - (u.vy || 0) / 60, g: 1.5, life: 0.7 + Math.random() * 0.5, c: new THREE.Color(GROUND_DUST[i % 3]) }); }
+      pData.push({ x: X + Math.cos(a) * rr, y: 0.1, z: Z + Math.sin(a) * rr, vx: (Math.random() - .5) * 1.2 - (u.vx || 0) / 60, vy: 0.6 + Math.random() * 0.8, vz: (Math.random() - .5) * 1.2 - (u.vy || 0) / 60, g: 1.5, life: 0.7 + Math.random() * 0.5, c: pcol(GROUND_DUST[i % 3]) }); }
     for (const p of PEB) { const dx = p.x - X, dz = p.z - Z, d = Math.hypot(dx, dz); if (d > r || p.y > 0.4) continue; const k = (1 - d / r) * (big ? 1.8 : 1) * Math.min(1, sp / 60);
       p.vx += (dx / (d || 1) * 3 + (u.vx || 0) / 25) * k; p.vz += (dz / (d || 1) * 3 + (u.vy || 0) / 25) * k; p.vy += (1.2 + Math.random() * 2) * k; p.rest = false; } }
   for (const p of PEB) { if (p.rest) continue; moved = true; p.vy -= 18 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.rx += p.vx * dt * 3; p.ry += p.vz * dt * 3;

@@ -96,8 +96,9 @@ const THEMES = {
 // the plan for campaign level L: chapter 41-50 is written by hand, the rest rotate (never the same plan twice in a row); boss levels keep their Warlord
 const THEME_41 = { 41: 'exposed', 42: 'shield', 43: 'flanks', 44: 'center', 46: 'light', 47: 'bombers', 48: 'reinf', 49: 'rushL', 50: 'reinf' };
 const THEME_POOL = ['mix', 'flanks', 'rushL', 'rushR', 'center', 'shield', 'bombers', 'exposed', 'reinf'];
-function themeRaw(L) { if (L < 11) return 'mix'; if (THEME_41[L]) return THEME_41[L]; if (L % 5 === 1) return 'light'; if (L % 5 === 0) return L % 10 === 0 && L >= 20 ? 'reinf' : 'mix';
-  const pool = THEME_POOL.filter(k => !(k === 'reinf' && L < 20) && !((k === 'flanks' || k === 'rushL' || k === 'rushR') && L < 15)); return pool[Math.floor(mulberry(L * 7919 + 3)() * pool.length)]; }
+const CAV_THEME = k => k === 'flanks' || k === 'rushL' || k === 'rushR'; // plans built on cavalry: not before the enemy has any (their labels promised horsemen who never came)
+function themeRaw(L) { if (L < 11) return 'mix'; if (THEME_41[L]) return CAV_THEME(THEME_41[L]) && L < UNLOCK.cavalry ? 'mix' : THEME_41[L]; if (L % 5 === 1) return 'light'; if (L % 5 === 0) return L % 10 === 0 && L >= 20 ? 'reinf' : 'mix';
+  const pool = THEME_POOL.filter(k => !(k === 'reinf' && L < 20) && !(CAV_THEME(k) && L < Math.max(15, UNLOCK.cavalry))); return pool[Math.floor(mulberry(L * 7919 + 3)() * pool.length)]; }
 const enemyTheme = L => { const t = themeRaw(L); return t !== 'mix' && L % 5 > 1 && t === themeRaw(L - 1) ? THEME_POOL[(THEME_POOL.indexOf(t) + 3) % THEME_POOL.length] : t; };
 const GUARD_K = 0.55; // a Warlord takes 55% damage while one of his two bodyguards stands (0.4 slowed the f2p sim to level 300 by a day, 5.2 -> 6.3)
 function genEnemy(L, bossOverride, salt = 0, ptsOverride = null) {

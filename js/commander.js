@@ -24,7 +24,7 @@ function arrowRain(x, y) {
   texts.push({ x, y, h: 4, txt: 'ARROW RAIN', life: 1.2, c: '#ffe0a0' });
   for (let k = 0; k < 3; k++) (B.zaps || (B.zaps = [])).push({ t: 0.25 + k * 0.35, fn: () => {
     for (let i = 0; i < 26 && pData.length < PMAX - 40; i++) { const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * CMD_R; // arrows streak down from the sky
-      pData.push({ x: toX(x + Math.cos(a) * r), y: 9 + Math.random() * 4, z: toZ(y + Math.sin(a) * r), vx: 0, vy: -26, vz: 0, g: 0, life: 0.38, c: new THREE.Color(Math.random() < 0.5 ? 0xfff0c0 : 0xc8a070) }); }
+      pData.push({ x: toX(x + Math.cos(a) * r), y: 9 + Math.random() * 4, z: toZ(y + Math.sin(a) * r), vx: 0, vy: -26, vz: 0, g: 0, life: 0.38, c: pcol(Math.random() < 0.5 ? 0xfff0c0 : 0xc8a070) }); }
     B.zaps.push({ t: 0.3, fn: () => {
       let hit = 0; for (const v of B.units) if (!v.dead && v.team === 1 && Math.hypot(v.x - x, v.y - y) < CMD_R + v.r && ++hit) damage(v, v.wb ? wbState().unit * 0.025 : v.maxhp * (v.t === 'boss' ? 0.025 : 0.07), null);
       B.rainMax = Math.max(B.rainMax || 0, hit); ring(x, y, CMD_R, 0xffe0a0); burst(x, y, [0xc8a070, 0x8a7050, 0xfff0c0], 26, CMD_R / 20, 0.5, -0.5); addShake(0.12); sfx('bow'); } });

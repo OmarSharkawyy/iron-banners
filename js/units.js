@@ -1,7 +1,7 @@
 'use strict'; // part of the game script: the js/*.js files run in order and share one scope (see index.html)
 // ---------- soldiers (instanced, built from primitives) ----------
 const COL = { skin: 0xd8a47c, steel: 0xb4bfcc, dark: 0x2a2420, wood: 0x6b4a2b, leather: 0x5c3b24, hood: 0x2e3a2a, black: 0x1e1e24, bone: 0xe8dcc4, gold: 0xe8b84a };
-const TEAM = [new THREE.Color(0x3b78e6), new THREE.Color(0xc8352d)];
+const TEAM = [new THREE.Color(0x3b78e6), new THREE.Color(0xc8352d)], WHITE = new THREE.Color(1, 1, 1); // WHITE: the hit flash (was a new colour per part, per squad, per frame)
 const legGeo = new THREE.BoxGeometry(0.13, 0.36, 0.14); legGeo.translate(0, -0.18, 0);
 const G = {
   leg: legGeo, body: new THREE.CylinderGeometry(0.17, 0.23, 0.44, 7), armor: new THREE.BoxGeometry(0.31, 0.27, 0.25), head: new THREE.SphereGeometry(0.13, 8, 6),
@@ -424,8 +424,8 @@ function flushSoldiers() {
         _m2.makeTranslation(SHOULDER.x, SHOULDER.y, SHOULDER.z).multiply(new THREE.Matrix4().makeRotationX(s.lunge * 1.1)).multiply(new THREE.Matrix4().makeTranslation(-SHOULDER.x, -SHOULDER.y, -SHOULDER.z)).multiply(pt.local);
         im.setMatrixAt(k, _m2.premultiply(_m));
       } else im.setMatrixAt(k, _m2.copy(_m).multiply(pt.local));
-      if (pt.color === 'team') { _c.copy(team); if (s.hit > 0) _c.lerp(new THREE.Color(1, 1, 1), s.hit * 0.7); im.setColorAt(k, _c); }
-      else if (pt.color === 'armor') { _c.set(armor); if (s.hit > 0) _c.lerp(new THREE.Color(1, 1, 1), s.hit * 0.7); im.setColorAt(k, _c); }
+      if (pt.color === 'team') { _c.copy(team); if (s.hit > 0) _c.lerp(WHITE, s.hit * 0.7); im.setColorAt(k, _c); }
+      else if (pt.color === 'armor') { _c.set(armor); if (s.hit > 0) _c.lerp(WHITE, s.hit * 0.7); im.setColorAt(k, _c); }
     }
   }
   for (const key in SPR) { const im = SPR[key]; im.count = Math.min(scnt[key] || 0, im.instanceMatrix.count); im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
@@ -499,8 +499,8 @@ function placeShot(p, at) { const g = p.mesh, t = now(); g.position.copy(at);
 }
 function styleTrail(p, at) { if (pData.length > PMAX - 60) return;
   if (p.style === 'storm') { if (Math.random() < 0.7) trail(at, [0xfff6d0, 0xffd060, 0xff9a20], 2); }
-  else if (p.style === 'ember') { trail(at, [0xffcf6b, 0xff5a1a, 0x7a2a10], 3); if (Math.random() < 0.3) pData.push({ x: at.x, y: at.y, z: at.z, vx: 0, vy: 1.2, vz: 0, g: -1, life: 0.6, c: new THREE.Color(0x3a3030) }); }
-  else if (p.style === 'tide') { for (let i = 0; i < 2; i++) pData.push({ x: at.x + (Math.random() - .5) * 0.3, y: at.y, z: at.z + (Math.random() - .5) * 0.3, vx: (Math.random() - .5), vy: 0, vz: (Math.random() - .5), g: 12, life: 0.4, c: new THREE.Color(WATER[i + 1]) }); }
+  else if (p.style === 'ember') { trail(at, [0xffcf6b, 0xff5a1a, 0x7a2a10], 3); if (Math.random() < 0.3) pData.push({ x: at.x, y: at.y, z: at.z, vx: 0, vy: 1.2, vz: 0, g: -1, life: 0.6, c: pcol(0x3a3030) }); }
+  else if (p.style === 'tide') { for (let i = 0; i < 2; i++) pData.push({ x: at.x + (Math.random() - .5) * 0.3, y: at.y, z: at.z + (Math.random() - .5) * 0.3, vx: (Math.random() - .5), vy: 0, vz: (Math.random() - .5), g: 12, life: 0.4, c: pcol(WATER[i + 1]) }); }
   else if (p.style === 'dawn' && Math.random() < 0.8) trail(at, [0xfff3c4, 0xffd98a, 0xffffff], 1);
 }
 function flushProj() {
@@ -517,10 +517,11 @@ function flushProj() {
 }
 
 // particles
+const PCOL = new Map(), pcol = h => PCOL.get(h) || PCOL.set(h, new THREE.Color(h)).get(h); // one shared colour per hex for the particles (read only): a new THREE.Color per particle was garbage every frame
 const PMAX = 900, pPos = new Float32Array(PMAX * 3), pCol = new Float32Array(PMAX * 3), pData = [];
 const pGeo = new THREE.BufferGeometry(); pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3)); pGeo.setAttribute('color', new THREE.BufferAttribute(pCol, 3));
 const points = new THREE.Points(pGeo, new THREE.PointsMaterial({ size: 0.35, map: glowTex, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); points.frustumCulled = false; scene.add(points);
 function burst(x, y, cols, n, spd, life, g) {
-  for (let i = 0; i < n && pData.length < PMAX; i++) { const a = Math.random() * 6.28, s = (0.5 + Math.random()) * (spd || 4); pData.push({ x: toX(x) + (g < 0 ? (Math.random() - .5) * 1.6 : 0), y: 0.6, z: toZ(y) + (g < 0 ? (Math.random() - .5) * 1.6 : 0), vx: Math.cos(a) * s, vy: g < 0 ? Math.random() * 1.5 : 2 + Math.random() * 5, vz: Math.sin(a) * s, g: g == null ? 14 : g, life: (life || 0.9) * (0.5 + Math.random() * 0.6), c: new THREE.Color(cols[i % cols.length]) }); }
+  for (let i = 0; i < n && pData.length < PMAX; i++) { const a = Math.random() * 6.28, s = (0.5 + Math.random()) * (spd || 4); pData.push({ x: toX(x) + (g < 0 ? (Math.random() - .5) * 1.6 : 0), y: 0.6, z: toZ(y) + (g < 0 ? (Math.random() - .5) * 1.6 : 0), vx: Math.cos(a) * s, vy: g < 0 ? Math.random() * 1.5 : 2 + Math.random() * 5, vz: Math.sin(a) * s, g: g == null ? 14 : g, life: (life || 0.9) * (0.5 + Math.random() * 0.6), c: pcol(cols[i % cols.length]) }); }
 }
-function trail(pos, cols, n) { for (let i = 0; i < n && pData.length < PMAX; i++) pData.push({ x: pos.x + (Math.random() - .5) * .8, y: pos.y + (Math.random() - .5) * .8, z: pos.z + (Math.random() - .5) * .8, vx: (Math.random() - .5), vy: Math.random(), vz: (Math.random() - .5), g: -1, life: 0.35 + Math.random() * 0.35, c: new THREE.Color(cols[i % cols.length]) }); }
+function trail(pos, cols, n) { for (let i = 0; i < n && pData.length < PMAX; i++) pData.push({ x: pos.x + (Math.random() - .5) * .8, y: pos.y + (Math.random() - .5) * .8, z: pos.z + (Math.random() - .5) * .8, vx: (Math.random() - .5), vy: Math.random(), vz: (Math.random() - .5), g: -1, life: 0.35 + Math.random() * 0.35, c: pcol(cols[i % cols.length]) }); }

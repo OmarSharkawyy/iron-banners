@@ -69,7 +69,9 @@ if (window.Meta && window.Meta.init) try {
     onReset: () => { S = newSave(); freshArmy(); freshHeroes(); save(); continueAfter(); } });
 } catch (err) { console.warn('meta-ui init failed', err); }
 if (window.Meta && window.Meta.showLobby) { const sl = window.Meta.showLobby; window.Meta.showLobby = () => { sl(); runTips(); }; } // camp opened by the game: show the next feature tip, if one is due
-Promise.race([animReady, new Promise(r => setTimeout(r, 8000))]).then(() => window.LOAD ? LOAD.done() : $('loading').remove());
+Promise.race([animReady, new Promise(r => setTimeout(r, 8000))])
+  .then(() => Promise.race([renderer.compileAsync(scene, camera).catch(() => {}), new Promise(r => setTimeout(r, 4000))])) // build the shaders behind the loading screen: built on first sight, they stalled the first frames of a fight
+  .then(() => window.LOAD ? LOAD.done() : $('loading').remove());
 scatterPebbles(); renderer.setAnimationLoop(frame);
 if (DEV) window.dbg = { mkUnit, get S() { return S; }, get auras() { return auras; }, get ANIM() { return ANIM; }, ANIM_HAND, renderer, scene, camera, get E() { return E; }, set E(v) { E = v; }, buildFrame, get state() { return state; }, get B() { return B; }, startBattle, updateBattle, recruit, withdrawAll, openChest, tapChest, genEnemy, migrate, castSkill, continueAfter, frame, get fx() { return { fxObjs: fxObjs.length, pData: pData.length, flashI }; }, setState: s => { state = s; refreshUI(); } };
 // review hook: index.html#view=prep|army|recruit|battle opens that screen directly (used for headless screenshots).
@@ -82,7 +84,7 @@ if (DEV) window.dbg = { mkUnit, get S() { return S; }, get auras() { return aura
     meteorMesh = () => new THREE.Object3D();
     const api = { get S() { return S; }, set S(v) { S = v; }, get state() { return state; }, get B() { return B; }, get E() { return E; }, set E(v) { E = v; }, texts,
       newSave, freshArmy, freshHeroes, TYPES, TIERS, tierCost, HEROES, HKEYS, HERO_MAX, pullUnit, recruitLvl, stowUnit, placeUnit, unitPts, sellValue, heroForSale, heroUpCost, equipped, heroMult, armyHeroFactor, heroCardNeed, heroLevelUp, heroBonus, giveHeroCards, CARD_GEMS, openChest, giveChest, tier, buyTroop, GEM_TROOPS, troopLeft, gemGold, GOLD_PACKS, goldPackGold,
-      gloryRows, gloryClaim, armyPower, claimIdle, idleGold, supplyLeft, openSupply, hornState, startHornWave, hornExtraGems, hornLvl, HORN_N, hmNeed, hmClaim, TUNE, unlocked, UNITS,
+      gloryRows, gloryClaim, troopClaim, chargeLane, COLS, ROWS, armyPower, claimIdle, idleGold, supplyLeft, openSupply, hornState, startHornWave, hornExtraGems, hornLvl, HORN_N, hmNeed, hmClaim, TUNE, unlocked, UNITS,
       startBattle, updateBattle, continueAfter, leaveHorn, genEnemy, enemyPoints, rewardBase, NCELL, MAXLV, MELEE, BENCH_MAX, UNLOCK, setModal: () => { for (const id of ['modal', 'chestModal', 'hornModal', 'supplyModal', 'reveal', 'statsModal']) $(id).style.display = 'none'; } };
     import(new URL('tools/sim.js?' + Date.now(), document.baseURI).href).then(m => m.run(api, location.hash));
   }

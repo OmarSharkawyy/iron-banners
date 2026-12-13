@@ -123,7 +123,7 @@ function reveal(cards, fromRecruit) {
       const c = recruitCost(); $('revMore').classList.toggle('dis', !(S.coins >= c && roomFor())); $('revMore').querySelector('small').innerHTML = '<span class="coin"></span>' + fmt(c); };
   }
 }
-const squadDesc = t => t === 'cavalry' ? '4 riders · charge: first hit x1.5' : t === 'medic' ? '4 medics · heal the weakest ally' : t === 'xbow' ? '6 crossbows · bolts pierce 2 foes' : t === 'frost' ? '4 mages · slow enemies 30%' : t === 'golem' ? '1 giant · smashes an area' : t === 'guard' ? '4 shield bearers · very tough' : t === 'bomber' ? '6 grenadiers · area damage' : t === 'archer' ? '9 archers · long range' : '9 pikemen · long reach, x1.5 vs big units';
+const squadDesc = t => t === 'cavalry' ? '4 riders · charge: first hit x1.5' : t === 'medic' ? '4 medics · never fight: heal the weakest ally from behind' : t === 'xbow' ? '6 crossbows · bolts pierce 2 foes' : t === 'frost' ? '4 mages · slow enemies 30%' : t === 'golem' ? '1 giant · smashes an area' : t === 'guard' ? '4 shield bearers · very tough' : t === 'bomber' ? '6 grenadiers · area damage' : t === 'archer' ? '9 archers · long range' : '9 pikemen · long reach, x1.5 vs big units';
 function withdrawAll() { // every field squad goes back to the reserve (nothing is sold)
   if (state !== 'prep' || !S.grid.some(Boolean)) return; let n = 0;
   S.grid.forEach((g, i) => { if (g && S.bench.length < BENCH_MAX) { S.bench.push(g); S.grid[i] = null; n++; } });
@@ -170,6 +170,7 @@ function startBattle() {
   { const nb = nextBattlePower(); B.power = nb.mine; B.epow = nb.enemy; } B.cmd = cmdOn() ? { e: abyssRun ? 0.3 : S.level < CMD_LV + 3 ? 1 : 0.45 } : null; // the first Arrow Rains are ready at once; later ones charge in about 9 s (a third of a fight)
   if (B.cmd && !abyssRun && !S.cmdTip) { S.cmdTip = 1; setTimeout(() => toast('Arrow Rain is ready: tap its button, then tap the thickest enemy group'), 600); }
   for (const u of heroUnits()) { const H = HEROES[u.heroKey]; B.units.push(u); B.heroes.push({ key: u.heroKey, unit: u, cd: H.skill.cd, cdLeft: H.skill.cd * 0.45 }); }
+  assignCharges(); // cavalry lanes are fixed now, from the two grids (js/battle.js)
   for (const u of B.units) if (u.team === 0) stat(u).n++;
   const bo = B.units.find(u => u.t === 'boss'); if (bo) { addShake(0.8); buzz(60); ring(bo.x, bo.y, 140, 0xff3a22); ring(bo.x, bo.y, 90, 0xffb08a); setTimeout(() => sfx('boom'), 250); }
   state = 'battle'; stopCheer(); sfx('horn'); buildSkillBar(); refreshUI();

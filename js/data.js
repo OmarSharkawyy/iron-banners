@@ -20,8 +20,8 @@ const TYPES = {
   golem:  { name: 'Stone Golem', hp: 850, dmg: 52, range: 20,  speed: 24, cd: 1.5, base: 45, rar: 'epic',   pts: 4, splash: 45, big: 1 },
   // unlocked by campaign level (UNLOCK below)
   // each one that opens is a step above the troops before it; the last (Frost, level 160) hits hardest, its health was halved (280 -> 140) so it can fall
-  cavalry: { name: 'Cavalry',      hp: 260, dmg: 38, range: 30,  speed: 75, cd: 1.0, base: 22, rar: 'rare', pts: 2,   charge: 1.5, big: 1 },
-  medic:   { name: 'Medics',       hp: 140, dmg: 8,  range: 150, speed: 35, cd: 1.0, base: 22, rar: 'rare', pts: 2,   heal: 36, proj: 'bolt', color: 0x9cff8a },
+  cavalry: { name: 'Cavalry',      hp: 260, dmg: 38, range: 30,  speed: 112, cd: 1.0, base: 22, rar: 'rare', pts: 2,   charge: 1.5, big: 1 },
+  medic:   { name: 'Medics',       hp: 140, dmg: 8,  range: 150, speed: 42, cd: 1.0, base: 22, rar: 'rare', pts: 2,   heal: 36, proj: 'bolt', color: 0x9cff8a },
   // Crossbowmen: boss hunters. While the Warlord stands they shoot only him, from 1.6x their range (over the front line); then heroes and big troops.
   // Bosses, heroes and big troops take x10 from them (100 a bolt); a plain squad only 10, less than an archer's blow
   xbow:    { name: 'Crossbowmen',  hp: 95,  dmg: 10, range: 250, speed: 36, cd: 1.5, base: 26, rar: 'epic', pts: 2.5, proj: 'arrow', pierce: 1, bane: 10 },
@@ -33,7 +33,7 @@ const UNITS = ['pike', 'archer', 'bomber', 'guard', 'golem', 'cavalry', 'medic',
 const RARITY = { common: { label: 'COMMON', color: '#b9c0cc', units: ['pike', 'archer'] }, rare: { label: 'RARE', color: '#4fb8ff', units: ['bomber', 'guard', 'cavalry', 'medic'] }, epic: { label: 'EPIC', color: '#c27bff', units: ['golem', 'xbow', 'frost'] } };
 // a new troop joins every 40 campaign levels, and only from Banner March: at its level it waits there to be claimed.
 // Until then it is in no chest, recruit or shop pull (0%). Enemies (L given) bring it from its level on.
-const UNLOCK = { cavalry: 40, medic: 80, xbow: 120, frost: 160 };
+const UNLOCK = { medic: 40, cavalry: 80, xbow: 120, frost: 160 }; // Medics first: cavalry comes with the breakthrough lanes, once the player knows the grid
 const unlocked = (t, L) => L != null ? L >= (UNLOCK[t] || 0) : !UNLOCK[t] || (S.level >= UNLOCK[t] && !!(S.troops || {})[t]);
 const troopReady = () => Object.keys(UNLOCK).filter(t => S.level >= UNLOCK[t] && !(S.troops || {})[t]).length; // waiting in Banner March
 const RUN = 1.7; // battlefield speed multiplier: squads run instead of marching

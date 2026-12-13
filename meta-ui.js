@@ -23,7 +23,7 @@
   const passPool = [
     ['kill_pike', 'Kill 80 Pikemen', 80, 1], ['kill_archer', 'Kill 80 Archers', 80, 1], ['win', 'Win 8 battles', 8, 1], ['kill_boss', 'Defeat 2 Warlords', 2, 5],
     ['kill_bomber', 'Kill 50 Bombers', 50, 4], ['kill_guard', 'Kill 30 Guardians', 30, 7], ['kill_golem', 'Kill 15 Stone Golems', 15, 12],
-    ['kill_cavalry', 'Kill 20 Horsemen', 20, 40], ['kill_medic', 'Kill 20 Medics', 20, 80], ['kill_xbow', 'Kill 15 Crossbowmen', 15, 120], ['kill_frost', 'Kill 15 Frost Mages', 15, 160]];
+    ['kill_medic', 'Kill 20 Medics', 20, 40], ['kill_cavalry', 'Kill 20 Horsemen', 20, 80], ['kill_xbow', 'Kill 15 Crossbowmen', 15, 120], ['kill_frost', 'Kill 15 Frost Mages', 15, 160]];
   function passMissions() { // today's set, picked once a day from the missions the player's level can meet
     const d = M().daily; if (Array.isArray(d.pm) && d.pm.length) return d.pm.map(id => passPool.find(q => q[0] === id)).filter(Boolean);
     const lv = integer(S().level), ok = passPool.filter(q => lv >= q[3]); let h = 0; for (const c of d.key || '') h = (h * 31 + c.charCodeAt(0)) >>> 0;

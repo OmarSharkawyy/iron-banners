@@ -202,12 +202,12 @@ function updateLash(L, dt) {
   if (L.t < LASH_CH) { // drops pulled in toward her
     const k = L.t / LASH_CH, X = toX(u.x), Z = toZ(u.y);
     for (let i = 0; i < 3 && pData.length < PMAX - 60; i++) { const an = Math.random() * 6.283, r = 0.6 + 2.4 * (1 - k) * (0.6 + Math.random() * 0.4), y = 0.3 + Math.random() * 2.4;
-      pData.push({ x: X + Math.cos(an) * r, y, z: Z + Math.sin(an) * r, vx: -Math.cos(an) * r * 3 - Math.sin(an) * 3, vy: (1.5 - y) * 2, vz: -Math.sin(an) * r * 3 + Math.cos(an) * 3, g: 0, life: 0.28, c: new THREE.Color(WATER[i % 4]) }); }
+      pData.push({ x: X + Math.cos(an) * r, y, z: Z + Math.sin(an) * r, vx: -Math.cos(an) * r * 3 - Math.sin(an) * 3, vy: (1.5 - y) * 2, vz: -Math.sin(an) * r * 3 + Math.cos(an) * 3, g: 0, life: 0.28, c: pcol(WATER[i % 4]) }); }
     flashAt(u.x, u.y, 0x4fd8ff, 20 + 60 * k);
   } else if (!L.curve) { lashWhip(L); sfx('lash'); u.lunge = 1; L.tw = L.t; }
   if (L.curve) { const k = easeOut((L.t - L.tw) / LASH_UN), lt = L.t - L.tw; // drops spill from the rope while it lives
     if (lt < LASH_UN + 0.5) for (let i = 0; i < 5 && pData.length < PMAX - 60; i++) { const p = L.curve.getPointAt(Math.random() * k);
-      pData.push({ x: p.x, y: p.y, z: p.z, vx: (Math.random() - .5) * 2, vy: Math.random() * 1.5, vz: (Math.random() - .5) * 2, g: 14, life: 0.5 + Math.random() * 0.4, c: new THREE.Color(WATER[i % 4]) }); }
+      pData.push({ x: p.x, y: p.y, z: p.z, vx: (Math.random() - .5) * 2, vy: Math.random() * 1.5, vz: (Math.random() - .5) * 2, g: 14, life: 0.5 + Math.random() * 0.4, c: pcol(WATER[i % 4]) }); }
     if (k >= 1 && !L.hit) { L.hit = true; // the crack: everything on the line, then the splash at the tip
       for (const v of enemiesOf(0)) if (lashOnLine(u, L, v) || Math.hypot(v.x - L.ex, v.y - L.ey) < 70 + v.r) soak(v, L.wet);
       for (const v of enemiesOf(0)) if (lashOnLine(u, L, v)) { damage(v, L.dmg * 2.4, u); hitSpark(v.x, v.y, 0xbff4ff, 1.8); burst(v.x, v.y, WATER, 12, 3, 0.8); }
@@ -231,16 +231,6 @@ function attack(u, tg) {
   if (u.blindT > 0 && Math.random() < 0.5) { u.lunge = 1; return; } // blinded by steam: half the blows miss
   if (u.isHero && heroAttack(u, tg)) return;
   const T = TYPES[u.t];
-  if (T.heal) { // medics heal the most hurt ally in reach; with nobody hurt they throw a weak bolt
-    let best = null, br = 0.97;
-    for (const v of B.units) if (!v.dead && v.team === u.team && v !== u && Math.hypot(v.x - u.x, v.y - u.y) < u.range + 60) { const r = v.hp / v.maxhp; if (r < br) { br = r; best = v; } }
-    if (best) {
-      const hv = Math.min(best.maxhp - best.hp, T.heal * (u.dmg / T.dmg) * u.cd * TUNE.mh, best.maxhp * 0.08); best.hp += hv; u.lunge = 1;
-      u.s.heal += hv; if (u.team === 0) stat(u).heal += hv;
-      ring(best.x, best.y, 30, 0x9cff8a); notes(best.x, best.y, 2, 1.1); sfx('tink'); texts.push({ x: best.x, y: best.y, h: 2.6, txt: '+' + fmt(hv), life: 0.8, c: '#9cff8a' });
-      return;
-    }
-  }
   if (T.proj) {
     const d0 = Math.hypot(tg.x - u.x, tg.y - u.y) || 1;
     B.proj.push({ kind: T.proj, sx: u.x + (Math.random() - .5) * 24, sy: u.y + (Math.random() - .5) * 16, ex: tg.x, ey: tg.y, tg, p: 0, d0, spd: T.proj === 'bomb' ? 300 : 560, dmg: u.dmg, splash: T.splash || 0, team: u.team, src: u, color: T.color, pierce: T.pierce, slow: T.slow, bane: T.bane });
@@ -261,7 +251,7 @@ function impact(p) {
   else if (p.tg && !p.tg.dead) {
     if (p.wet) soak(p.tg, p.wet);
     if (p.src && p.src.heroKey === 'storm' && p.tg.wetT > 0) shockWet(p.tg, p.src, p.dmg * 0.6, 2);
-    if (p.slow) { for (const v of B.units) if (!v.dead && v.team !== p.team && Math.hypot(v.x - p.ex, v.y - p.ey) < 45 + (v.r || 0)) v.slowT = Math.max(v.slowT || 0, frostTime(p.src)); ring(p.ex, p.ey, 45, 0x9fe8ff); burst(p.ex, p.ey, [0xdff8ff, 0x9fe8ff, 0xffffff], 10, 3, 0.7); }
+    if (p.slow) { for (const v of B.units) if (!v.dead && v.team !== p.team && !v.charging && Math.hypot(v.x - p.ex, v.y - p.ey) < 45 + (v.r || 0)) v.slowT = Math.max(v.slowT || 0, frostTime(p.src)); ring(p.ex, p.ey, 45, 0x9fe8ff); burst(p.ex, p.ey, [0xdff8ff, 0x9fe8ff, 0xffffff], 10, 3, 0.7); }
     hitSpark(p.ex, p.ey, p.color || (p.kind === 'arrow' ? 0xfff0c0 : 0xffffff), p.kind === 'arrow' ? 0.7 : 1.2);
     if (p.pierce) { // the bolt carries on into the next enemy behind the target
       let nx = null, nd = 70; for (const v of B.units) if (!v.dead && v !== p.tg && v.team !== p.team) { const d = Math.hypot(v.x - p.ex, v.y - p.ey); if (d < nd) { nd = d; nx = v; } }
@@ -331,6 +321,7 @@ function shockWet(v, src, dmg, n) { // a bolt on a wet squad arcs on to up to n 
 function aoe(x, y, R, dmg, team, src) { for (const v of B.units) if (!v.dead && v.team !== team && Math.hypot(v.x - x, v.y - y) < R + v.r) damage(v, dmg, src); }
 function damage(v, d, src, dot) { // dot: damage over time (burning), which does not count as a hit
   if (v.t === 'boss' && B.lordG && v.team === 1) d *= GUARD_K; // shielded by his bodyguards
+  if (v.charging) d *= CHARGE_DR; // riders on their lane (in and back out) take half damage: crossing the enemy alone, they died before contact
   if (v.shield > 0) { const a = Math.min(v.shield, d); v.shield -= a; d -= a; if (d <= 0) return; } // golden shield soaks it first
   if (src && src.team === 0 && abyssRun && B.abyss) d = abyssHit(v, d, src, dot);
   const real = Math.min(d, Math.max(0, v.hp));
@@ -345,13 +336,95 @@ function damage(v, d, src, dot) { // dot: damage over time (burning), which does
 const HERO_RUSH = 2.4; // heroes start on their pads behind the army and run up at this speed until their first foe is in reach
 const REINF_T = 6; // announced reinforcements enter at 0:06
 const turnRate = u => u.t === 'boss' ? 1.2 : u.t === 'golem' ? 1.8 : u.isHero ? 2.2 : 3;
+const ALIVE = [], BUSY = new Map(), FRONT = [null, null];
+const frontOf = (alive, team) => FRONT[team] != null ? FRONT[team] : (FRONT[team] = alive.reduce((a, v) => v.team === team && !v.isHero ? Math.min(a, v.y) : a, 1e9)); // a team's front rank, once per step (it was summed again for every running hero)
+function moveAndFace(u, dt, vmax, dx, dy) { // move by the velocity, then turn: (dx, dy) is where to look while standing
+  u.x += u.vx * dt; u.y += u.vy * dt;
+  const spd = Math.hypot(u.vx, u.vy); u.walk += dt * 9 * Math.min(1, spd / Math.max(1, vmax));
+  // face where it walks while moving, the foe while fighting; turning has a top speed so squads wheel instead of snapping
+  u.fm = spd > vmax * (u.fm ? 0.25 : 0.45); // hysteresis: a squad nudged about near the 'walking' speed no longer flips between facing its path and its foe
+  const want = u.fm ? Math.atan2(u.vx, u.vy) : Math.atan2(dx, dy); let dyaw = want - u.yaw; while (dyaw > Math.PI) dyaw -= 2 * Math.PI; while (dyaw < -Math.PI) dyaw += 2 * Math.PI;
+  const turn = turnRate(u); u.yaw += Math.max(-dt * turn, Math.min(dt * turn, dyaw * Math.min(1, dt * 5)));
+  // the ranks only wheel while marching; in a melee they hold their layout instead of sliding round the squad's centre
+  if (u.fyaw == null) u.fyaw = u.yaw;
+  if (spd > vmax * 0.5) { let df = Math.atan2(u.vx, u.vy) - u.fyaw; while (df > Math.PI) df -= 2 * Math.PI; while (df < -Math.PI) df += 2 * Math.PI; if (Math.abs(df) > 0.12) u.fyaw += Math.max(-dt * 2, Math.min(dt * 2, df - Math.sign(df) * 0.12)); } // a small dead band: steering wobble no longer swings the ranks to and fro
+  u.marching = spd > vmax * 0.4;
+}
+// ---- Medics never fight. They heal on their own clock (before, the heal sat inside the attack, so a Medic only healed once a FOE was in its
+// reach: it walked into the fight to heal and died there). A Medic keeps two rows behind a squad of its own, heals the most hurt ally within
+// MED_HEAL_R, walks toward a hurt ally out of reach, and when a foe comes within MED_FLEE_R it slips behind the nearest tough friend.
+const MED_HEAL_R = 300, MED_FLEE_R = 120, MED_BACK = 2 * CH, TOUGH = v => v.t === 'golem' || v.t === 'guard' || v.t === 'boss' || v.isHero;
+const isMedic = u => !u.isHero && !!(TYPES[u.t] && TYPES[u.t].heal);
+function medicStep(u, dt, alive) {
+  const T = TYPES[u.t], slow = u.slowT > 0 ? FROST_SLOW : 1, vmax = u.speed * u.spdVar * RUN * slow, back = u.team === 0 ? 1 : -1; // team 0 stands at the bottom: 'behind' is +y
+  u.target = null; u.timer -= dt * slow; u.vx = u.vx || 0; u.vy = u.vy || 0; // a fresh squad has no velocity yet (undefined: NaN spread to every unit it touched)
+  let hurt = null, hr = 0.97, far = null, fr = 0.97, foe = null, fd = 1e9;
+  for (const v of alive) {
+    if (v.dead || v === u) continue; const d = Math.hypot(v.x - u.x, v.y - u.y);
+    if (v.team !== u.team) { if (d - v.r < fd) { fd = d - v.r; foe = v; } continue; }
+    const r = v.hp / v.maxhp; if (r >= 0.97) continue;
+    if (d < MED_HEAL_R + v.r) { if (r < hr) { hr = r; hurt = v; } } else if (r < fr) { fr = r; far = v; }
+  }
+  if (hurt && u.timer <= 0) { // heal power still grows with the squad's level (u.dmg / T.dmg), but it no longer needs a foe in reach
+    u.timer = u.cd; const hv = Math.min(hurt.maxhp - hurt.hp, T.heal * (u.dmg / T.dmg) * u.cd * TUNE.mh, hurt.maxhp * 0.08); hurt.hp += hv; u.lunge = 1;
+    u.s.heal += hv; if (u.team === 0) stat(u).heal += hv;
+    ring(hurt.x, hurt.y, 30, 0x9cff8a); notes(hurt.x, hurt.y, 2, 1.1); sfx('tink'); texts.push({ x: hurt.x, y: hurt.y, h: 2.6, txt: '+' + fmt(hv), life: 0.8, c: '#9cff8a' });
+  }
+  if (!u.buddy || u.buddy.dead) { let bd = 1e9; u.buddy = null; for (const v of alive) if (v.team === u.team && !v.dead && !isMedic(v)) { const d = Math.hypot(v.x - u.x, v.y - u.y); if (d < bd) { bd = d; u.buddy = v; } } }
+  let gx = u.x, gy = u.y;
+  if (foe && fd < MED_FLEE_R) { // a foe is on us: behind the nearest tough friend (or any squad), on the side away from the foe
+    let sh = null, sd = 1e9; for (const v of alive) if (v.team === u.team && !v.dead && !isMedic(v)) { const d = Math.hypot(v.x - u.x, v.y - u.y) * (TOUGH(v) ? 0.5 : 1); if (d < sd) { sd = d; sh = v; } }
+    if (sh) { const ax = sh.x - foe.x, ay = sh.y - foe.y, al = Math.hypot(ax, ay) || 1, k = sh.r + u.r + 30; gx = sh.x + ax / al * k; gy = sh.y + ay / al * k; }
+    else { const ax = u.x - foe.x, ay = u.y - foe.y, al = Math.hypot(ax, ay) || 1; gx = u.x + ax / al * 100; gy = u.y + ay / al * 100; }
+  } else if (far && !hurt) { gx = far.x; gy = far.y + back * MED_BACK * 0.6; } // a hurt friend out of reach: close in from behind it
+  else if (u.buddy) { gx = u.buddy.x; gy = u.buddy.y + back * MED_BACK; } // nothing to do: two rows behind our squad
+  const dx = gx - u.x, dy = gy - u.y, d = Math.hypot(dx, dy), k = Math.min(1, dt * 4);
+  if (d > 8) { const s = vmax * Math.min(1, d / 40); u.vx += (dx / d * s - u.vx) * k; u.vy += (dy / d * s - u.vy) * k; } else { const f = Math.max(0, 1 - dt * 9); u.vx *= f; u.vy *= f; }
+  const look = hurt || foe; moveAndFace(u, dt, vmax, look ? look.x - u.x : 0, look ? look.y - u.y : -back);
+}
+// ---- Cavalry breakthrough: a cavalry squad charges straight down its own column, and the lane is fixed before the fight. Looking down that
+// column from the defender's front: the first Pikemen squad stops it (BLOCKED); a back-line squad met before any pike is its target (BREAKTHROUGH);
+// nothing to reach: no lane, the riders fight as before. The prep arrows (js/overlay.js) use the same chargeLane(), so what the player saw is what happens.
+const BACKLINE = t => t === 'archer' || t === 'xbow' || t === 'bomber' || t === 'frost' || t === 'medic';
+function chargeLane(col, grid, defIsEnemy) { // grid: the defending side's cells; the enemy's front is its last row, the player's its first
+  for (let k = 0; k < ROWS; k++) { const i = (defIsEnemy ? ROWS - 1 - k : k) * COLS + col, g = grid[i]; if (!g || g.rf) continue;
+    if (g.t === 'pike') return { kind: 'block', i }; if (BACKLINE(g.t)) return { kind: 'through', i }; }
+  return { kind: 'none', i: -1 };
+}
+function assignCharges() { // at the start of a fight: each cavalry squad locks its target
+  const byCell = [new Map(), new Map()]; for (const u of B.units) if (u.cell != null && !u.isHero) byCell[u.team].set(u.cell, u);
+  for (const u of B.units) { if (u.t !== 'cavalry' || u.cell == null) continue; const L = chargeLane(u.cell % COLS, u.team === 0 ? E : S.grid, u.team === 0);
+    u.laneTg = L.i >= 0 ? byCell[1 - u.team].get(L.i) || null : null; u.lane = u.laneTg ? L.kind : 'none'; u.charging = !!u.laneTg; u.laneX = cellCenter(u.cell, u.team === 1).x; }
+}
+const CHARGE_DR = 0.5; // damage taken while charging (js damage())
+const BRK_STUN = 1; // seconds the squad hit by a breakthrough stands stunned
+function chargeStep(u, dt) { // true: handled this step
+  const vmax = u.speed * u.spdVar * RUN; // charging riders cannot be chilled (frost mages did a third of the damage on them, and the slow kept them under fire)
+  u.vx = u.vx || 0; u.vy = u.vy || 0; // a fresh squad has no velocity yet
+  const tg = u.laneTg, alive = tg && !tg.dead;
+  const gx = alive ? tg.x : u.laneX, gy = alive ? tg.y : (u.team === 0 ? EY + CH / 2 : PY + ROWS * CH - CH / 2); // its target fell to others: the riders ride on to the end of their column
+  const dx = gx - u.x, dy = gy - u.y, d = Math.hypot(dx, dy) || 1;
+  if (alive && d <= u.range + tg.r + u.r * 0.5) { // contact
+    u.charging = false; u.target = tg; u.retg = 1.5;
+    if (u.lane === 'block') { u.chg = tg; u.timer = Math.max(u.timer, 0.6); u.vx *= 0.2; u.vy *= 0.2; u.s.blocked = (u.s.blocked || 0) + 1; tg.s.stops = (tg.s.stops || 0) + 1; // the pikes hold: no charge bonus, the riders stagger
+      texts.push({ x: tg.x, y: tg.y, h: 4, txt: 'BLOCKED', life: 1.2, c: '#ff6a5a' }); ring(tg.x, tg.y, 40, 0xff6a5a); burst(tg.x, tg.y, [0xcfd6e6, 0x8a8070], 14, 3); addShake(0.12); sfx('hit'); return false; }
+    // through the line: one charge blow (x TYPES.cavalry.charge) and the squad hit stands stunned. The riders stay in the enemy back line and
+    // hunt the rest of it (the back-line preference in the target cost, updateBattle) instead of riding home
+    u.s.brk = (u.s.brk || 0) + 1; u.chg = tg; u.lunge = 1; u.timer = u.cd; damage(tg, u.dmg * (TYPES[u.t].charge || 1), u); if (!tg.dead) tg.stunT = Math.max(tg.stunT || 0, BRK_STUN);
+    texts.push({ x: tg.x, y: tg.y, h: 4, txt: 'BREAKTHROUGH', life: 1.2, c: '#ffd84a' }); ring(tg.x, tg.y, 46, 0xffd84a); ring(tg.x, tg.y, 26, 0xffffff); burst(tg.x, tg.y, [0xffe08a, 0xffffff, 0x8a8070], 18, 4); addShake(0.15); sfx('boom');
+    return false;
+  }
+  if (!alive && d < 20) { u.charging = false; return false; } // end of the column: back to the normal fight
+  const k = Math.min(1, dt * 5); u.vx += (dx / d * vmax - u.vx) * k; u.vy += (dy / d * vmax - u.vy) * k;
+  moveAndFace(u, dt, vmax, dx, dy); return true;
+}
 function updateBattle(dt) {
   B.time += dt; updateSkills(dt);
   if (B.rf && B.time >= REINF_T) { for (const u of B.rf) { B.units.push(u); ring(u.x, u.y, 40, 0xff6a5a); burst(u.x, u.y, [0xff6a5a, 0xcfd6e6], 14, 3); } B.rf = null; texts.push({ x: 270, y: 200, h: 5, txt: 'REINFORCEMENTS!', life: 1.6, c: '#ff8a6a' }); addShake(0.15); sfx('horn'); }
   if (B.lordG !== false) { const lord = B.units.find(u => u.t === 'boss' && !u.dead), gs = B.units.filter(u => u.bg && !u.dead); // the Warlord's bodyguards
     if (!lord || !gs.length) { if (lord && B.lordG) { texts.push({ x: lord.x, y: lord.y, h: 6, txt: 'WARLORD EXPOSED', life: 1.6, c: '#ffd84a' }); ring(lord.x, lord.y, 70, 0xffd84a); sfx('boom'); } B.lordG = false; }
     else { B.lordG = true; if ((B.gRing = (B.gRing || 0) - dt) <= 0) { B.gRing = 0.8; ring(lord.x, lord.y, 46, 0x7fb8ff); } } }
-  const alive = B.units.filter(u => !u.dead), busy = new Map(); // how many squads already go for each foe
+  const alive = ALIVE, busy = BUSY; alive.length = 0; for (const u of B.units) if (!u.dead) alive.push(u); busy.clear(); FRONT[0] = FRONT[1] = null; // reused every step (new ones were garbage 60+ times a second); busy: how many squads already go for each foe
   for (const u of alive) if (u.target && !u.target.dead) busy.set(u.target, (busy.get(u.target) || 0) + 1);
   for (const u of alive) {
     u.hit = Math.max(0, u.hit - dt * 5); u.lunge = Math.max(0, u.lunge - dt * 5 * (u.slowT > 0 ? 0.45 : 1)); // chilled: the swing plays in slow motion
@@ -365,15 +438,19 @@ function updateBattle(dt) {
         damage(tg, u.dmg * b.m, u); ring(tg.x, tg.y, 30, 0x9fc4ff); burst(tg.x, tg.y, [0x8a8070, 0x6a6050, 0xb0a890], 10, 2.2, 0.7, -0.6); addShake(0.08); sfx('hit'); } }
     if (u.slam && B.time >= u.slam.at) { const S = u.slam, sp = TYPES[u.t].splash; u.slam = null; aoe(S.x, S.y, sp, u.dmg, u.team, u); ring(S.x, S.y, sp, 0xffe8c0); burst(S.x, S.y, [0xffe8c0, 0x8a7a6a], 20, 4); addShake(0.2); sfx('boom'); }
     if (u.slowT > 0 && Math.random() < dt * (u.isHero || u.t === 'boss' ? 12 : 5) && pData.length < PMAX - 80) { const a = Math.random() * 6.283, r = Math.random() * (u.r || 12); // chilled: frost flakes drift off them
-      pData.push({ x: toX(u.x + Math.cos(a) * r), y: 0.6 + Math.random() * 1.4, z: toZ(u.y + Math.sin(a) * r), vx: 0, vy: 0.4, vz: 0, g: -0.6, life: 0.7, c: new THREE.Color(Math.random() < 0.5 ? 0xffffff : 0xbfeaff) }); }
+      pData.push({ x: toX(u.x + Math.cos(a) * r), y: 0.6 + Math.random() * 1.4, z: toZ(u.y + Math.sin(a) * r), vx: 0, vy: 0.4, vz: 0, g: -0.6, life: 0.7, c: pcol(Math.random() < 0.5 ? 0xffffff : 0xbfeaff) }); }
     if (u.wetT) { u.wetT = Math.max(0, u.wetT - dt); if (Math.random() < dt * (u.isHero || u.t === 'boss' ? 10 : 6) && pData.length < PMAX - 80) { const a = Math.random() * 6.283, r = Math.random() * (u.r || 12);
-      pData.push({ x: toX(u.x + Math.cos(a) * r), y: 0.9 + Math.random() * 0.9, z: toZ(u.y + Math.sin(a) * r), vx: 0, vy: -0.5, vz: 0, g: 14, life: 0.45, c: new THREE.Color(Math.random() < 0.5 ? 0xbff4ff : 0x4fb8ff) }); } } // wet squads drip
+      pData.push({ x: toX(u.x + Math.cos(a) * r), y: 0.9 + Math.random() * 0.9, z: toZ(u.y + Math.sin(a) * r), vx: 0, vy: -0.5, vz: 0, g: 14, life: 0.45, c: pcol(Math.random() < 0.5 ? 0xbff4ff : 0x4fb8ff) }); } } // wet squads drip
+    if (u.stunT > 0) { u.stunT = Math.max(0, u.stunT - dt); const f = Math.max(0, 1 - dt * 9); u.vx = (u.vx || 0) * f; u.vy = (u.vy || 0) * f; u.x += u.vx * dt; u.y += u.vy * dt; continue; } // stunned by a breakthrough: no moves, no blows, no heals
+    if (isMedic(u)) { medicStep(u, dt, alive); continue; } // Medics never fight (medicStep, above)
+    if (u.charging && chargeStep(u, dt)) continue; // cavalry on its locked lane (chargeStep, above)
     if (!u.target || u.target.dead || u.retg <= 0) {
       let best = null, bd = 1e9;
       // pick by distance, but prefer the foe in your own lane and one not already swamped: squads spread over the front instead of queueing at the middle
       const cost = u.isHero ? v => Math.hypot(v.x - u.x, v.y - u.y) + ((busy.get(v) || 0) - (u.target === v ? 1 : 0)) * 8 // heroes wade into the nearest fight (lane and crowd rules sent the Warden round the edge to the back line)
         : v => (Math.hypot(v.x - u.x, v.y - u.y) + Math.abs(v.x - u.x) * 0.6 + ((busy.get(v) || 0) - (u.target === v ? 1 : 0)) * 35)
-          * (TYPES[u.t].bane && isBig(v) ? (v.t === 'boss' || v.isHero ? 0.15 : 0.4) : 1); // Crossbowmen hunt the Warlord and heroes first, then big troops
+          * (TYPES[u.t].bane && isBig(v) ? (v.t === 'boss' || v.isHero ? 0.15 : 0.4) : 1) // Crossbowmen hunt the Warlord and heroes first, then big troops
+          * (TYPES[u.t].charge && BACKLINE(v.t) ? 0.35 : 1); // cavalry goes for the back line (archers, crossbows, bombers, frost mages, medics) first
       for (const v of alive) { if (v.team === u.team || v.dead) continue; const d = cost(v); if (d < bd) { bd = d; best = v; } }
       if (TYPES[u.t] && TYPES[u.t].bane) { const lord = alive.find(v => v.team !== u.team && !v.dead && v.t === 'boss'); if (lord) { const gd = B.lordG && lord.team === 1 ? alive.filter(v => v.bg && !v.dead).sort((a, b) => Math.hypot(a.x - u.x, a.y - u.y) - Math.hypot(b.x - u.x, b.y - u.y))[0] : null; best = gd || lord; bd = 0; } } // the bodyguards first while they shield him // Crossbowmen lock on the Warlord while he stands, whatever is in front of them
       const cur = u.target && !u.target.dead ? cost(u.target) : 1e9;
@@ -389,7 +466,7 @@ function updateBattle(dt) {
     const reach = u.range * (TYPES[u.t] && TYPES[u.t].bane && (tg.t === 'boss' || tg.isHero) ? 1.6 : 1) + tg.r + u.r * 0.5, vmax = u.speed * u.spdVar * RUN * (u.slowT > 0 ? FROST_SLOW : 1) * (u.rush ? (u.range < 60 ? HERO_RUSH * 1.8 : HERO_RUSH) : 1); // the Warden has the whole army to cross // bane range x1.6: Crossbowmen reach the Warlord from far back, over their own front line
     u.vx = u.vx || 0; u.vy = u.vy || 0;
     if (u.slot == null) u.slot = (Math.random() - .5) * 2; // this squad's own side of a crowded foe (-1 left .. 1 right)
-    if (u.rush && (d <= reach || (u.range < 60 && u.y <= alive.reduce((a, v) => v.team === u.team && !v.isHero ? Math.min(a, v.y) : a, 1e9) + 25))) u.rush = false; // a hero runs from his pad up to his first foe (the Warden: up to his own front rank, not out alone ahead of it), then keeps his own pace
+    if (u.rush && (d <= reach || (u.range < 60 && u.y <= frontOf(alive, u.team) + 25))) u.rush = false; // a hero runs from his pad up to his first foe (the Warden: up to his own front rank, not out alone ahead of it), then keeps his own pace
     if (d > reach && u.delay > 0) u.delay -= dt;
     else if (d > reach) { // free steering: head for an own spot round the foe, slip past friends in the way, ease in on arrival
       const nx = dx / d, ny = dy / d, far = Math.min(1, (d - reach) / 220), arrive = Math.min(1, 0.35 + (d - reach) / 45);
@@ -412,19 +489,10 @@ function updateBattle(dt) {
       if (MELEE(u.t) || u.isHero && u.range < 60) { const nx = dx / d, ny = dy / d, st = Math.sin(B.time * 0.9 + u.wob) * 0.12 * vmax; u.vx += -ny * st * dt * 9; u.vy += nx * st * dt * 9; }
       if (u.timer <= 0) { u.timer = u.cd; attack(u, tg); }
     }
-    u.x += u.vx * dt; u.y += u.vy * dt;
-    const spd = Math.hypot(u.vx, u.vy); u.walk += dt * 9 * Math.min(1, spd / Math.max(1, vmax));
-    // face where it walks while moving, the foe while fighting; turning has a top speed so squads wheel instead of snapping
-    u.fm = spd > vmax * (u.fm ? 0.25 : 0.45); // hysteresis: a squad nudged about near the 'walking' speed no longer flips between facing its path and its foe
-    const want = u.fm ? Math.atan2(u.vx, u.vy) : Math.atan2(dx, dy); let dyaw = want - u.yaw; while (dyaw > Math.PI) dyaw -= 2 * Math.PI; while (dyaw < -Math.PI) dyaw += 2 * Math.PI;
-    const turn = turnRate(u); u.yaw += Math.max(-dt * turn, Math.min(dt * turn, dyaw * Math.min(1, dt * 5)));
-    // the ranks only wheel while marching; in a melee they hold their layout instead of sliding round the squad's centre
-    if (u.fyaw == null) u.fyaw = u.yaw;
-    if (spd > vmax * 0.5) { let df = Math.atan2(u.vx, u.vy) - u.fyaw; while (df > Math.PI) df -= 2 * Math.PI; while (df < -Math.PI) df += 2 * Math.PI; if (Math.abs(df) > 0.12) u.fyaw += Math.max(-dt * 2, Math.min(dt * 2, df - Math.sign(df) * 0.12)); } // a small dead band: steering wobble no longer swings the ranks to and fro
-    u.marching = spd > vmax * 0.4;
+    moveAndFace(u, dt, vmax, dx, dy);
   }
   for (let i = 0; i < alive.length; i++) for (let j = i + 1; j < alive.length; j++) {
-    const a = alive[i], b = alive[j]; if (a.team === b.team && (a.rush || b.rush)) continue; // a hero running up slips through his own ranks
+    const a = alive[i], b = alive[j]; if (a.team === b.team && (a.rush || b.rush)) continue; if ((a.charging && b !== a.laneTg) || (b.charging && a !== b.laneTg)) continue; // charging riders pass through every squad but their target // a hero running up slips through his own ranks
     let dx = b.x - a.x, dy = b.y - a.y; const m = (a.r + b.r) * 0.85;
     if (dx > m || dx < -m || dy > m || dy < -m) continue; // cheap reject before the square root (this loop runs for every pair, every tick)
     let d = Math.hypot(dx, dy);
@@ -436,9 +504,9 @@ function updateBattle(dt) {
   }
   for (const u of alive) { u.x = Math.max(u.isHero ? -40 : 8, Math.min(u.isHero ? 580 : 532, u.x)); u.y = Math.max(95, Math.min(1090, u.y)); }
   for (const p of B.proj) { if (p.tg && !p.tg.dead) { p.ex = p.tg.x; p.ey = p.tg.y; } p.p += dt * p.spd / p.d0; if (p.p >= 1) { p.done = true; impact(p); } }
-  B.proj = B.proj.filter(p => !p.done);
+  { let n = 0; for (const p of B.proj) if (!p.done) B.proj[n++] = p; B.proj.length = n; } // in place: no new array every step
   if (!B.result) {
-    const a0 = B.units.some(u => !u.dead && u.team === 0), a1 = B.units.some(u => !u.dead && u.team === 1) || !!(B.rf && B.rf.length);
+    const a0 = B.units.some(u => !u.dead && u.team === 0 && !isMedic(u)), a1 = B.units.some(u => !u.dead && u.team === 1 && !isMedic(u)) || !!(B.rf && B.rf.length); // Medics alone cannot fight: a side with only Medics left has lost
     if (!a0 || !a1) { B.result = a1 ? 'lose' : 'win'; if (B.result === 'win') sfx('win'); } else if (B.time > 90) B.result = 'lose';
   } else { B.over += dt; if (B.over > 1.4 && state === 'battle') finishBattle(); }
 }

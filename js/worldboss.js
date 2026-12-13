@@ -82,7 +82,7 @@ function wbTick(dt) {
     for (const v of mine) if (Math.hypot(v.x - tg.x, v.y - tg.y) < 190) { damage(v, v.maxhp * 0.14, bo); const d = Math.hypot(v.x - tg.x, v.y - tg.y) || 1; v.x += (v.x - tg.x) / d * 40; v.y += (v.y - tg.y) / d * 40; }
     ring(tg.x, tg.y, 190, b.hex); ring(tg.x, tg.y, 120, 0xffe0a0); burst(tg.x, tg.y, [0x6a5040, 0xff6a3a, 0x3a3030], 60, 8, 1.6); decal(tg.x, tg.y, 170, 0x140c08, 3, true); addShake(1); sfx('boom'); bigHit(tg.x, tg.y, 0.06, 0.6); arenaEvent('quake');
   } else if (key === 1) { // frost field on the spot marked a second ago
-    for (const v of mine) if (Math.hypot(v.x - tg.x, v.y - tg.y) < 120) { v.slowT = 3; damage(v, v.maxhp * 0.08, bo); }
+    for (const v of mine) if (Math.hypot(v.x - tg.x, v.y - tg.y) < 120) { if (!v.charging) v.slowT = 3; damage(v, v.maxhp * 0.08, bo); } // charging riders cannot be chilled
     ring(tg.x, tg.y, 120, b.hex); decal(tg.x, tg.y, 110, 0x9fe8ff, 3); burst(tg.x, tg.y, [0xdff8ff, 0x9fe8ff, 0xffffff], 50, 5, 1.2); sfx('frost'); addShake(0.3);
   } else if (key === 2) { // rot spawn at the three marked cracks
     const lv = Math.max(1, Math.round(Math.log2(Math.max(1, armyHeroFactor()))) + 1);
