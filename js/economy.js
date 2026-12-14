@@ -165,7 +165,7 @@ function startBattle() {
   for (const u of armyUnits()) B.units.push(u);
   const ePts = g => g.t === 'boss' ? g.pow : TYPES[g.t].pts * Math.pow(2, g.l - 1), eSum = E.reduce((a, g) => a + (g ? ePts(g) : 0), 0) || 1;
   E.forEach((g, i) => { if (g) { const p = cellCenter(i, true), u = mkUnit(g.t, g.l, p.x, p.y, 1, g.pow); u.cell = i; if (raidW) u.bounty = hornPot(raidW) * ePts(g) / eSum; if (g.bg) u.bg = 1;
-    if (g.rf) (B.rf || (B.rf = [])).push(u); else B.units.push(u); } }); // reinforcements wait off the field until 0:06
+    if (g.rf) { u.hold = 1; (B.rf || (B.rf = [])).push(u); } B.units.push(u); } }); // reinforcements stand where the first look showed them, still until 0:06 (they used to wait off the field: the army seemed to vanish, then pop back)
   B.falls = []; B.breach = null; B.theme = E.theme || '';
   { const nb = nextBattlePower(); B.power = nb.mine; B.epow = nb.enemy; } B.cmd = cmdOn() ? { e: abyssRun ? 0.3 : S.level < CMD_LV + 3 ? 1 : 0.45 } : null; // the first Arrow Rains are ready at once; later ones charge in about 9 s (a third of a fight)
   if (B.cmd && !abyssRun && !S.cmdTip) { S.cmdTip = 1; setTimeout(() => toast('Arrow Rain is ready: tap its button, then tap the thickest enemy group'), 600); }

@@ -57,7 +57,7 @@ function unitTick(u, dt) {
   if (u.blindT) u.blindT = Math.max(0, u.blindT - dt);
   if (u.shieldT) { u.shieldT -= dt; if (u.shieldT <= 0) { u.shieldT = 0; u.shield = 0; } }
   if (u.fireAura) { u.auraT = (u.auraT || 0) - dt; if (u.auraT <= 0) { u.auraT = 1; let any = false;
-    for (const v of B.units) if (!v.dead && v.team !== u.team && Math.hypot(v.x - u.x, v.y - u.y) < u.r + v.r + 30) { damage(v, u.dmg * 0.35, u, true); any = true; }
+    for (const v of B.units) if (!v.dead && !v.hold && v.team !== u.team && Math.hypot(v.x - u.x, v.y - u.y) < u.r + v.r + 30) { damage(v, u.dmg * 0.35, u, true); any = true; }
     if (any) burst(u.x, u.y, [0xffcf6b, 0xff5a1a, 0xff8a3a], 10, 2.2, 0.6, -2); } }
   if (u.burnT > 0) { u.burnT -= dt; damage(u, u.burnD * dt, u.burnSrc, true);
     if (Math.random() < dt * 8 && pData.length < PMAX - 80) pData.push({ x: toX(u.x + (Math.random() - .5) * u.r), y: 0.6 + Math.random(), z: toZ(u.y + (Math.random() - .5) * u.r), vx: 0, vy: 2.5, vz: 0, g: -2, life: 0.5, c: pcol(Math.random() < 0.5 ? 0xff8a3a : 0xffcf6b) }); }
